@@ -168,7 +168,11 @@ public sealed class TentacleCreature : Creature
     public Vector3 UncarriedScale => bodyInitialized ? restScale : transform.localScale;
     // Skin and bones are laid out in world space, so the carried size is applied to them by hand (1 = normal).
     private float limbSize = 1f;
-    private bool throwPoseAttached;
+    // The arm and skin pose is laid out in world space while the creature simulates. Whenever it does not (thrown,
+    // caught in a bubble, frozen, dormant or dead) nothing re-lays it, so the pose is parented to the body and moves
+    // with it; otherwise a bubble or the moving island carries the body away from its own skeleton and skin.
+    private bool poseAttached;
+    private bool thrownPose;
     /// <summary>Thrown with arms still stuck: they stay stuck until the creature is picked up again.</summary>
     public bool ArmsKeptFromThrow { get; private set; }
     public void ForgetThrownArms() => ArmsKeptFromThrow = false;
@@ -193,13 +197,16 @@ public sealed class TentacleCreature : Creature
         transform.localScale = restScale;
         limbSize = 1f;
         LayoutThrowPose();
-        // The procedural skin uses world-space vertices. Attach the finished pose during flight,
-        // when simulation is paused, so it travels with the body without rebuilding it.
-        if (tentacleRoot != null)
-        {
-            tentacleRoot.SetParent(transform, true);
-            throwPoseAttached = true;
-        }
+        // Attach the finished pose during flight, when simulation is paused, so it travels with the body.
+        AttachPose();
+        thrownPose = poseAttached;
+    }
+
+    private void AttachPose()
+    {
+        if (poseAttached || tentacleRoot == null) return;
+        tentacleRoot.SetParent(transform, true);
+        poseAttached = true;
     }
 
     // The exhibit freezes before the first update, so build the initial arm and skin pose now.
@@ -219,16 +226,38 @@ public sealed class TentacleCreature : Creature
 
     protected override void OnSimulationChanged()
     {
-        if (!throwPoseAttached || (!SimulationEnabled && !IsDead)) return;
-        throwPoseAttached = false;
+        if (!SimulationEnabled) { AttachPose(); return; } // Also covers death: a corpse never resumes.
+        if (!poseAttached) return;
+        poseAttached = false;
+        bool thrown = thrownPose;
+        thrownPose = false;
         if (tentacleRoot == null) return;
-        // Resume normal world-space authoring after landing, recapture, or death.
+        // Resume normal world-space authoring after landing, release from a bubble, or waking up. The root started
+        // at the world origin, so its pose now is how far the body moved meanwhile.
+        bool moved = tentacleRoot.position.sqrMagnitude > 1e-6f || Quaternion.Angle(tentacleRoot.rotation, Quaternion.identity) > 0.01f;
         tentacleRoot.SetParent(null, false);
         tentacleRoot.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         tentacleRoot.localScale = Vector3.one;
-        LayoutThrowPose();
+        // The arms' remembered footholds stayed where the body was: let them go and reach again.
+        if (moved || thrown) LayoutThrowPose();
+        else UpdateMembrane();
         // Landed with two arms still stuck: it hangs between them, as if set down.
-        if (ArmsKeptFromThrow && SimulationEnabled && TentacleTether.Instance != null) TentacleTether.Instance.SettleThrown(this);
+        if (thrown && ArmsKeptFromThrow && TentacleTether.Instance != null) TentacleTether.Instance.SettleThrown(this);
+    }
+
+    // The ring shader measures from the creature centre in world space; keep it on the body while the pose is
+    // carried along unsimulated (the corpse falling or riding the island, a bubble floating off with it).
+    private void LateUpdate()
+    {
+        if (!poseAttached || partRenderers.Count == 0) return;
+        propertyBlock ??= new MaterialPropertyBlock();
+        foreach (Renderer part in partRenderers)
+        {
+            if (part == null) continue;
+            part.GetPropertyBlock(propertyBlock);
+            propertyBlock.SetVector(CenterId, transform.position);
+            part.SetPropertyBlock(propertyBlock);
+        }
     }
 
     public override string CarriedPrompt
@@ -327,6 +356,26 @@ public sealed class TentacleCreature : Creature
     private Vector3 bodyStretch = Vector3.one;
     private Vector3 home;
     private Vector3 wanderTarget;
+    internal override void TransportFrameCaches(MovingFrame frame)
+        => TransportRenderedCaches(frame,new FramePoseDelta(frame.PreviousPhysicsPose,frame.PlannedPhysicsPose));
+    internal void TransportRenderedCaches(MovingFrame frame,FramePoseDelta motion)
+    {
+        home = motion.Point(home); wanderTarget = motion.Point(wanderTarget);
+        if (tentacles == null) return;
+        foreach (var arm in tentacles)
+        {
+            // Shot arms follow their own pin (a fixed point or an anchor transform).
+            if (arm.pinned) continue;
+            bool holdRides = Rides(arm.holdCollider, frame);
+            if (holdRides) { arm.hold = motion.Point(arm.hold); arm.holdNormal = motion.Direction(arm.holdNormal); }
+            if (Rides(arm.stepCollider, frame)) { arm.stepTo = motion.Point(arm.stepTo); arm.stepNormal = motion.Direction(arm.stepNormal); }
+            // A free arm (drifting, coiling, wrapping) eases towards a point beside the body, which the frame just
+            // moved. Left in place, it trails the body by speed / 8 (over a metre at 9 m/s) and the bones and skin
+            // tear away from it. Only a foot planted on ground that is not part of the frame stays put.
+            if (holdRides || !arm.planted) { arm.foot = motion.Point(arm.foot); arm.stepFrom = motion.Point(arm.stepFrom); }
+        }
+    }
+    static bool Rides(Collider surface, MovingFrame frame) => surface != null && (surface.transform.IsChildOf(frame.transform) || frame.Supports(surface));
     private float pauseTimer;
     private bool wasCarried;
 
@@ -597,7 +646,7 @@ public sealed class TentacleCreature : Creature
         plantedTentacles = 0;
         OnDisableHook();
         // These meshes were authored in world space. Preserve their pose, then move with the corpse.
-        if (tentacleRoot != null) tentacleRoot.SetParent(transform, true);
+        AttachPose();
         if (TentacleTether.Instance != null) TentacleTether.Instance.ReleaseCreature(this);
     }
 
@@ -607,7 +656,9 @@ public sealed class TentacleCreature : Creature
         // fraction of the cost. Anything the player is doing with it runs every frame.
         bool busy = IsCarried || IsPetted || Suspended || PinnedCount > 0 || holding || ExternalMovement;
         ViewInfo(out bool seen, out float distance);
-        int stride = busy ? 1 : seen ? (distance < 30f ? 1 : distance < 60f ? 2 : 4) : (distance < 25f ? 1 : 4);
+        // Visible procedural limbs must share the body's presentation cadence. Only
+        // offscreen idle behavior is throttled; do not display a four-frame-old membrane.
+        int stride = busy || seen ? 1 : (distance < 25f ? 1 : 4);
         pendingTime += deltaTime;
         if (!busy && ++skippedFrames < stride) return;
         deltaTime = Mathf.Min(pendingTime, 0.25f);
@@ -1542,6 +1593,12 @@ public sealed class TentacleCreature : Creature
             membraneVertices[start + tubeVertexCount - 1] = ringCentres[membraneRings - 1] + tangent * tipSkinRadius;
         }
 
+        // Built in world space; a pose rebuilt while attached to the body (a throw or exhibit pose) is stored relative to it.
+        if (tentacleRoot != null && !tentacleRoot.localToWorldMatrix.isIdentity)
+        {
+            Matrix4x4 toRoot = tentacleRoot.worldToLocalMatrix;
+            for (int i = 0; i < membraneVertices.Length; i++) membraneVertices[i] = toRoot.MultiplyPoint3x4(membraneVertices[i]);
+        }
         membraneMesh.vertices = membraneVertices;
         membraneMesh.RecalculateNormals();
         membraneMesh.RecalculateBounds();

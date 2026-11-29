@@ -3,15 +3,20 @@
 Interactive creatures and passive carryable items derive from `Creature`.
 Shaders for them are in `Assets/Shaders/Creatures`.
 
-The editable design reference is the **Creature Wiki** tab and its creature entries in
-[Transmutation Design Docs](https://docs.google.com/document/d/17oOwAjg1onIAHYJW-9AEE0JaH0u00GqgwTtQK19nS0Y/edit?tab=t.2eknj3ryt44y).
-This README describes the code contract; the wiki describes behavior and player-facing uses.
+Use this README, the individual local creature guides, and the owning code/prefabs for current behavior and player-facing uses. The owner has confirmed that the older **Creature Wiki** in
+[Transmutation Design Docs](https://docs.google.com/document/d/17oOwAjg1onIAHYJW-9AEE0JaH0u00GqgwTtQK19nS0Y/edit?tab=t.2eknj3ryt44y)
+is not well updated; treat it as background and check its claims against local implementation.
+
+**Maintenance:** when changing a creature, keep its local guide accurate. If none covers it, create a concise `<CreatureName>README.md` here (or `README.md` in its own folder) and add a link in this index. Cover relevant behavior/controls, setup, verification and limits; related creatures can share a guide. See [AGENTS.md](../../../AGENTS.md).
 
 ## Creature (base class)
 
 `Creature.cs` holds only what all creatures share:
 
 - **Identity:** `creatureName` (shown in prompts and the meditation journal).
+- **Wind:** `windResistance` (0 = carried fully, 1 = immune; virtual `WindResistance`). The velocity helpers
+  (`SetCreatureVelocity`, `SetLocomotionVelocity`, `SetCreatureHorizontalVelocity`, `MoveCreature`) add the
+  current wind offset, so motors feel `WindArea` wind without extra code. See [Wind](../Physics/Wind/README.md).
 - **Lifecycle:** subclasses override `InitializeCreature()` (instead of Awake) and `TickCreature(dt)`
   (called each frame while simulation runs). `SetSimulationEnabled` pauses logic and Age;
   it does not freeze the Rigidbody. Bird Hunger follows this simulation clock too.
@@ -263,7 +268,13 @@ of the beast's radius.
 **TentacleCreature** — an abstract octopus: primitive bones wrapped in a translucent membrane rebuilt every
 frame. Tentacles reach for and stick to nearby surfaces and step when stretched. It wanders and floats on
 them. **While carried**, if at least `minGripsToClimb` tentacles hold a surface, the player can climb:
-**Space** up, **Ctrl** down (shown through `CarriedPrompt`).
+**Space** up, **Ctrl** down (shown through `CarriedPrompt`). On a moving island, a living tentacle is moved
+from the island's drawn pose, free arms included. When it dies, the corpse switches to the island's physics pose and
+interpolation (see [moving-island smoothness](../../../Docs/MovingIslandSmoothnessResearch.md)).
+Bones and skin are laid out in world space only while it simulates. Whenever it does not (thrown, caught in a bubble,
+frozen, distance-dormant or dead), the whole pose is parented to the body so it moves with it, and the ring shader's
+world-space `_Center` keeps following the body. When simulation resumes after the body moved, the arms let go and
+reach again.
 
 **Droplet Choir** (`DropletChoir` + `GlyphDroplet`, glyph shapes in `DropletGlyphs`) — a cloud of small floating
 water beads that every 12-20 s (after 5 s when the player is within 10 m) gathers in the air and *writes* a glyph,

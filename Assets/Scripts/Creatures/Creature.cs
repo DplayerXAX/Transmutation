@@ -37,7 +37,7 @@ public readonly struct CreatureInteraction
 /// or separate components rather than being added to this base class.
 /// </summary>
 [DisallowMultipleComponent]
-public abstract class Creature : MonoBehaviour, ICreatureStats, ICombatTarget
+public abstract class Creature : MonoBehaviour, ICreatureStats, ICombatTarget, IWindResistant
 {
     /// <summary>Lets collision consumers discover newly spawned or reactivated creatures immediately.</summary>
     public static event System.Action<Creature> Activated;
@@ -60,7 +60,7 @@ public enum FoodTag
     [Header("Impact")]
     [Tooltip("Minimum closing speed into a solid surface that triggers ReceiveImpact (m/s).")]
     [Min(0f)] [SerializeField] private float minimumImpactSpeed = 15.6f;
-    public float MinimumImpactSpeed => Mathf.Max(0f, minimumImpactSpeed);
+    public virtual float MinimumImpactSpeed => Mathf.Max(0f, minimumImpactSpeed);
 
     internal bool CanReceiveImpact(CreatureImpact impact) => isActiveAndEnabled && !IsDead && !consumptionPending &&
         !IsCarried && !IsBubbleCaptured && !BoneChild.IsCradled(this) &&
@@ -73,6 +73,12 @@ public enum FoodTag
 
     /// <summary>A scripted throw hit a surface; movement ownership has already been restored.</summary>
     public virtual void ReceiveThrownImpact(CreatureImpact impact) => CreatureImpactRelay.Dispatch(this, impact);
+
+    [Header("Wind")]
+    [Tooltip("Share of wind this creature ignores: 0 = carried fully, 1 = immune (see Physics/Wind/README).")]
+    [Range(0f, 1f)] [SerializeField] private float windResistance;
+    /// <summary>Species may override (rooted or anchored creatures return 1).</summary>
+    public virtual float WindResistance => windResistance;
 
     [Header("Health and Polarity")]
     [Min(0.01f)] [SerializeField] private float maxHealth = 100f;
@@ -144,6 +150,8 @@ public enum FoodTag
     protected virtual void OnCaptureStarted() { }
     internal void NotifyCaptureStarted() => OnCaptureStarted();
     protected virtual void OnSimulationChanged() { }
+    internal void NotifyOptimizationChanged() => OnSimulationChanged();
+    internal virtual void TransportFrameCaches(MovingFrame frame) { }
 
     [Header("Food and Diet")]
     [Tooltip("What this creature counts as when another creature checks its diet. Multiple tags can be selected.")]
@@ -341,7 +349,9 @@ public enum FoodTag
     }
 
     /// <summary>Whether this creature currently runs its simulation logic.</summary>
-    public bool SimulationEnabled => simulationEnabled && !isDead;
+    public bool SimulationEnabled => simulationEnabled && !isDead && CreatureSimulation.Allows(this);
+    /// <summary>Semantic permission without distance/source optimization. Used by scheduling policy.</summary>
+    public bool SimulationPermitted => simulationEnabled && !isDead;
 
     /// <summary>Heat currently stored by this creature.</summary>
     public float Heat => heat;
@@ -386,6 +396,7 @@ public enum FoodTag
     private bool releaseGravity;
     private RigidbodyConstraints releaseConstraints;
     private CollisionDetectionMode releaseCollisionMode;
+    private CreatureSimulation.ActivityRequest carryActivity;
 
     /// <summary>Claims movement without pausing the creature's other behavior.</summary>
     public bool TryBeginCarry(PlayerCreatureCarrier carrier, Transform target)
@@ -415,6 +426,7 @@ public enum FoodTag
         releaseConstraints = movementBody.constraints;
         releaseCollisionMode = movementBody.collisionDetectionMode;
         Carrier = carrier;
+        carryActivity?.Dispose();carryActivity=CreatureSimulation.KeepActive(this,carrier);
         movementBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
         movementBody.isKinematic = true;
         movementBody.useGravity = false;
@@ -438,6 +450,7 @@ public enum FoodTag
     {
         if (Carrier != carrier) return;
         Carrier = null;
+        carryActivity?.Dispose();carryActivity=null;
         if (this is TentacleCreature tentacle && carrier.TryGetComponent<TentacleTether>(out var tether)) tether.ParkBalloons(tentacle);
         if (movementBody == null) return;
         if (this is TentacleCreature && !movementBody.isKinematic)
@@ -474,10 +487,34 @@ public enum FoodTag
         movementBody.useGravity = useGravity;
     }
 
+    private WindBody windBody;
+    private float lastFullLocomotionWrite = float.MinValue, lastHorizontalLocomotionWrite = float.MinValue;
+
+    /// <summary>Wind velocity the motor adds on top of its own (zero outside wind).</summary>
+    protected Vector3 WindOffset
+    {
+        get
+        {
+            if (windBody == null && (WindArea.Active.Count == 0 || !TryGetComponent(out windBody))) return Vector3.zero;
+            return windBody.Offset;
+        }
+    }
+
+    /// <summary>Whether a motor wrote locomotion recently, so the motor (not WindBody) carries the wind.</summary>
+    internal bool WroteLocomotionWithin(float seconds, out bool horizontalOnly)
+    {
+        float now = Time.time;
+        bool full = now - lastFullLocomotionWrite <= seconds;
+        horizontalOnly = !full && now - lastHorizontalLocomotionWrite <= seconds;
+        return full || horizontalOnly;
+    }
+
     // Existing autonomous movement stays unchanged when free. Carry ownership is checked here.
     protected void MoveCreature(Vector3 displacement)
     {
-        if (!IsCarried && !IsBubbleCaptured) transform.position += displacement;
+        if (IsCarried || IsBubbleCaptured) return;
+        lastFullLocomotionWrite = Time.time;
+        transform.position += displacement + WindOffset * Time.deltaTime;
     }
 
     protected void SetCreatureHorizontalVelocity(Vector3 velocity)
@@ -485,7 +522,11 @@ public enum FoodTag
         if (IsCarried || IsBubbleCaptured) return;
         if (movementBody == null) movementBody = GetComponent<Rigidbody>();
         if (movementBody != null && !movementBody.isKinematic)
-            movementBody.linearVelocity = new Vector3(velocity.x, movementBody.linearVelocity.y, velocity.z);
+        {
+            lastHorizontalLocomotionWrite = Time.time;
+            Vector3 wind = WindOffset;
+            movementBody.linearVelocity = new Vector3(velocity.x + wind.x, movementBody.linearVelocity.y, velocity.z + wind.z);
+        }
     }
 
     /// <summary>Full world-space flight velocity. Carry movement always retains ownership.</summary>
@@ -494,7 +535,24 @@ public enum FoodTag
         if (IsCarried || IsBubbleCaptured) return;
         if (movementBody == null) movementBody = GetComponent<Rigidbody>();
         if (movementBody != null && !movementBody.isKinematic)
-            movementBody.linearVelocity = velocity;
+        {
+            lastFullLocomotionWrite = Time.time;
+            movementBody.linearVelocity = velocity + WindOffset;
+        }
+    }
+
+    /// <summary>World-oriented autonomous velocity relative to the current habitat. Fixed-step frame
+    /// transport is removed before motors and restored afterwards; Update writers retain the restored term.</summary>
+    protected void SetLocomotionVelocity(Vector3 relativeVelocity)
+    {
+        Vector3 transport = TryGetComponent<MovementFrameMember>(out var member) ? member.AppliedVelocity : Vector3.zero;
+        SetCreatureVelocity(relativeVelocity + transport);
+    }
+
+    protected void SetHorizontalLocomotionVelocity(Vector3 relativeVelocity)
+    {
+        Vector3 transport = TryGetComponent<MovementFrameMember>(out var member) ? member.AppliedVelocity : Vector3.zero;
+        SetCreatureHorizontalVelocity(relativeVelocity + transport);
     }
 
     protected void FaceCreature(Quaternion rotation)
@@ -504,6 +562,7 @@ public enum FoodTag
 
     protected virtual void OnDisable()
     {
+        CreatureSimulation.Remove(this);
         CreatureRegistry.Unregister(this);
         LuminosityQuery.Unregister(this);
         if (ReflectionPhysics.SwitchingWorldRoots) return;

@@ -32,6 +32,8 @@ public sealed class CreatureThrower : MonoBehaviour
     {
         public Creature creature;
         public Vector3 position, velocity;
+        // Position at the previous physics step, for drawing between steps.
+        public Vector3 previous;
         public float time;
         public bool previousSimulation, previousKinematic;
         public CollisionDetectionMode previousCollisionMode;
@@ -61,6 +63,18 @@ public sealed class CreatureThrower : MonoBehaviour
         minimumThrowSpeed = Mathf.Clamp(minimumThrowSpeed, 0f, throwSpeed);
     }
 
+    // The flight advances on the physics step, so drawing it at the newest step made thrown things move in 20 ms
+    // jumps whenever frames come faster than steps. Draw between the last two steps instead, the same one-step-
+    // behind timing as Rigidbody interpolation (which the player and camera use). Each step's FixedUpdate writes
+    // the simulated position back before physics and the hit sweep run.
+    private void Update()
+    {
+        if (flights.Count == 0) return;
+        float alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+        foreach (Flight f in flights)
+            if (f.creature != null) f.creature.transform.position = Vector3.LerpUnclamped(f.previous, f.position, alpha);
+    }
+
     private void LateUpdate()
     {
         if (BoneAwakeningCutscene.Playing) { ShowArc(false); return; }
@@ -82,7 +96,8 @@ public sealed class CreatureThrower : MonoBehaviour
     {
         // A little above where the view points, so a level look still lobs it.
         Vector3 dir = (view.transform.forward + Vector3.up * 0.18f).normalized;
-        return dir * Mathf.Lerp(minimumThrowSpeed, throwSpeed, Mathf.Clamp01(charge01));
+        Vector3 inherited = carrier != null && carrier.TryGetComponent<MovementFrameMember>(out var member) ? member.PointVelocity : Vector3.zero;
+        return inherited + dir * Mathf.Lerp(minimumThrowSpeed, throwSpeed, Mathf.Clamp01(charge01));
     }
 
     /// <summary>Existing callers launch at maximum strength.</summary>
@@ -106,11 +121,12 @@ public sealed class CreatureThrower : MonoBehaviour
         Vector3 start = StartPoint();
         Vector3 velocity = LaunchVelocity(charge01);
         creature.PrepareForThrow(carrier);
+        if (creature.TryGetComponent<MovementFrameMember>(out var frameMember)) frameMember.ReleaseForThrow();
         if (creature == null || carrier.CarriedCreature != creature || !creature.isActiveAndEnabled) return;
         carrier.Release();
         if (creature.IsCarried) return;
         creature.transform.position = start;
-        bool previousSimulation = creature.SimulationEnabled;
+        bool previousSimulation = creature.SimulationPermitted;
         // It flies by itself: its own walking, floating and physics pause until it lands.
         creature.SetSimulationEnabled(false);
         var body = creature.GetComponent<Rigidbody>();
@@ -123,7 +139,7 @@ public sealed class CreatureThrower : MonoBehaviour
             body.position = start;
         }
         LastHit = null;
-        flights.Add(new Flight { creature = creature, position = start, velocity = velocity,
+        flights.Add(new Flight { creature = creature, position = start, previous = start, velocity = velocity,
             previousSimulation = previousSimulation, previousKinematic = previousKinematic, previousCollisionMode = previousCollisionMode });
     }
 
@@ -146,8 +162,14 @@ public sealed class CreatureThrower : MonoBehaviour
         }
     }
 
-    internal static bool IsFlying(Creature creature) => Instance != null && creature != null &&
-        Instance.flights.Exists(flight => flight.creature == creature);
+    internal static bool IsFlying(Creature creature)
+    {
+        if (Instance == null || creature == null) return false;
+        // A plain loop: wind and transport ask this every physics step, so avoid a closure allocation.
+        var list = Instance.flights;
+        for (int i = 0; i < list.Count; i++) if (list[i].creature == creature) return true;
+        return false;
+    }
 
     private void FixedUpdate()
     {
@@ -164,6 +186,9 @@ public sealed class CreatureThrower : MonoBehaviour
             // Snatched out of the air by a bone child passing close: the child has it now.
             if (BoneChild.IsCradled(f.creature)) { f.creature.SetSimulationEnabled(true); flights.Remove(f); continue; }
             f.time += dt;
+            // Wind bends the throw like any passive body: along-wind speed is pulled up to the wind's.
+            if (WindArea.Active.Count > 0)
+                f.velocity = WindField.PullPassive(f.velocity, f.position, f.creature.WindResistance, dt);
             Vector3 next = f.position + f.velocity * dt + Vector3.down * (0.5f * throwGravity * dt * dt);
             f.velocity += Vector3.down * throwGravity * dt;
             Vector3 step = next - f.position;
@@ -210,6 +235,7 @@ public sealed class CreatureThrower : MonoBehaviour
                 CreatureImpactRelay.Dispatch(struck, incoming);
                 continue;
             }
+            f.previous = f.position;
             f.position = next;
             f.creature.transform.position = next;
             var body = f.creature.GetComponent<Rigidbody>();
