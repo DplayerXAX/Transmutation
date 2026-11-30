@@ -22,6 +22,7 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Erosive fluid | [Fluid/README.md](Fluid/README.md) | Fluid sources/droplets, procedural terrain erosion, creature contact and setup |
 | Wind | [Physics/Wind/README.md](Physics/Wind/README.md) | `WindArea` (wind walls, breezes), shared wind rule, per-creature/player wind resistance, streak particles and shader, `WindWall` prefab |
 | Grass | [../Grass/README.md](../Grass/README.md) | GPU compute grass on Unity Terrain |
+| The Strata (megastructure look study) | [../Shaders/Strata/README.md](../Shaders/Strata/README.md) | `Scene_Structure`: a field of brutalist concrete modules (square, round, ring, spiral and hollow walk-in shapes) made from cube blocks, joined by spans on shared levels; Monolith and Void block shaders |
 
 ## Tools > Capstone menu
 
@@ -34,6 +35,7 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Meditation > Open Saved Drawings Folder / Clear Saved Drawings And Journal | Saved reflection data |
 | Landmarks > Add Hanging Spire To Open Scene | Spire, its materials, glyphs on steles |
 | Landmarks > Reset Landmark Progress (Seeds And Glyphs) | Clears collected seeds and glyphs |
+| Strata > Build Scene_Structure / Rebuild Structure (Open Scene) | The Strata look study from cube blocks, its materials, fog and sky |
 | Basin Level > Create Basin Test Scene / Set Up Open Scene As Basin Level | Scene_Basin: basin world, two towers, creatures (Scene_Daniel unchanged) |
 | Basin Level > Add Basin Creatures Round The Spire (Open Scene) | Goo pool + compost, bubble flowers, spider, birds round the spire's stage towers |
 | Main Menu > Create Main Menu Scene | Scene_MainMenu with Map / Test Level / Exhibition buttons, menu first in Build Settings |
