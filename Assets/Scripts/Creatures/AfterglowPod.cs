@@ -62,12 +62,40 @@ public sealed class AfterglowPod : Creature
         dt -= waiting;
         if (delayRemaining <= 0f) glowRemaining = Mathf.Max(0f, glowRemaining - dt);
         float amount = IsReleasing ? storedLuminosity * Mathf.Lerp(0.2f, 1f, glowRemaining / Mathf.Max(0.1f, glowSeconds)) : restingLuminosity;
+        // A held burst fades from its peak back to rest.
+        pulseRemaining = Mathf.Max(0f, pulseRemaining - Mathf.Max(0f, seconds));
+        float pulse = pulseRemaining / Mathf.Max(0.05f, pulseSeconds);
+        if (pulseRemaining > 0f) amount = Mathf.Max(amount, Mathf.Lerp(restingLuminosity, pulsePeak, pulse * pulse));
         HoneyLuminosityEffect.SetNativeLuminosity(this, amount);
     }
 
     protected override void OnDeath()
     {
-        delayRemaining = glowRemaining = 0f;
+        delayRemaining = glowRemaining = pulseRemaining = 0f;
         SetLuminosity(0f);
+    }
+
+    // Held: left click dumps all stored light at once as one bright pulse that lures moths, then the pod is spent.
+    [Header("Held pulse")]
+    [Tooltip("Peak luminosity of a full pulse; scaled by how much light is still stored.")]
+    [SerializeField, Min(0f)] private float pulseLuminosity = 2500f;
+    [Tooltip("Seconds the pulse takes to fade back to resting glow.")]
+    [SerializeField, Min(0.05f)] private float pulseSeconds = 2.5f;
+    [Tooltip("Seconds after a pulse before another can be fired.")]
+    [SerializeField, Min(0f)] private float pulseCooldown = 1f;
+    private float pulseRemaining, pulsePeak, nextPulse;
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : HasStoredLight ? "[LMB] Pulse" : "Empty: charge in strong light";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead || !SimulationEnabled || !HasStoredLight || Time.time < nextPulse) return;
+        // A still-waiting charge counts as full; a fading glow gives what is left.
+        float left = delayRemaining > 0f ? 1f : Mathf.Clamp01(glowRemaining / Mathf.Max(0.1f, glowSeconds));
+        delayRemaining = glowRemaining = 0f;
+        pulsePeak = Mathf.Max(storedLuminosity, pulseLuminosity * Mathf.Lerp(0.3f, 1f, left));
+        pulseRemaining = pulseSeconds;
+        nextPulse = Time.time + pulseSeconds + pulseCooldown;
+        HoneyLuminosityEffect.SetNativeLuminosity(this, pulsePeak);
+        GetComponentInChildren<GlowBeeLight>()?.Refresh();
     }
 }

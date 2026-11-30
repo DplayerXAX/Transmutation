@@ -50,6 +50,10 @@ Input System.
 - **References (required):** Orientation, CameraPos, CameraHolder, Player Camera.
 - **Public API used by others:** `Grounded`, `Climbing`, `SetClimbing`, `SetRestricted`, `SetFreeze`,
   `Orientation`.
+- **External gravity hook:** `ExternalMotion` (a `Func<Rigidbody, bool>`). While set, the controller calls it each
+  physics step instead of walking, its extra fall gravity and the walking speed limit (return false to walk that
+  step). Not called while climbing, restricted (Rewind Coil) or kinematic. Used by `World/GravityWell` for swimming in
+  the gravity water over the crack.
 
 Controls: **WASD** move, **Shift** sprint, **Space** jump, **Ctrl** crouch / slide (if enabled).
 
@@ -111,7 +115,7 @@ on it to see the words again (for debugging).
 |---|---|---|
 | Looking at a creature | use it / hold to pet (drag a tentacle creature) | pick it up |
 | Holding a creature | its own use (bubble flower shoots, squirrel...) | tap: put down, hold and release: throw (`chargedThrow`) |
-| Tentacle creature on the back | hold: aim, release: shoot an arm | tap: put down (it hangs or waits on its stuck arms), hold: reel in on the newest arm |
+| Tentacle creature on the back | click: shoot an arm (hold to see the aim); with an arm stuck, hold longer than 0.35 s: reel in on the newest arm | put down (it hangs or waits on its stuck arms) |
 | Tentacle, both buttons together | | every stuck arm lets go |
 | Next to a bone child / the mother | climb on | |
 | Pulling onto a bone creature | | cancel |
@@ -121,7 +125,7 @@ on it to see the words again (for debugging).
 The mouse wheel switches the hand between four slots (see `BodyMounts` below).
 
 Movement keys (WASD, Space, Shift, Ctrl) are unchanged, including steering a ridden bone creature and the
-tentacle climb assist (Space / Ctrl). The tentacle's old R key is off (`TentacleTether.useReelKey`), C and R no
+tentacle climb assist (Space / Ctrl). The tentacle's R key is gone (reeling is a long left press, `TentacleTether.reelHoldTime`), C and R no
 longer cancel boarding. Not creature controls, so unchanged: M meditate, E in the reflection space, F6-F8 rest
 spot recording. A tentacle shot that cannot stick flashes the crosshair red (its text is off: `showProblemText`).
 
@@ -225,3 +229,16 @@ Left click raycasts from screen centre (`interactionRange` 5 m) and calls `Creat
 Builds its own overlay canvas. Shows one prompt, in this priority order: carried creature (plus its
 `CarriedPrompt`), hand climbing, ledge / wall run / climb jump, creature in view (carry and/or its
 `InteractionPrompt`), then "can climb" / "can wall run". All hint text is editable in the inspector.
+
+## Continuous jump for testing (F10, `Dev/DevContinuousJump`)
+
+Editor and development builds only (nothing in release builds). F10 turns it on or off: the player can jump again in mid-air any number of times, to fly round the map while testing. A small gold dot in the top-left corner shows it is on. It sets `SmoothFirstPersonController.DevContinuousJump` (one extra condition in the jump check). F7 (rest spot view) and F5 (graphics presets) were already taken. Added 2026-11-29.
+
+## Fast walk for testing (F11, `Dev/DevSpeedBoost`)
+
+Editor and development builds only (nothing in release builds). F11 turns it on or off: walking, sprinting, crouching and air speed are three times normal (`DevSpeedBoost.Boost`), to cross the map quickly. A small blue dot next to the F10 dot shows it is on. It sets `SmoothFirstPersonController.DevSpeed`, which multiplies `moveSpeedScale` in `StateHandler`. F5, F7 and F10 were already taken. Added 2026-11-30.
+
+## Swimming (World/Water)
+
+In gravity water blobs and lakes the controller's walking is replaced through `ExternalMotion`: W/S/A/D swim along the view, Space swims "up" (against the water's gravity), Left Ctrl dives (added 2026-11-30). See World/README, "Water as an environment element".
+

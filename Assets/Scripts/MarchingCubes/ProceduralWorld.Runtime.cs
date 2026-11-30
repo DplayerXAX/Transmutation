@@ -204,6 +204,37 @@ public sealed partial class ProceduralWorld
             incoming[key] = previous + amount;
         }
     }
+    /// <summary>
+    /// The counterpart of Erode: queues new rock (density added) round a point, e.g. ledges regrown by the reverse
+    /// waterfall (World/ReverseWaterfall). Not limited by the erosion budget, so callers add it in small steps.
+    /// Main-thread only.
+    /// </summary>
+    public void Deposit(Vector3 worldPosition, float radius, float strength) => QueueDirect(worldPosition, radius, strength);
+
+    /// <summary>Removes rock at once, without the erosion budget (a shaft bored when a level loads). Main-thread only.</summary>
+    public void Bore(Vector3 worldPosition, float radius, float strength) => QueueDirect(worldPosition, radius, -strength);
+
+    // Positive strength adds rock, negative removes it.
+    private void QueueDirect(Vector3 worldPosition, float radius, float strength)
+    {
+        if (!LayoutReady || LastUpdateError != null || !Finite(worldPosition.x) || !Finite(worldPosition.y) || !Finite(worldPosition.z) ||
+            !Finite(radius) || !Finite(strength) || radius <= 0f || strength == 0f) return;
+        Vector3 centre = transform.InverseTransformPoint(worldPosition);
+        radius = Mathf.Max(radius, CellSize * 1.5f);
+        Vector3Int min = Vector3Int.Max(Vector3Int.FloorToInt((centre - Vector3.one * radius - gridMin) / CellSize), Vector3Int.zero);
+        Vector3Int max = Vector3Int.Min(Vector3Int.CeilToInt((centre + Vector3.one * radius - gridMin) / CellSize), chunkCount * GridChunkCells);
+        for (int y = min.y; y <= max.y; y++) for (int z = min.z; z <= max.z; z++) for (int x = min.x; x <= max.x; x++)
+        {
+            var key = new Vector3Int(x, y, z);
+            float t = Vector3.Distance(centre, gridMin + (Vector3)key * CellSize) / radius;
+            if (t >= 1f) continue;
+            float amount = strength * Mathf.Clamp01(erosionFalloff.Evaluate(t));
+            if (amount == 0f) continue;
+            // Pending removal is subtracted from the density, so new rock goes in as negative removal.
+            pending.TryGetValue(key, out float previous);
+            pending[key] = previous - amount;
+        }
+    }
     private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     private void FixedUpdate()
     {
@@ -452,10 +483,11 @@ public sealed partial class ProceduralWorld
             int count = Physics.OverlapBoxNonAlloc(batch.bounds.center, batch.bounds.extents + Vector3.up * 2f,
                 wakeBuffer, Quaternion.identity, ~(1 << 4), QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++) if (wakeBuffer[i].attachedRigidbody != null) wakeBuffer[i].attachedRigidbody.WakeUp();
-            TotalDensityRemoved += batch.amount;
+            TotalDensityRemoved += Mathf.Max(0f, batch.amount);
             TerrainChanged?.Invoke(batch.bounds);
             AnyTerrainChanged?.Invoke(this, batch.bounds);
-            ErosionApplied?.Invoke(batch.bounds, batch.amount);
+            // Deposits (negative amounts) add rock: no erosion debris for them.
+            if (batch.amount > 0f) ErosionApplied?.Invoke(batch.bounds, batch.amount);
             foreach (Vector3Int coord in batch.coords) scheduledEdits.Remove((coord, chunks[coord].revision));
             LastUpdateLatencyMilliseconds = (float)((Time.realtimeSinceStartupAsDouble - batch.started) * 1000.0);
             batch = null;

@@ -439,4 +439,17 @@ public sealed class FireBubble : LeashBubble
         FindPhysicsReferences();
         FindVisualReferences();
     }
+
+    // Held: left click lets it go and sends it off along the view, like a bubble shot from a bubble flower.
+    [Tooltip("Speed a held fire bubble leaves the hand with on left click.")]
+    [Min(0.1f)] [SerializeField] private float heldShotSpeed = 3f;
+    public override bool CanUseWhileCarried => !IsDead && !IsBoundToBone;
+    public override string CarriedPrompt => IsDead ? null : "[LMB] Send off";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead || IsBoundToBone) return;
+        Vector3 direction = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        Carrier.Release();
+        Launch(direction, heldShotSpeed);
+    }
 }

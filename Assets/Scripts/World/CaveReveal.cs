@@ -29,6 +29,7 @@ public sealed class CaveReveal : MonoBehaviour
     private static readonly int TintsId = Shader.PropertyToID("_CaveRevealTint");
     private static readonly int CountId = Shader.PropertyToID("_CaveRevealCount");
     private static readonly int SoftId = Shader.PropertyToID("_CaveRevealSoft");
+    private static readonly int DarknessId = Shader.PropertyToID("_CaveDarkness");
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -36,6 +37,7 @@ public sealed class CaveReveal : MonoBehaviour
         lights.Clear();
         runner = null;
         Shader.SetGlobalFloat(CountId, 0f);
+        Shader.SetGlobalFloat(DarknessId, 0f);
     }
 
     /// <summary>How much of its own colour an uncovered patch takes (0 = none, 1 = fully tinted).</summary>
@@ -98,10 +100,12 @@ public sealed class CaveReveal : MonoBehaviour
         Shader.SetGlobalVectorArray(TintsId, tints);
         // Above ground nothing is hidden, so the terrain shader need not loop over the lights.
         Shader.SetGlobalFloat(CountId, DarkTunnels.Darkness > 0.001f ? n : 0);
+        // The water shaders (ClearWater.hlsl) take their caustic light from these lights in the dark.
+        Shader.SetGlobalFloat(DarknessId, DarkTunnels.Darkness);
     }
 
     private void OnDestroy()
     {
-        if (runner == this) { runner = null; Shader.SetGlobalFloat(CountId, 0f); }
+        if (runner == this) { runner = null; Shader.SetGlobalFloat(CountId, 0f); Shader.SetGlobalFloat(DarknessId, 0f); }
     }
 }

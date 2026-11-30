@@ -23,12 +23,11 @@ using UnityEngine.Rendering;
 [DisallowMultipleComponent]
 public sealed class TentacleTether : MonoBehaviour
 {
-    [Tooltip("Mouse only: hold the right button to reel in on the newest stuck arm (it hauls the player to where it stuck; " +
-             "hold W on arrival to grab the wall, and the arm lets go once the hands hold); press both buttons together " +
-             "to let every arm go; a quick right click puts the creature down. This key still works too: tap = let go, hold = reel.")]
-    [SerializeField] private Key reelKey = Key.R;
-    [Tooltip("Off: the tentacle uses only the two mouse buttons. On: the key above also lets go (tap) and reels (hold).")]
-    [SerializeField] private bool useReelKey = false;
+    [Tooltip("Left button: a click shoots an arm at the crosshair (hold to see the aim first). With an arm stuck, holding " +
+             "the left button longer than Reel Hold Time reels in on the newest stuck arm instead (it hauls the player to " +
+             "where it stuck; hold W on arrival to grab the wall, and the arm lets go once the hands hold). Both buttons " +
+             "together: every arm lets go. Right click only puts the creature down. No keys.")]
+    [Min(0.1f)] [SerializeField] private float reelHoldTime = 0.35f;
     [Tooltip("Off: no written message when a shot cannot stick (the crosshair turns red instead).")]
     [SerializeField] private bool showProblemText = false;
     [Min(1f)] [SerializeField] private float reelSpeed = 9f;
@@ -251,24 +250,26 @@ public sealed class TentacleTether : MonoBehaviour
             return;
         }
         if (view == null) view = Camera.main;
-        Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
         // A carried tentacle keeps the same aiming gesture on foot and on a mount.
         // Both buttons together: every arm lets go, and this left press does not aim or shoot.
         if (mouse != null && mouse.leftButton.wasPressedThisFrame && rightDown) Chord();
         if (mouse == null || !mouse.leftButton.isPressed) leftSuppressed = false;
         bool pressed = Application.isFocused && mouse != null && mouse.leftButton.isPressed && !leftSuppressed;
-        bool aimNow = pressed && Aim(out aimPoint, out aimValid);
+        // Left held long with an arm already stuck: that hold reels in instead of aiming, and its release shoots nothing.
+        leftHeldFor = pressed ? leftHeldFor + Time.deltaTime : 0f;
+        if (pressed && !leftReeling && leftHeldFor > reelHoldTime && pinnedArms.Count > 0) leftReeling = true;
+        bool aimNow = pressed && !leftReeling && Aim(out aimPoint, out aimValid);
         ShowAim(aimNow);
-        if (!pressed && aiming && !leftSuppressed && Application.isFocused && mouse != null && mouse.leftButton.wasReleasedThisFrame)
+        if (!pressed && aiming && !leftReeling && !leftSuppressed && Application.isFocused && mouse != null && mouse.leftButton.wasReleasedThisFrame)
         {
             if (aimValid) FireAt(aimPoint, aimAnchor);
             else Say(aimAnchor == null ? $"Too far: an arm reaches {range:0} m" : "The arm cannot hold on to that");
         }
-        aiming = pressed;
-        // Tap R: let go. Hold R: reel in on the newest stuck arm.
-        // Mouse only now (hold right to reel, both buttons to let go); the old key only when switched back on.
-        bool reelHeld = ScriptedReel ?? (useReelKey && keyboard != null && keyboard[reelKey].isPressed);
+        aiming = pressed && !leftReeling;
+        if (!pressed) leftReeling = false;
+        // Tests can still hold the reel directly.
+        bool reelHeld = ScriptedReel ?? false;
         if (reelHeld) reelHeldTime += Time.deltaTime;
         else if (reelHeldTime > 0f)
         {
@@ -276,7 +277,7 @@ public sealed class TentacleTether : MonoBehaviour
             reelHeldTime = 0f;
         }
         if (automaticReel && (Time.time > automaticReelUntil || pinnedArms.Count == 0)) automaticReel = false;
-        reeling = (automaticReel || (reelHeld && reelHeldTime > TapTime) || (rightMode == RightReel && rightDown)) && pinnedArms.Count > 0;
+        reeling = (automaticReel || (reelHeld && reelHeldTime > TapTime) || leftReeling) && pinnedArms.Count > 0;
         // Once the hands hold a wall, a reeled arm lets go (so it does not pull the climber back down).
         if (climber == null) climber = FindFirstObjectByType<HandClimber>();
         if (climber != null && climber.IsClimbing && reeledArm >= 0)
@@ -376,7 +377,6 @@ public sealed class TentacleTether : MonoBehaviour
         }
         rightDown = (pressed || held) && !released;
         if (rightDown) rightHeldFor += Time.deltaTime;
-        if (rightDown && rightMode == RightNone && rightHeldFor > TapTime && pinnedArms.Count > 0) rightMode = RightReel;
         bool used = rightMode != RightNone;
         if (released || !rightDown)
         {
@@ -396,6 +396,8 @@ public sealed class TentacleTether : MonoBehaviour
         ShowAim(false);
     }
     private float reelHeldTime;
+    private float leftHeldFor;
+    private bool leftReeling;
     private bool reeling;
     private bool automaticReel;
     private float automaticReelUntil;

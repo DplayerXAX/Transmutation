@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5294736A-9C0E-45BF-B3B4-A66EA5C2B922}",
     "Language": "SFX",
-    "Hash": "{AB7F699F-EF56-FFC5-52BD-17BDC3294998}",
+    "Hash": "{1E41620B-4917-8AAD-D6AB-CAAFD18A3436}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Transmutation",
     "ShortName": "Transmutation",
     "Path": "Transmutation.bnk",
@@ -80,14 +80,6 @@
       "CachePath": "50/{50FE24C9-FB07-65A8-0E49-5C11D9F1AD25}.wem"
      },
      {
-      "Id": "117650681",
-      "Language": "SFX",
-      "Streaming": "false",
-      "Location": "Memory",
-      "ShortName": "among flowers and bubbles.wav",
-      "CachePath": "C0/{C0C143B5-6F90-0904-ED51-E99FFBD7B747}.wem"
-     },
-     {
       "Id": "121921526",
       "Language": "SFX",
       "Streaming": "false",
@@ -142,6 +134,14 @@
       "Location": "Memory",
       "ShortName": "bubble_pop.wav",
       "CachePath": "39/{399C02EC-05CE-B5B3-226A-BC4D0F9E9A85}.wem"
+     },
+     {
+      "Id": "423704637",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "among flowers and bubbles_improved.wav",
+      "CachePath": "34/{34E4B786-9091-62D4-AA24-F936D9BE7618}.wem"
      },
      {
       "Id": "427461893",
@@ -703,10 +703,10 @@
         "Id": "115744844"
        },
        {
-        "Id": "117650681"
+        "Id": "221012135"
        },
        {
-        "Id": "221012135"
+        "Id": "423704637"
        },
        {
         "Id": "427461893"
@@ -841,6 +841,6 @@
     ]
    }
   ],
-  "FileHash": "{E83CB02C-2B08-213E-84DA-5F65D7FCD097}"
+  "FileHash": "{6170EBE0-AF13-BFE1-6AAD-FFB5B8DADDB3}"
  }
 }

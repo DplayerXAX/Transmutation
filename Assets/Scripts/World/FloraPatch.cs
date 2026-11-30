@@ -59,6 +59,8 @@ public sealed class FloraPatch : MonoBehaviour
     private float nextWorldSearch;
 
     // Shared flower meshes (one set for every tile).
+    /// <summary>Set by GraphicsQuality: scales every tile's draw distance (1 = as set on the tile).</summary>
+    public static float DistanceScale = 1f;
     private static Mesh[] shapes;
     private static int lastGrowFrame = -1;
     private static bool growFreely;
@@ -286,8 +288,9 @@ public sealed class FloraPatch : MonoBehaviour
         Vector3 eye = camera.transform.position;
         if (!grown && !TryGrow()) return;
         float distance = Mathf.Sqrt(bounds.SqrDistance(eye));
-        if (distance > drawDistance) return;
-        int level = distance > drawDistance * 0.66f ? 2 : distance > drawDistance * 0.33f ? 1 : 0;
+        float reach = drawDistance * DistanceScale;
+        if (distance > reach) return;
+        int level = distance > reach * 0.66f ? 2 : distance > reach * 0.33f ? 1 : 0;
         int layer = gameObject.layer;
         if ((camera.cullingMask & (1 << layer)) == 0 && camera.cullingMask != 0)
             for (int l = 0; l < 32; l++) if ((camera.cullingMask & (1 << l)) != 0) { layer = l; break; }

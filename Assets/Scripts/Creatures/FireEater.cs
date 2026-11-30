@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
 /// <summary>Seeks inanimate Fire Bubbles, flees the player only when aware and not busy eating, then creates a Fire Flower.</summary>
@@ -573,6 +574,40 @@ public sealed class FireEater : Creature
 
         Vector3 flowerPosition = transform.position - transform.forward * flowerSpawnDistance;
         Instantiate(fireFlowerPrefab, flowerPosition, Quaternion.identity);
+    }
+
+    // Held: left click spits a bubble it is digesting back out along the view; with an empty belly it just chomps.
+    [Header("Held Spit")]
+    [Tooltip("Speed of a bubble spat out while held.")]
+    [Min(0f)] [SerializeField] private float spitSpeed = 3f;
+    [Tooltip("Seconds between spits or chomps while held.")]
+    [Min(0f)] [SerializeField] private float spitCooldown = 0.6f;
+    private float nextSpit;
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : digestionTimer > 0f ? "[LMB] Spit fire" : "[LMB] Chomp";
+
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead || !SimulationEnabled || Time.time < nextSpit) return;
+        nextSpit = Time.time + spitCooldown;
+        if (digestionTimer <= 0f) return; // empty chomp
+        FireBubble prefab = fireFlowerPrefab != null ? fireFlowerPrefab.BubblePrefab : null;
+        if (prefab == null)
+        {
+            FireFlower flower = FindFirstObjectByType<FireFlower>();
+            if (flower != null) prefab = flower.BubblePrefab;
+        }
+        if (prefab == null) return;
+        // The meal comes back up, so no flower grows from it.
+        digestionTimer = 0f;
+        currentState = FireEaterState.Wandering;
+        Vector3 direction = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        FireBubble bubble = Instantiate(prefab, transform.position + direction * 0.8f, Quaternion.identity);
+        SceneManager.MoveGameObjectToScene(bubble.gameObject, gameObject.scene);
+        foreach (Collider own in GetComponentsInChildren<Collider>())
+            foreach (Collider other in bubble.GetComponentsInChildren<Collider>())
+                Physics.IgnoreCollision(own, other, true);
+        bubble.Launch(direction, spitSpeed);
     }
 
     private void ChooseWanderTarget()

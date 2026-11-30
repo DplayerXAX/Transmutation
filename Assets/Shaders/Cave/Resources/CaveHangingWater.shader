@@ -4,13 +4,16 @@
 // lake). The mesh carries how thick the water is (uv2.x): the view ray is bent in and walked through it for a light
 // absorption and thin moving webs of light inside. uv.x = metres to the nearest pendant, uv.y = 0 at the rim .. 1 inside.
 // _Tips: world x, z, seconds since a drop left, for rings across the surface. Not fogged. Needs the URP Depth Texture.
+// Clear look since 2026-11-29, cleaned 2026-11-30: no dark fill, the webs of light and the highlight come from the
+// cave's glowing lights (CaveReveal via ClearWater.hlsl), light teal-green absorption
+// (earlier cyan version in Backups/water-look-2026-11-29).
 Shader "Capstone/Cave/HangingWater"
 {
     Properties
     {
         _Tint("Clear Tint", Color) = (0.78, 0.95, 1, 1)
-        _Deep("Depth Colour", Color) = (0.02, 0.1, 0.14, 1)
-        [HDR] _Caustic("Light", Color) = (0.42, 1.0, 1.2, 1)
+        _Deep("Depth Colour", Color) = (0.08, 0.24, 0.2, 1)
+        [HDR] _Caustic("Light", Color) = (1.5, 1.15, 0.5, 1)
         _Absorb("Absorption", Range(0, 3)) = 0.3
         _WebScale("Webs Per Metre", Float) = 0.2
         _Speed("Speed", Float) = 0.3
@@ -34,6 +37,8 @@ Shader "Capstone/Cave/HangingWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #define STEPS 3
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../../World/Resources/ClearWater.hlsl"
             TEXTURE2D(_MirrorTex); SAMPLER(sampler_MirrorTex);
             float4 _Tips[6];
             int _TipCount;
@@ -111,15 +116,18 @@ Shader "Capstone/Cave/HangingWater"
                 }
                 webs = webs / STEPS * (1 - exp(-path * 2.5));
 
-                float3 absorbed = exp(-_Absorb * path * float3(1.2, 0.35, 0.2));
+                float3 absorbed = exp(-_Absorb * path * float3(1.0, 0.25, 0.4));
                 float2 screen = i.screen.xy / i.screen.w;
                 half glow = lerp(lerp(0.3, 1.0, exp(-i.uv.x * 0.3)), 1.0, _Solid);
                 half facing = saturate(dot(n, view));
                 // The curled rim would catch the most: it stays calm so the edge does not draw itself.
                 half fresnel = pow(1 - facing, 3) * lerp(smoothstep(0.25, 0.9, i.uv.y), 1, _Solid);
 
-                half3 color = _Deep.rgb * (1 - absorbed.g) + _Caustic.rgb * webs * glow * 0.4;
-                half cover = 1 - absorbed.g * (_Tint.r + _Tint.g + _Tint.b) / 3;
+                // Clean: only a faint depth tint (no dark fill); the webs of light take the colour of the glows near
+                // the water (CaveReveal lights: creatures, the baton), so they ripple only where light reaches.
+                half3 webLight = CwCausticLight(p, _Caustic.rgb) + _Caustic.rgb * 0.08;
+                half3 color = _Deep.rgb * (1 - absorbed.g) * 0.3 + webLight * webs * glow * 0.5;
+                half cover = (1 - absorbed.g * (_Tint.r + _Tint.g + _Tint.b) / 3) * 0.5;
                 if (_MirrorOn > 0.5)
                 {
                     half3 mirror = SAMPLE_TEXTURE2D(_MirrorTex, sampler_MirrorTex, screen + n.xz * 0.02 + ring * 1.5).rgb;
@@ -127,9 +135,11 @@ Shader "Capstone/Cave/HangingWater"
                     color += mirror * _Mirror * amount;
                     cover = 1 - (1 - cover) * (1 - amount * 0.6);
                 }
-                color += _Caustic.rgb * fresnel * lerp(0.12, 0.7, _Solid) * glow;
-                float3 halfway = normalize(view + normalize(float3(0.3, -0.8, 0.2)));
-                color += pow(saturate(dot(n, halfway)), 320) * 0.35 * glow;
+                color += webLight * fresnel * lerp(0.08, 0.5, _Solid) * glow;
+                float3 toLight;
+                half3 lightColour = CwLightAt(p, toLight);
+                // Broad soft highlight from the strongest light nearby (no point-like dots).
+                color += lightColour * CwSoftHighlight(n, normalize(i.normalWS) * (dot(i.normalWS, view) < 0 ? -1 : 1), view, toLight, 0.55) * glow;
                 cover = lerp(cover, 0.15 + fresnel * 0.5, _Solid);
 
                 // No edge: it thins away towards the rim and as it nears the rock behind it.

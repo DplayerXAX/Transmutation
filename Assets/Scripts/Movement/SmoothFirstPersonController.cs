@@ -161,6 +161,12 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private bool bubbleMovementLocked;
     private int suppressedJumpFrame = -1;
     public FishingPoleCreature FishingInputOwner { get; set; }
+    /// <summary>
+    /// External gravity hook: while set, something outside the controller (World/GravityWell water) moves the body
+    /// each physics step instead of walking, jumping gravity and the speed limit. Return false to walk this step.
+    /// Not called while climbing, restricted (Rewind Coil) or kinematic.
+    /// </summary>
+    public System.Func<Rigidbody, bool> ExternalMotion { get; set; }
     public bool IsFishingBlockedExternally => BoneRide.Busy || bubbleMovementLocked || (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
     public bool BubbleMovementBlocked => FishingInputOwner != null || BoneRide.Busy || bubbleMovementLocked || suppressedJumpFrame == Time.frameCount ||
         (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
@@ -193,6 +199,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         }
     }
     public void SuppressJumpForCurrentFrame() => suppressedJumpFrame = Time.frameCount;
+    /// <summary>Editor / development builds only: jump again in mid-air any number of times (F10, Dev/DevContinuousJump).</summary>
+    public static bool DevContinuousJump;
     public void PrepareBubbleEscape()
     {
         // A grounded capture can retain ground drag through several fixed steps in the escape frame.
@@ -206,6 +214,9 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private Rigidbody rb;
     private AdvancedFirstPersonTraversal advancedController;
+    /// <summary>Editor / development builds only: extra walk, sprint and air speed (F11, Dev/DevSpeedBoost). 1 = normal.</summary>
+    public static float DevSpeed = 1f;
+
     private float moveSpeed;
     private float desiredMoveSpeed;
     private float lastDesiredMoveSpeed;
@@ -328,6 +339,11 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             return;
         }
         if (BubbleMovementBlocked) return;
+        if (ExternalMotion != null && !rb.isKinematic && !climbing && !restricted && ExternalMotion(rb))
+        {
+            velocityBeforePhysics = rb.linearVelocity;
+            return;
+        }
         UpdateRideSupport();
         if (chainsaw != null)
         {
@@ -560,7 +576,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         jumpHeld = keyboard[jumpKey].isPressed;
         if (grounded) lastGroundedAt = Time.time;
         bool wantsJump = Time.time - jumpPressedAt <= Mathf.Max(jumpBuffer, 0.0001f);
-        bool canJump = grounded || allowAirJump || (Time.time - lastGroundedAt <= coyoteTime && !ownJumpRising);
+        bool canJump = grounded || allowAirJump || DevContinuousJump || (Time.time - lastGroundedAt <= coyoteTime && !ownJumpRising);
         if (wantsJump && readyToJump && canJump)
         {
             readyToJump = false;
@@ -632,6 +648,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void StateHandler()
     {
+        float scale = moveSpeedScale * DevSpeed;
         if (freeze)
         {
             state = MovementState.Freeze;
@@ -670,24 +687,24 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         else if (crouching)
         {
             state = MovementState.Crouching;
-            desiredMoveSpeed = crouchSpeed * moveSpeedScale;
+            desiredMoveSpeed = crouchSpeed * scale;
         }
         else if (grounded && IsKeyPressed(sprintKey))
         {
             state = MovementState.Sprinting;
-            desiredMoveSpeed = sprintSpeed * moveSpeedScale;
+            desiredMoveSpeed = sprintSpeed * scale;
         }
         else if (grounded)
         {
             state = MovementState.Walking;
-            desiredMoveSpeed = walkSpeed * moveSpeedScale;
+            desiredMoveSpeed = walkSpeed * scale;
         }
         else
         {
             state = MovementState.Air;
 
-            if (moveSpeed < airMinSpeed * moveSpeedScale)
-                desiredMoveSpeed = airMinSpeed * moveSpeedScale;
+            if (moveSpeed < airMinSpeed * scale)
+                desiredMoveSpeed = airMinSpeed * scale;
         }
 
         bool desiredMoveSpeedHasChanged = desiredMoveSpeed != lastDesiredMoveSpeed;
@@ -909,7 +926,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         // A climber drives the body kinematically; its velocity cannot be set.
         if (rb.isKinematic)
             return;
-        if (Flung || ImpulseMotion) return;
+        if (Flung || ImpulseMotion || ExternalMotion != null) return;
         if (skateShoes != null && skateShoes.CanDrive) return;
         // The walking limit applies relative to a moving back, including its turn at this contact point.
         if (rideSurface != null)

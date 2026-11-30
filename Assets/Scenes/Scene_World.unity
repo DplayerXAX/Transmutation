@@ -14603,6 +14603,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &71891401
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -16225,6 +16227,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &78609921
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -68231,6 +68235,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &355056086
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -68791,6 +68797,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &357697901
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -80271,6 +80279,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &421810690
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -182863,6 +182873,8 @@ MonoBehaviour:
   turnSpeed: 120
   pauseTimeRange: {x: 0.4, y: 1.6}
   biteRange: 0.75
+  shotRange: 20
+  shotCooldown: 1.5
 --- !u!54 &941495382
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -218568,6 +218580,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &1131789956
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -220426,6 +220440,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &1143284718
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -258819,6 +258835,8 @@ MonoBehaviour:
   currentState: 0
   targetBubble: {fileID: 0}
   fleeTarget: {fileID: 0}
+  spitSpeed: 3
+  spitCooldown: 0.6
 --- !u!1 &1327115135
 GameObject:
   m_ObjectHideFlags: 0
@@ -277543,6 +277561,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &1412128977
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -278166,6 +278186,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &1414897539
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -293750,6 +293772,8 @@ MonoBehaviour:
   currentState: 0
   targetBubble: {fileID: 0}
   fleeTarget: {fileID: 0}
+  spitSpeed: 3
+  spitCooldown: 0.6
 --- !u!1 &1493651456
 GameObject:
   m_ObjectHideFlags: 0
@@ -327875,6 +327899,8 @@ MonoBehaviour:
   currentState: 0
   targetBubble: {fileID: 0}
   fleeTarget: {fileID: 0}
+  spitSpeed: 3
+  spitCooldown: 0.6
 --- !u!1 &1645072531
 GameObject:
   m_ObjectHideFlags: 0
@@ -386156,6 +386182,8 @@ MonoBehaviour:
   stateTime: 0
   bloomAmount: 0
   shapeSpreadAmount: 0
+  forcedBloomMinHeat: 15
+  forcedSpraySpeed: 3
 --- !u!33 &1889495409
 MeshFilter:
   m_ObjectHideFlags: 0

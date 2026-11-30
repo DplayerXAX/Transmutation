@@ -99,4 +99,12 @@ public sealed class FlashBloom : Creature
         flashRemaining = cooldownRemaining = 0f;
         SetLuminosity(0f);
     }
+
+    // Held: left click flashes (same flash as a bump), blinding creatures nearby. The player is not a creature, so it is not blinded.
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : "[LMB] Flash";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (IsCarried) TryFlash();
+    }
 }

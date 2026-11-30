@@ -228,6 +228,51 @@ public sealed class SkySpider : Creature
         if (CurrentWeb != null) CurrentWeb.SetBuilder(null);
     }
 
+    // Held: left click spins a thread from the spider and hangs a new web where the crosshair lands.
+    [Header("Held Web Shot")]
+    [Tooltip("How far a held spider can shoot a web, in metres.")]
+    [Min(1f)] [SerializeField] private float shotRange = 20f;
+    [Tooltip("Seconds between two webs shot from the hand.")]
+    [Min(0.1f)] [SerializeField] private float shotCooldown = 1.5f;
+    private float nextShotTime;
+    private LineRenderer shotThread;
+
+    public override bool CanUseWhileCarried => !IsDead && webPrefab != null;
+    public override string CarriedPrompt => IsDead ? null : "[LMB] Shoot web";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead || webPrefab == null || Time.time < nextShotTime) return;
+        Vector3 from = Carrier.CarryCamera != null ? Carrier.CarryCamera.transform.position : transform.position;
+        Vector3 direction = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        if (!Physics.Raycast(from, direction, out RaycastHit hit, shotRange, ~(1 << 2), QueryTriggerInteraction.Ignore)) return;
+        nextShotTime = Time.time + shotCooldown;
+        Vector3 at = hit.point + hit.normal * 0.3f;
+        CreateWeb(at);
+        StartCoroutine(ShowThread(at));
+    }
+
+    // A short silk line from the spider's body to the new web.
+    private System.Collections.IEnumerator ShowThread(Vector3 end)
+    {
+        if (shotThread == null)
+        {
+            shotThread = new GameObject("Web Thread").AddComponent<LineRenderer>();
+            shotThread.transform.SetParent(transform, false);
+            shotThread.material = new Material(Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit"));
+            shotThread.widthMultiplier = 0.015f;
+            shotThread.positionCount = 2;
+        }
+        shotThread.enabled = true;
+        for (float t = 0f; t < 0.35f && shotThread != null; t += Time.deltaTime)
+        {
+            shotThread.SetPosition(0, transform.position);
+            shotThread.SetPosition(1, end);
+            shotThread.startColor = shotThread.endColor = new Color(0.9f, 0.95f, 1f, 1f - t / 0.35f);
+            yield return null;
+        }
+        if (shotThread != null) shotThread.enabled = false;
+    }
+
     protected override void OnDeath()
     {
         huntCapture = null;

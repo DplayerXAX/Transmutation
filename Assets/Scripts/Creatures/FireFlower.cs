@@ -202,6 +202,7 @@ public sealed class FireFlower : Creature
     private void TickReleasing()
     {
         ReleaseBubbles();
+        forcedBloom = false;
         ChangeState(FireFlowerState.Recovering);
     }
 
@@ -247,6 +248,7 @@ public sealed class FireFlower : Creature
             }
 
             FireBubble bubble = Instantiate(bubblePrefab, slot.shape.transform.position, Quaternion.identity);
+            if (forcedBloom) SprayForward(bubble);
             if (heatPerBubble > 0f)
             {
                 bubble.AddHeat(heatPerBubble);
@@ -496,9 +498,40 @@ public sealed class FireFlower : Creature
         return count;
     }
 
+    // Held: left click forces an early bloom; its bubbles spray forward along the view.
+    [Header("Held Bloom")]
+    [Tooltip("Heat the flower must hold before a forced bloom works. It still spends all its Heat on the bubbles.")]
+    [Min(0f)] [SerializeField] private float forcedBloomMinHeat = 15f;
+    [Tooltip("Speed of bubbles sprayed by a forced bloom.")]
+    [Min(0f)] [SerializeField] private float forcedSpraySpeed = 3f;
+    private bool forcedBloom;
+    private Vector3 forcedDirection;
+    private bool CanForceBloom => (currentState == FireFlowerState.Closed || currentState == FireFlowerState.Heating) && Heat >= forcedBloomMinHeat;
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : CanForceBloom ? "[LMB] Bloom" : "Needs more heat to bloom";
+
     public override void ReceiveInteraction(CreatureInteraction interaction)
     {
-        base.ReceiveInteraction(interaction);
+        if (!IsCarried)
+        {
+            base.ReceiveInteraction(interaction);
+            return;
+        }
+        // The state machine is the cooldown: only a closed or heating flower can be forced.
+        if (IsDead || !SimulationEnabled || !CanForceBloom) return;
+        forcedDirection = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        forcedBloom = true;
+        Bloom();
+    }
+
+    private void SprayForward(FireBubble bubble)
+    {
+        // Aim along the current view if still held, else the view at the click.
+        Vector3 direction = IsCarried && Carrier.CarryCamera != null ? Carrier.CarryCamera.transform.forward : forcedDirection;
+        foreach (Collider own in GetComponentsInChildren<Collider>())
+            foreach (Collider other in bubble.GetComponentsInChildren<Collider>())
+                Physics.IgnoreCollision(own, other, true);
+        bubble.Launch(direction, forcedSpraySpeed);
     }
 
     public override void MeetCreature(Creature other)

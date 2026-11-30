@@ -53,7 +53,6 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	95100673	basic_test	.cache\21\{21CDDAED-218E-71D2-824D-C49641294AB1}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\basic_test		704890
 	114883503	Song_E3	.cache\BA\{BA013C38-12CB-0759-1048-25C2EAADD07D}.wem		\Containers\Default Work Unit\SFX\Song_E3		220596
 	115744844	climb	.cache\50\{50FE24C9-FB07-65A8-0E49-5C11D9F1AD25}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\climb		992749
-	117650681	flowers_bubbles	.cache\C0\{C0C143B5-6F90-0904-ED51-E99FFBD7B747}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\flowers_bubbles		667981
 	121921526	intro_loop	.cache\AB\{AB605B60-CDEE-13EF-8F06-9B30AF7EC3D3}.wem		\Containers\Default Work Unit\Tutorial\Tutorial_Outro\intro_loop		293122
 	221012135	fuzzy	.cache\67\{67CE5E4E-AB86-0F68-C9A8-CE90A23EED6F}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\fuzzy		803224
 	226587581	intro_5	.cache\60\{60DC7F2D-3C26-05D4-D11D-57B321D484B9}.wem		\Containers\Default Work Unit\Tutorial\Tutorial_Stems\intro_5		226416
@@ -61,6 +60,7 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	306202188	intro_1	.cache\65\{65F03AB4-A8BF-36B3-1ED7-E181B79BB075}.wem		\Containers\Default Work Unit\Tutorial\Tutorial_Stems\intro_1		83026
 	316013940	Song_B3	.cache\3A\{3AFED7B9-E850-62E7-53B0-F80B76C21E37}.wem		\Containers\Default Work Unit\SFX\Song_B3		220596
 	352086038	BubblePop	.cache\39\{399C02EC-05CE-B5B3-226A-BC4D0F9E9A85}.wem		\Containers\Default Work Unit\SFX\BubblePop		220596
+	423704637	flowers_bubbles	.cache\34\{34E4B786-9091-62D4-AA24-F936D9BE7618}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\flowers_bubbles		668498
 	427461893	hungry_cave	.cache\4D\{4DB74638-1757-9802-C5A1-BE4630F89D4E}.wem		\Containers\Default Work Unit\BGM\basic\basic_test\hungry_cave		742105
 	445693686	Song_Fs3	.cache\C2\{C2FBA575-3D10-9BFC-73EB-242BD02477CB}.wem		\Containers\Default Work Unit\SFX\Song_Fs3		220596
 	453822448	intro_4	.cache\AF\{AF8499BE-F1CB-11DA-91DF-960242B79F0C}.wem		\Containers\Default Work Unit\Tutorial\Tutorial_Stems\intro_4		228832

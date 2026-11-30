@@ -214,4 +214,29 @@ public sealed class GlimLantern : CaveGlowCreature
         velocity = Vector3.zero;
         SetSolo(false);
     }
+
+    // Held: left click sends it to the point under the crosshair; it glows there a while, then goes back to its own ways.
+    [Tooltip("Seconds a lantern sent from the hand stays at the point it was sent to.")]
+    [Min(0.5f)] [SerializeField] private float sentSeconds = 8f;
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : "[LMB] Send to the crosshair";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead) return;
+        Vector3 from = Carrier.CarryCamera != null ? Carrier.CarryCamera.transform.position : transform.position;
+        Vector3 direction = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        Vector3 goal = Physics.Raycast(from, direction, out RaycastHit hit, 25f, ~(1 << 2), QueryTriggerInteraction.Ignore)
+            ? hit.point - direction * 0.6f : from + direction * 12f;
+        Carrier.Release();
+        SetSolo(true);
+        SetGuide(goal);
+        StopAllCoroutines();
+        StartCoroutine(ComeBackLater());
+    }
+
+    private System.Collections.IEnumerator ComeBackLater()
+    {
+        yield return new WaitForSeconds(sentSeconds);
+        SetSolo(false);
+    }
 }

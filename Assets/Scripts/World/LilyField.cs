@@ -35,6 +35,10 @@ public sealed class LilyField : MonoBehaviour
 
     /// <summary>Hides the instanced lilies (for example while sculpting in the Scene view).</summary>
     public static bool Hidden;
+    /// <summary>Set by GraphicsQuality: scales the thinning distance (1 = as set on the field).</summary>
+    public static float DistanceScale = 1f;
+    /// <summary>Set by GraphicsQuality: tiles further than this are not drawn (0 = no limit).</summary>
+    public static float HideBeyond;
 
     private const int Stride = 6, Batch = 1000;
     private static readonly Matrix4x4 Gone = Matrix4x4.Scale(Vector3.zero);
@@ -182,7 +186,10 @@ public sealed class LilyField : MonoBehaviour
         bool single = mesh.subMeshCount == 1;
         foreach (Tile tile in tiles)
         {
-            bool thin = tile.bounds.SqrDistance(eye) > thinBeyond * thinBeyond;
+            float sqr = tile.bounds.SqrDistance(eye);
+            if (HideBeyond > 0f && sqr > HideBeyond * HideBeyond) continue;
+            float thinAt = thinBeyond * DistanceScale;
+            bool thin = sqr > thinAt * thinAt;
             var byTone = thin ? tile.far : tile.tones;
             if (!single)
             {

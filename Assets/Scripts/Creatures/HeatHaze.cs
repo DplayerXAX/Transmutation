@@ -94,7 +94,9 @@ public sealed class HeatHaze : MonoBehaviour
             case FuzzCreature _: haze.fullHeat = 25f; haze.inner = 0.5f; haze.radius = 1.8f; haze.heatColor = new Color(1f, 0.1f, 0.12f); break;
             case BoneChild _: haze.inner = 1f; haze.radius = 4f; haze.dotsPerShell = 900; haze.cycle = 3.5f; haze.heatColor = new Color(1f, 0.5f, 0.08f); break;
             case BoneKiln _:
-                haze.inner = 3f; haze.radius = 14f; haze.shells = 4; haze.dotsPerShell = 2800; haze.cycle = 6f; haze.fold = 0.05f;
+                // Wider, deeper-folded shells than before (Daniel 2026-11-19: a slightly bigger heat), faintly visible even when cold.
+                haze.inner = 3f; haze.radius = 20f; haze.shells = 5; haze.dotsPerShell = 3600; haze.cycle = 6.5f; haze.fold = 0.11f;
+                haze.baseline = 0.3f; haze.opacity = 0.5f;
                 haze.heatColor = new Color(1f, 0.45f, 0.06f);
                 break;
         }

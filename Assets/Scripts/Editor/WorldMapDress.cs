@@ -300,9 +300,16 @@ public static class WorldMapDress
     /// </summary>
     public static void MotherIntoCanyon()
     {
+        var log = new List<string>();
+        MotherIntoCanyonSteps(log, bake: true);
+        Directory.CreateDirectory("ArtCaptures/WorldMap");
+        File.WriteAllText("ArtCaptures/WorldMap/MotherCanyon.txt", string.Join("\n", log));
+    }
+
+    private static void MotherIntoCanyonSteps(List<string> log, bool bake)
+    {
         var scene = EditorSceneManager.OpenScene(WorldMapBuild.ScenePath, OpenSceneMode.Single);
         var world = scene.GetRootGameObjects().Select(r => r.GetComponent<ProceduralWorld>()).First(w => w != null);
-        var log = new List<string>();
         typeof(WorldMapFlameCanyon).GetMethod("Relayout", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
             .Invoke(null, new object[] { world, log });
         AssetDatabase.SaveAssetIfDirty(world.SculptData);
@@ -320,7 +327,8 @@ public static class WorldMapDress
 
         // A bigger heat haze than the default for the mother (HeatHaze.Attach keeps an existing one): wider shells,
         // deeper folds, one more shell, and a faint glow even while she is cold.
-        var haze = mother.GetComponent<HeatHaze>() ?? mother.gameObject.AddComponent<HeatHaze>();
+        var haze = mother.GetComponent<HeatHaze>();
+        if (haze == null) haze = mother.gameObject.AddComponent<HeatHaze>();
         haze.inner = 3f; haze.radius = 20f; haze.shells = 5; haze.dotsPerShell = 3600; haze.cycle = 6.5f; haze.fold = 0.11f;
         haze.baseline = 0.3f; haze.opacity = 0.5f; haze.heatColor = new Color(1f, 0.45f, 0.06f);
         EditorUtility.SetDirty(haze);
@@ -328,11 +336,120 @@ public static class WorldMapDress
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
+        if (!bake) return;
+        BakeChunks(world, log);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
+    // ---------------- Hot crack open to the underground ----------------
+
+    // Flame Canyon's main slot (donor metres, same as WorldMapTerrain.CanyonMain).
+    private static readonly Vector2[] CanyonMain = {
+        new Vector2(-6f, -108f), new Vector2(-28f, -80f), new Vector2(-20f, -46f), new Vector2(8f, -6f),
+        new Vector2(34f, 30f), new Vector2(24f, 62f), new Vector2(-4f, 84f), new Vector2(-12f, 108f) };
+
+    /// <summary>
+    /// Batch, incremental (Daniel 2026-11-30: the hot crack does not reach the underground; 2026-11-19: the mother back
+    /// in the crack): puts the mother's sinkhole in Flame Canyon's slot (her shaft goes down to the inner world), cuts
+    /// a broken fissure along the canyon floor down into the inner world as saved sculpt edits (the reverse
+    /// waterfall's shaft at the west end is left alone), and re-bakes the chunks. -executeMethod WorldMapDress.CrackToUnderground
+    /// </summary>
+    public static void CrackToUnderground()
+    {
+        var log = new List<string>();
+        MotherIntoCanyonSteps(log, bake: false);
+        var scene = SceneManager.GetActiveScene();
+        var world = scene.GetRootGameObjects().Select(r => r.GetComponent<ProceduralWorld>()).First(w => w != null);
+        Fissure(world, log);
+        AssetDatabase.SaveAssetIfDirty(world.SculptData);
+        EditorSceneManager.SaveScene(scene);
         BakeChunks(world, log);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         Directory.CreateDirectory("ArtCaptures/WorldMap");
-        File.WriteAllText("ArtCaptures/WorldMap/MotherCanyon.txt", string.Join("\n", log));
+        File.WriteAllText("ArtCaptures/WorldMap/CrackToUnderground.txt", string.Join("\n", log));
+    }
+
+    private static void Fissure(ProceduralWorld world, List<string> log)
+    {
+        const System.Reflection.BindingFlags P = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(ProceduralWorld).GetMethod("UseSavedLayout", P).Invoke(world, null);
+        typeof(ProceduralWorld).GetMethod("PrepareGrid", P).Invoke(world, new object[] { world.SculptData.Headroom });
+        typeof(ProceduralWorld).GetMethod("LoadSculpt", P).Invoke(world, null);
+        object field = typeof(ProceduralWorld).GetField("field", P).GetValue(world);
+        var height = (System.Func<float, float, float>)System.Delegate.CreateDelegate(typeof(System.Func<float, float, float>), field, "SurfaceHeight");
+        var ceiling = (System.Func<float, float>)System.Delegate.CreateDelegate(typeof(System.Func<float, float>), field, "CeilingHeight");
+        var floor = (System.Func<float, float, float, float>)System.Delegate.CreateDelegate(typeof(System.Func<float, float, float, float>), field, "InnerGroundHeight");
+        var density = (System.Func<Vector3, float, float, float, float>)System.Delegate.CreateDelegate(typeof(System.Func<Vector3, float, float, float, float>), field, "Density");
+
+        // The fissure's centre line in world space: the slot from donor z -60 to +70, broken into lengths with rock
+        // bridges between them; west of x -90 is left alone (the reverse waterfall and its cave pool).
+        var line = new List<Vector3>();
+        for (int i = 1; i < CanyonMain.Length; i++)
+            for (float t = 0f; t < 1f; t += 0.02f)
+            {
+                Vector2 d = Vector2.Lerp(CanyonMain[i - 1], CanyonMain[i], t);
+                if (d.y < -60f || d.y > 70f) continue;
+                line.Add(WorldMapTerrain.FromCanyon(new Vector3(d.x, 0f, d.y)));
+            }
+        float top = WorldMapTerrain.CanyonFloor + 6f, bottom = WorldMapTerrain.InnerGround - 3f;
+        Vector3 min = world.GridMinimum; float cell = world.CellSize;
+        int carved = 0;
+        var seen = new HashSet<Vector3Int>();
+        for (int k = 0; k < line.Count; k++)
+        {
+            Vector3 c = line[k];
+            if (c.x < -90f) continue;
+            float along = k / (float)line.Count;
+            // Rock bridges: three short spans stay solid.
+            float bridge = Mathf.Repeat(along * 4f, 1f);
+            if (bridge > 0.88f) continue;
+            float half = 2.2f + Mathf.Sin(along * 37f) * 0.7f + Mathf.PerlinNoise(along * 9f, 3f) * 1.1f;
+            Vector3Int lo = Vector3Int.FloorToInt((new Vector3(c.x - half - 2f, bottom, c.z - half - 2f) - min) / cell);
+            Vector3Int hi = Vector3Int.CeilToInt((new Vector3(c.x + half + 2f, top, c.z + half + 2f) - min) / cell);
+            for (int z = lo.z; z <= hi.z; z++) for (int x = lo.x; x <= hi.x; x++)
+            {
+                Vector3 column = min + new Vector3(x * cell, 0f, z * cell);
+                float h = height(column.x, column.z), ce = ceiling(h), fl = floor(column.x, column.z, h);
+                for (int y = lo.y; y <= hi.y; y++)
+                {
+                    var key = new Vector3Int(x, y, z);
+                    if (!seen.Add(key)) continue;
+                    Vector3 p = min + (Vector3)key * cell;
+                    // Wobbling walls; the slot narrows a little with depth.
+                    float wobble = Mathf.Sin(p.y * 0.45f + along * 20f) * 0.5f;
+                    float r = half * Mathf.Lerp(1f, 0.7f, Mathf.InverseLerp(top, bottom, p.y)) + wobble;
+                    float sdf = Mathf.Min(DistanceToLine(line, p), 1e6f) - r;
+                    if (sdf > 1.5f) continue;
+                    float baseValue = density(p, h, ce, fl);
+                    world.SculptData.Edits.TryGetValue(key, out float edit);
+                    float now = baseValue + edit;
+                    float want = Mathf.Min(now, sdf);
+                    if (want >= now - 1e-4f) continue;
+                    world.SculptData.SetEdit(key, want - baseValue);
+                    carved++;
+                }
+            }
+        }
+        EditorUtility.SetDirty(world.SculptData);
+        log.Add("Fissure along Flame Canyon's floor down to the inner world (" + top + " to " + bottom + " m): " + carved + " samples carved, 3 rock bridges left.");
+
+        // Is it open below? Sample under the middle of the line (with the new edits loaded).
+        typeof(ProceduralWorld).GetMethod("LoadSculpt", P).Invoke(world, null);
+        Vector3 mid = line[line.Count / 2];
+        var below = new List<string>();
+        for (float y = top; y >= bottom; y -= 4f) below.Add(y.ToString("0") + ":" + (world.SampleDensity(new Vector3(mid.x, y, mid.z), false) > 0f ? "rock" : "air"));
+        log.Add("Column under the fissure at " + mid + ": " + string.Join(" ", below));
+    }
+
+    private static float DistanceToLine(List<Vector3> line, Vector3 p)
+    {
+        float best = float.MaxValue;
+        var q = new Vector2(p.x, p.z);
+        for (int i = 1; i < line.Count; i++)
+            best = Mathf.Min(best, WorldMapTerrain.Distance(q, new Vector2(line[i - 1].x, line[i - 1].z), new Vector2(line[i].x, line[i].z), out _));
+        return best;
     }
 
     // ---------------- Field bubbles ----------------
