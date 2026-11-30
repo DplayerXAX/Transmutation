@@ -2,6 +2,10 @@
 
 One README per game system. Start here.
 
+For optional project-wide orientation, see [project context](../../Docs/PROJECT_CONTEXT.md). AI working rules are in [AGENTS.md](../../AGENTS.md). Use only the entries relevant to the task; this index is not a required reading list.
+
+**Maintenance:** when adding or changing a creature/system, update its local README. If none covers it, create one and link it from this index or the [creature index](Creatures/README.md). A related creature family can share a guide; individual helper scripts do not each need a README.
+
 | System | README | Covers |
 | --- | --- | --- |
 | Player | [Movement/README.md](Movement/README.md) | Movement, camera, wall guard, hand climbing, procedural body, carrying, four-slot hotbar inventory (mouse wheel, `BodyMounts`), interaction, prompt HUD, conductor baton (`ConductorBaton`), mouse relock (`CursorRelock`), external gravity hook (`ExternalMotion`) |
@@ -15,7 +19,10 @@ One README per game system. Start here.
 | Exhibition | [Exhibition/README.md](Exhibition/README.md) | `Scene_Exhibition`, one stall and sign per creature and feature |
 | Habitat block | (section below) | `Scene_ArtReference`, small floating diorama with the game's elements together, art bible reference |
 | Audio | [Audio/README.md](Audio/README.md) | `AudioManager`, adaptive music layers, Wwise and Unity backends, footsteps |
+| Erosive fluid | [Fluid/README.md](Fluid/README.md) | Fluid sources/droplets, procedural terrain erosion, creature contact and setup |
+| Wind | [Physics/Wind/README.md](Physics/Wind/README.md) | `WindArea` (wind walls, breezes), shared wind rule, per-creature/player wind resistance, streak particles and shader, `WindWall` prefab |
 | Grass | [../Grass/README.md](../Grass/README.md) | GPU compute grass on Unity Terrain |
+| The Strata (megastructure look study) | [../Shaders/Strata/README.md](../Shaders/Strata/README.md) | `Scene_Structure`: a field of brutalist concrete modules (square, round, ring, spiral and hollow walk-in shapes) made from cube blocks, joined by spans on shared levels; Monolith and Void block shaders |
 
 ## Tools > Capstone menu
 
@@ -28,6 +35,7 @@ One README per game system. Start here.
 | Meditation > Open Saved Drawings Folder / Clear Saved Drawings And Journal | Saved reflection data |
 | Landmarks > Add Hanging Spire To Open Scene | Spire, its materials, glyphs on steles |
 | Landmarks > Reset Landmark Progress (Seeds And Glyphs) | Clears collected seeds and glyphs |
+| Strata > Build Scene_Structure / Rebuild Structure (Open Scene) | The Strata look study from cube blocks, its materials, fog and sky |
 | Basin Level > Create Basin Test Scene / Set Up Open Scene As Basin Level | Scene_Basin: basin world, two towers, creatures (Scene_Daniel unchanged) |
 | Basin Level > Add Basin Creatures Round The Spire (Open Scene) | Goo pool + compost, bubble flowers, spider, birds round the spire's stage towers |
 | Main Menu > Create Main Menu Scene | Scene_MainMenu with Map / Test Level / Exhibition buttons, menu first in Build Settings |

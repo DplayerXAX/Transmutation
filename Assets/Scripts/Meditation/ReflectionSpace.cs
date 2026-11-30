@@ -122,24 +122,39 @@ public sealed class ReflectionSpace : MonoBehaviour
         }
     }
 
+    /// <summary>The giant slab's shape. Migrating the old journal reads its ink layout from it.</summary>
+    internal static SlabShape SlabFace =>
+        new() { width = 14f, height = 6f, depth = 1f, taper = 0.95f, roughness = 0.06f, seed = 7 };
+
     private void BuildSlab(Material stone, Material glyphMaterial, IReadOnlyList<string> unlocked)
     {
-        var shape = new SlabShape { width = 14f, height = 6f, depth = 1f, taper = 0.95f, roughness = 0.06f, seed = 7 };
-        var board = Part("Giant Slab", Own(MeditationShapes.Slab(shape, 32)), stone, Vector3.forward * 17f);
+        var board = Part("Giant Slab", Own(MeditationShapes.Slab(SlabFace, 32)), stone, Vector3.forward * 17f);
         board.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         board.AddComponent<MeshCollider>().sharedMesh = board.GetComponent<MeshFilter>().sharedMesh;
-        var ink = board.AddComponent<InkSurface>();
-        ink.Setup(SlabJournalData.FirstPageId, new Vector2(shape.width, shape.height));
         slab = board.AddComponent<SlabJournal>();
-        slab.Setup(ink, unlocked);
+        slab.Setup(unlocked);
+        Inscribe(board.transform, glyphMaterial, resources);
+    }
+
+    /// <summary>The stone used for the giant slab, so other views of it match.</summary>
+    internal Material StoneMaterial => stoneMaterial;
+
+    /// <summary>Carves the discovered landmark glyphs along the top of a giant slab.</summary>
+    internal static void Inscribe(Transform board, Material material, List<Object> owned)
+    {
         var glyphs = LandmarkProgress.Glyphs;
+        float spacing = Mathf.Min(0.7f, 12f / Mathf.Max(1, glyphs.Count));
         for (int i = 0; i < glyphs.Count; i++)
         {
-            float spacing = Mathf.Min(0.7f, 12f / Mathf.Max(1, glyphs.Count));
-            var glyph = Part("Inscription " + glyphs[i],
-                Own(LandmarkShapes.Glyph(LandmarkGlyphs.Get(glyphs[i]), spacing * 0.72f, 0.035f)), glyphMaterial,
-                new Vector3((i - (glyphs.Count - 1) * 0.5f) * spacing, 5.4f, 16.38f));
-            glyph.transform.rotation = Quaternion.identity;
+            Mesh mesh = LandmarkShapes.Glyph(LandmarkGlyphs.Get(glyphs[i]), spacing * 0.72f, 0.035f);
+            owned.Add(mesh);
+            var glyph = new GameObject("Inscription " + glyphs[i]);
+            glyph.transform.SetParent(board, false);
+            // The board faces back toward the theater, so the row runs along its -x on its front.
+            glyph.transform.localPosition = new Vector3(-(i - (glyphs.Count - 1) * 0.5f) * spacing, 5.4f, 0.62f);
+            glyph.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            glyph.AddComponent<MeshFilter>().sharedMesh = mesh;
+            glyph.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
     }
 

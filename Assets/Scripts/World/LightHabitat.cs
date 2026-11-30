@@ -14,7 +14,7 @@ public sealed class LightHabitat : MonoBehaviour
     private bool InReach => player != null && player.enabled && (player.transform.position - transform.position).sqrMagnitude < 12f * 12f;
     private void Update()
     {
-        if (InReach && habitatLight != null && Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame)
+        if (InReach && habitatLight != null && !MeditationController.BlocksPlayerInput && Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame)
             ToggleLight();
     }
     public void ToggleLight()

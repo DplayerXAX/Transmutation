@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 /// PlayerCam, MoveCamera and Sliding scripts, merged into one component.
 /// </summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(Rigidbody), typeof(PlayerCreatureStats))]
 public sealed class SmoothFirstPersonController : MonoBehaviour
 {
     public enum MovementState
@@ -124,6 +124,10 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     [Tooltip("The Camera component on PlayerCamera.")]
     [SerializeField] private Camera playerCamera;
 
+    [Header("Moving Frames")]
+    [Tooltip("While inside a MovingFrame (the flying island), the view yaw turns with the frame's heading.")]
+    [SerializeField] private bool turnWithMovingFrame = true;
+
     [Header("Camera — Input System Equivalent")]
     [Tooltip("Degrees per mouse-delta unit. This is not comparable to the old Input Manager value of 400.")]
     [SerializeField] private float sensitivityX = 0.12f;
@@ -154,6 +158,10 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     public bool Climbing => climbing;
     public bool Restricted => restricted;
     public MovementState State => state;
+    public Vector3 LocomotionVelocity => rb != null ? rb.linearVelocity - rideVelocity - windVelocity : Vector3.zero;
+    public bool WalkingAnimationActive => grounded && !BubbleMovementBlocked && FishingInputOwner == null &&
+        !restricted && !WearingSkateShoes && (horizontalInput * horizontalInput + verticalInput * verticalInput > .01f) &&
+        (state == MovementState.Walking || state == MovementState.Sprinting || state == MovementState.Crouching);
     public float CurrentVelocity => currentVelocity;
     public Camera PlayerCamera => playerCamera;
     public LayerMask GroundLayers => whatIsGround;
@@ -236,6 +244,9 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private IRideSurface rideSurface;
     private RaycastHit rideGround;
     private Vector3 rideVelocity;
+    private MovementFrameMember islandMember;
+    private MovingFrame yawFrame;
+    private float yawFrameHeading;
 
     private void Reset()
     {
@@ -248,6 +259,12 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             cameraHolder = transform.parent.Find("CameraHolder");
         if (cameraHolder != null)
             playerCamera = cameraHolder.GetComponentInChildren<Camera>();
+    }
+
+    private void Awake()
+    {
+        // RequireComponent does not repair already-authored scenes/prefabs.
+        PlayerCreatureStats.EnsureFor(this);
     }
 
     private void Start()
@@ -278,7 +295,56 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         skateShoes = GetComponent<PlayerSkateShoes>();
     }
 
+    // ---- Wind (Physics/Wind/README). The body moves at own velocity + windVelocity. Every movement step
+    // strips the wind first, so steering, braking, speed limits and jumps only ever see the player's own
+    // motion, then puts it back. Against a wind wall, the along-wind result is ownSpeed - windSpeed.
+    private Vector3 windVelocity;
+    private float windGrip;
+    private PlayerCreatureStats windStats;
+    /// <summary>Wind currently carrying the player (world space).</summary>
+    public Vector3 WindVelocity => windVelocity;
+
+    private bool WindBlocked => rb == null || rb.isKinematic || chainsaw != null || climbing || wallRunning ||
+        restricted || freeze || BoneRide.Busy || bubbleMovementLocked || (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
+
+    private Vector3 StripWind()
+    {
+        Vector3 wind = windVelocity;
+        if (wind != Vector3.zero && rb != null && !rb.isKinematic) rb.linearVelocity -= wind;
+        return wind;
+    }
+
+    private void RestoreWind(Vector3 wind)
+    {
+        if (WindBlocked) { windVelocity = Vector3.zero; return; }
+        windVelocity = wind;
+        if (wind != Vector3.zero) rb.linearVelocity += wind;
+    }
+
+    private void StepWind(Vector3 previous)
+    {
+        if (WindBlocked || (WindArea.Active.Count == 0 && previous == Vector3.zero)) { windVelocity = Vector3.zero; return; }
+        if (windStats == null) windStats = PlayerCreatureStats.EnsureFor(this);
+        float resistance = windStats != null ? windStats.WindResistance : 0f;
+        Vector3 next = WindField.StepOffset(previous, rb.worldCenterOfMass, resistance, ref windGrip, Time.fixedDeltaTime, out _);
+        RestoreWind(next);
+    }
+
     private void Update()
+    {
+        Vector3 wind = StripWind();
+        try { UpdateMovement(); }
+        finally { RestoreWind(wind); }
+    }
+
+    private void FixedUpdate()
+    {
+        Vector3 wind = StripWind();
+        try { FixedUpdateMovement(); }
+        finally { StepWind(wind); }
+    }
+
+    private void UpdateMovement()
     {
         ValidateChainsaw();
         if (BubbleMovementBlocked)
@@ -313,7 +379,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             StopSlide();
     }
 
-    private void FixedUpdate()
+    private void FixedUpdateMovement()
     {
         ValidateChainsaw();
         if (FishingInputOwner != null && !IsFishingBlockedExternally)
@@ -321,6 +387,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             // Fishing owns the keys, not the Rigidbody. Keep passive physics and
             // normal grounded stopping alive when a bite interrupts a walk.
             GroundCheck();
+            InheritRideAcceleration();
             if (grounded && Time.time >= groundBrakingResumesAt) impulseAirborne = false;
             if (!rb.isKinematic)
             {
@@ -345,6 +412,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             return;
         }
         UpdateRideSupport();
+        InheritRideAcceleration();
         if (chainsaw != null)
         {
             StepChainsaw();
@@ -463,10 +531,35 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         UpdateRideSupport();
     }
 
+    private object lastRideOwner;
+    private Vector3 lastRideVelocity;
+    /// <summary>
+    /// When the thing carrying the player (a moving frame it is inside, or a ride surface under it) changes
+    /// speed or direction between physics steps, the player changes with it at once, as dynamic creatures
+    /// on a frame do. Otherwise that change reads as the player's own relative motion, which ground braking
+    /// (a few metres per second per second) can only remove over several steps: on the moving island's far
+    /// edges, where turning moves the deck sideways fastest, that lag was a visible sideways shake.
+    /// Horizontal only: grounded riders already take the support's vertical speed in UpdateRideSupport.
+    /// </summary>
+    private void InheritRideAcceleration()
+    {
+        object owner = islandMember != null && islandMember.Frame != null ? islandMember.Frame : rideSurface;
+        if (owner != null && ReferenceEquals(owner, lastRideOwner) && rb != null && !rb.isKinematic)
+        {
+            Vector3 change = rideVelocity - lastRideVelocity;
+            rb.linearVelocity += new Vector3(change.x, 0f, change.z);
+        }
+        lastRideOwner = owner;
+        lastRideVelocity = rideVelocity;
+    }
+
     private void UpdateRideSupport()
     {
         rideSurface = null;
         rideVelocity = Vector3.zero;
+        if (islandMember == null) islandMember = GetComponent<MovementFrameMember>();
+        if (islandMember != null && islandMember.Frame != null && rb != null && !rb.isKinematic)
+            rideVelocity = islandMember.Frame.VelocityAt(rb.position);
         if (rb == null || rb.isKinematic || climbing || restricted || wallRunning ||
             (BubbleMovementBlocked && FishingInputOwner == null) || IsFishingBlockedExternally ||
             (skateShoes != null && skateShoes.SuppressGrounding) ||
@@ -486,6 +579,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         rideGround = ground;
         grounded = true;
         rideVelocity = surface.VelocityAt(rb.position);
+        if (islandMember != null && islandMember.Frame != null && !ownJumpRising)
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, rideVelocity.y, rb.linearVelocity.z);
     }
 
     private Vector3 GetGroundCheckOrigin()
@@ -560,6 +655,13 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void ReadMovementInput()
     {
         Keyboard keyboard = Keyboard.current;
+        if (ThoughtJournal.IsOpen)
+        {
+            // Thinking: stand still and keep what was typed out of movement.
+            horizontalInput = verticalInput = 0f;
+            jumpHeld = false;
+            return;
+        }
         if (keyboard == null)
         {
             horizontalInput = ScriptedMove.x;
@@ -620,9 +722,34 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
                (keyboard[negative].isPressed ? 1f : 0f);
     }
 
+    /// <summary>
+    /// Turns the view with the frame's rendered heading, so riders keep facing the same way
+    /// relative to the deck while it banks around a turn. Position already follows through the
+    /// frame's point velocity. Uses the rendered (interpolated) pose, the same timeline the
+    /// camera draws on.
+    /// </summary>
+    private void FollowFrameYaw()
+    {
+        if (islandMember == null) islandMember = GetComponent<MovementFrameMember>();
+        MovingFrame frame = turnWithMovingFrame && islandMember != null ? islandMember.Frame : null;
+        if (frame == null) { yawFrame = null; return; }
+        Vector3 forward = Vector3.ProjectOnPlane(frame.transform.forward, Vector3.up);
+        if (forward.sqrMagnitude < 1e-6f) return;
+        float heading = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+        if (frame == yawFrame)
+        {
+            float delta = Mathf.DeltaAngle(yawFrameHeading, heading);
+            yRotation += delta;
+            sawHeading += delta;
+        }
+        yawFrame = frame;
+        yawFrameHeading = heading;
+    }
+
     private void ReadCameraInput()
     {
-        if (Mouse.current == null || orientation == null || cameraHolder == null)
+        FollowFrameYaw();
+        if (ThoughtJournal.IsOpen || Mouse.current == null || orientation == null || cameraHolder == null)
             return;
 
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();
@@ -929,7 +1056,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         if (Flung || ImpulseMotion || ExternalMotion != null) return;
         if (skateShoes != null && skateShoes.CanDrive) return;
         // The walking limit applies relative to a moving back, including its turn at this contact point.
-        if (rideSurface != null)
+        if (rideSurface != null || (islandMember != null && islandMember.Frame != null))
         {
             Vector3 relative = rb.linearVelocity - rideVelocity;
             Vector3 flat = new Vector3(relative.x, 0f, relative.z);
@@ -959,7 +1086,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         if (rb.isKinematic)
             return;
         exitingSlope = true;
-        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, rideVelocity.y, rb.linearVelocity.z);
         rb.AddForce(transform.up * jumpForce * Mathf.Max(0f, JumpMultiplier), ForceMode.Impulse);
         ownJumpRising = true;
     }
