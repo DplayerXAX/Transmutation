@@ -270,7 +270,7 @@ public sealed class FirstPersonBody : MonoBehaviour
         }
 
         Mouse mouse = Mouse.current;
-        if (BoneRide.Mount == null && mouse != null && mouse.leftButton.wasPressedThisFrame
+        if (BoneRide.Mount == null && !MeditationController.BlocksPlayerInput && mouse != null && mouse.leftButton.wasPressedThisFrame
             && !(carrier != null && carrier.CarriesTentacle)
             && !(CreatureThrower.Instance != null && CreatureThrower.Instance.HoldingThrowable)) interactTimer = 0.3f;
         interactTimer = Mathf.Max(0f, interactTimer - deltaTime);

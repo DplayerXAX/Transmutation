@@ -89,6 +89,7 @@ public sealed class DropletSurface : System.IDisposable
             max = Vector3.Max(max, positions[i] + Vector3.one * reach);
         }
 
+        CheckBurst();
         new BrickJob
         {
             drops = drops, stretches = stretches, count = count, influence = influence, brickSize = cellSize * BrickCells,
@@ -120,8 +121,91 @@ public sealed class DropletSurface : System.IDisposable
         mesh.bounds = bounds;
     }
 
+    // ======================================================================================
+    // BurstFreezeNote (2026-11-29). READ THIS BEFORE TOUCHING THE BURST ATTRIBUTES ABOVE.
+    //
+    // These jobs used to be [BurstCompile(CompileSynchronously = true)]. On a machine where
+    // Windows Smart App Control / Code Integrity blocks the DLLs Burst writes to
+    // Library/BurstCache/JIT (Burst logs "Unable to load the unmanaged library ... error
+    // code 4551", and Windows logs Code Integrity event 3077), the editor waited for a
+    // compile result that never arrived. Entering Play in Scene_World froze the whole editor
+    // ("Not Responding", no CPU use, nothing in the Console). It looked like a game bug and
+    // cost a long hunt.
+    //
+    // Now the jobs compile in the background, and run as plain C# until Burst is ready. So a
+    // blocked Burst can no longer freeze anything, and it can no longer hide either:
+    // CheckBurst() below runs a tiny probe job and shouts in the Console if Burst still
+    // hasn't taken over after BurstGraceSeconds. Do not put CompileSynchronously back.
+    // ======================================================================================
+    private const float BurstGraceSeconds = 30f;
+    private static float burstWaitStarted = -1f;
+    private static bool burstVerdict;
+    private NativeArray<int> burstProbe;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetBurstCheck()
+    {
+        burstWaitStarted = -1f;
+        burstVerdict = false;
+    }
+
+    /// <summary>True when the droplet jobs really run as Burst code; false while they run as plain C#.</summary>
+    public static bool BurstRunning { get; private set; }
+
+    private void CheckBurst()
+    {
+        if (burstVerdict) return;
+        if (!burstProbe.IsCreated) burstProbe = new NativeArray<int>(1, Allocator.Persistent);
+        new BurstProbeJob { result = burstProbe }.Run();
+        if (burstProbe[0] == 1)
+        {
+            BurstRunning = true;
+            burstVerdict = true;
+            return;
+        }
+        if (!BurstCompiler.IsEnabled)
+        {
+            burstVerdict = true;
+            Debug.LogWarning("DropletSurface: Burst compilation is turned off (Jobs > Burst > Enable Compilation), " +
+                             "so droplet surfaces run as slow plain C#. Turn it back on once Burst works on this machine. " +
+                             "See BurstFreezeNote in DropletSurface.cs.");
+            return;
+        }
+        if (burstWaitStarted < 0f) burstWaitStarted = Time.realtimeSinceStartup;
+        if (Time.realtimeSinceStartup - burstWaitStarted < BurstGraceSeconds) return;
+        burstVerdict = true;
+        Debug.LogError(
+            "############################################################################\n" +
+            "BURST IS NOT RUNNING. Droplet surfaces have run as slow plain C# for " + BurstGraceSeconds + "+ seconds.\n" +
+            "Burst is on but its compiled code never loaded. On this project that has meant Windows Smart App Control\n" +
+            "(Code Integrity) blocking the DLLs in Library/BurstCache/JIT: look for 'Unable to load the unmanaged library\n" +
+            "... error code 4551' in the Console or Editor.log.\n" +
+            "While these jobs compiled synchronously, the same problem FROZE THE EDITOR when entering Play in Scene_World.\n" +
+            "Fix the cause: allow those DLLs (for example turn off Smart App Control), or set Jobs > Burst > Enable\n" +
+            "Compilation off on purpose. Details: BurstFreezeNote in Assets/Scripts/Creatures/DropletSurface.cs.\n" +
+            "############################################################################");
+    }
+
+    /// <summary>Writes 1 when it runs as Burst code, 0 when it runs as plain C#.</summary>
+    [BurstCompile]
+    private struct BurstProbeJob : IJob
+    {
+        public NativeArray<int> result;
+
+        public void Execute()
+        {
+            int burst = 1;
+            MarkManaged(ref burst);
+            result[0] = burst;
+        }
+
+        [BurstDiscard]
+        private static void MarkManaged(ref int burst) => burst = 0;
+    }
+
     public void Dispose()
     {
+        if (burstProbe.IsCreated) burstProbe.Dispose();
         if (edgeTable.IsCreated) edgeTable.Dispose();
         if (triTable.IsCreated) triTable.Dispose();
         if (vertices.IsCreated) vertices.Dispose();
@@ -136,7 +220,7 @@ public sealed class DropletSurface : System.IDisposable
     }
 
     /// <summary>Lists the bricks any droplet reaches into, and which droplets reach each brick.</summary>
-    [BurstCompile(CompileSynchronously = true)]
+    [BurstCompile] // Never CompileSynchronously: see BurstFreezeNote below.
     private struct BrickJob : IJob
     {
         [ReadOnly] public NativeArray<float4> drops;
@@ -179,7 +263,7 @@ public sealed class DropletSurface : System.IDisposable
     }
 
     /// <summary>Samples one brick's field and marches its cubes; each brick writes its own vertex run.</summary>
-    [BurstCompile(CompileSynchronously = true)]
+    [BurstCompile] // Never CompileSynchronously: see BurstFreezeNote below.
     private struct MarchJob : IJobParallelFor
     {
         [ReadOnly] public NativeArray<float4> drops;
@@ -359,7 +443,7 @@ public sealed class DropletSurface : System.IDisposable
     }
 
     /// <summary>Joins the bricks' vertex runs into the mesh buffers.</summary>
-    [BurstCompile(CompileSynchronously = true)]
+    [BurstCompile] // Never CompileSynchronously: see BurstFreezeNote below.
     private struct GatherJob : IJob
     {
         public NativeStream.Reader input;

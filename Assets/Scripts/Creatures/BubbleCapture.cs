@@ -116,7 +116,7 @@ public sealed class BubbleCapture : MonoBehaviour
             }
             transform.position = centre + pivotOffset;
         }
-        if (player != null && IsCaptured && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (player != null && IsCaptured && !MeditationController.BlocksPlayerInput && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
             Escape();
     }
 

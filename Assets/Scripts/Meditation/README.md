@@ -5,18 +5,78 @@ Reflection Space. Right-click or Space stands. Pick up and move a resting creatu
 right-click carry controls. Left click has no effect while carrying one.
 
 The central resting place in the theater works the same way and sends you back to your world seat.
-Left-click the giant slab to open the field journal. Use its physical left and right arrows to
-turn pages while standing nearby or while editing. The right arrow adds a page at the end.
+
+## Field journal
+
+There is one journal, shown as a two-page spread in two places:
+
+- **The giant slab** in the theater. Left-click it to step up and edit. Its physical stone arrows
+  turn spreads while standing nearby or while editing. Esc steps back.
+- **Tab, anywhere** the player can walk, opens the same journal as the character's thoughts:
+  the giant stone slab itself appears in front of the player, with the same mesh, stone, stone
+  controls, bookmark slips and inscriptions as in the theater. Behind it, a flat, unlit patch of
+  reflection-space paper, larger than the slab, seeps into the world: its edge breathes, and past it
+  the paper breaks into dots that swell outward in shells and fade, like the Bellows' heat haze. The
+  dot field turns slowly and each dot spins on its own; a few carry the reflection space's ink
+  ([ThoughtSeep.shader](../../Shaders/Meditation/Resources/ThoughtSeep.shader)). The slab is not
+  held; it is drawn by its own overlay camera in the main camera's URP stack, kept far below the
+  level, so it never clips into walls. The player only works the journal: movement, look, clicks,
+  traversal keys and held-creature actions stop, and the crosshair and prompts hide, but the world
+  keeps running and shows past the dots. (The controller stays enabled, since many systems treat a
+  disabled controller as "no player".) Tab or Esc returns to the world.
+  Opening it while carrying a creature turns straight to that creature's page. Tab does nothing
+  while sitting, during reflection transitions, cutscenes, or while focused on the slab.
+  Showcase scenes that use Tab for their own menus are skipped.
+
+The book has two sections:
+
+1. **Creature pages**, in the order they were unlocked. Picking up a creature or left-clicking it
+   adds a blank page for its catalog family (the same family IDs as the exhibits). Nothing is filled
+   in for you. Each creature fills a whole spread. The left page has the family sticker, a **Name**
+   line and one column of five check boxes (*Can be picked up*, *Left-click interaction*, *Hold
+   interaction*, *Special throw*, *Acts differently when held*); each box cycles blank, ✓ and ✗, so
+   "tried it, it can't" can be recorded too. The right page ("What it does...") is free writing
+   and drawing for that creature. Both pages take ink and stickers of their own.
+2. **Notes**, endless free pages. The right arrow on the last spread adds a new pair.
+
+The spread fills the slab's face between the ground and the inscriptions. The journal slab uses its own
+copy of the stone with the shader's diagonal hatching turned off, so writing stays readable.
+There is no UI layer on the slab: writing, check boxes and stickers sit straight on the stone, and
+the controls are stone blocks (the chosen tool's symbol glows the warm colour of the theater's light
+switches). Bookmarks are thin slips of the same black stone tucked into the slab's top edge, one per
+creature page with its sticker on the face, plus a wider **Notes** slip. Every slip keeps the same
+size; with many, they overlap like a fanned stack of cards, later ones in front. They rest low,
+the current spread's slips stand a little higher, and hovering one lifts it clear and brings it to
+the front (showing the name you wrote, if any). Click to jump to its page. The area that catches
+the pointer stays where the slip rests and only reaches up to the raised head, so a lifted slip never
+slides out from under the pointer.
+
 Use **T** for writing, the **pen** to draw with left click, or the **eraser** to erase with
 left click. Click the selected tool again to return to neutral mode, where clicks can move
-stickers without typing or drawing. Right click also erases while using the pen. Esc steps back
-from the slab.
+stickers without typing or drawing. Right click also erases while using the pen. Check boxes work
+in any mode. Pages stop accepting text when full.
 
-The black satchel on the right shows in-game creature cutouts for unlocked families in two columns.
-Scroll to browse, click a sticker
-to pick up a copy, and click the page to place it. Click a placed sticker to move it in any mode.
+The black satchel on the right shows in-game creature cutouts for families unlocked as exhibits,
+in two columns. Scroll to browse, click a sticker to pick up a copy, and click either page to
+place it. Click a placed sticker to move it in any mode, including to the other page.
 Right-click or click the satchel to discard a held sticker. Press Esc to cancel a move and
 put the sticker back.
+
+Code: [JournalBook.cs](JournalBook.cs) holds the shared data, unlocks, layout, ink and migration;
+[JournalSpreadView.cs](JournalSpreadView.cs) builds the spread for both places;
+[SlabJournal.cs](SlabJournal.cs) mounts it on the slab and [ThoughtJournal.cs](ThoughtJournal.cs)
+on Tab. Touches are reported from `PlayerCreatureCarrier` (carry start) and
+`PlayerCreatureInteractor` (left-click interaction).
+
+Outside Play Mode, **Tools > Capstone > Meditation > Unlock All Journal Pages** adds a page for every
+catalog family, and **Clear Journal Creature Pages** removes them (anything written on one is kept
+as a note). In Play Mode in a new empty scene, **Validate Journal (Play Mode)** runs the journal checks against scratch
+folders. In batch: `-executeMethod JournalValidation.RunBatch`, result in `Logs/journal-validation.txt`.
+
+Known limits: new gameplay scripts that read the mouse or keys directly must check
+`MeditationController.BlocksPlayerInput`, or they will react while the Tab journal is open. A
+creature's notes are limited to its right page; longer notes belong in the Notes section. Drawing
+on a creature's right page is saved as `<page id>-notes.png`.
 
 To add a sticker, add its transparent texture and an entry to **SlabStickerCatalog** in
 **Assets/Resources**. Use a unique sticker ID, the parent's exhibit ID as **Family Id**, and
@@ -131,9 +191,13 @@ existing catalog assets keep their recipe assignments.
    on a later visit. For grouped exhibits, also check that a supporting object alone does
    not grant the unlock.
 
-Discoveries use Reflection/exhibits-v1.json under Unity's persistent data directory. The slab
-journal uses Reflection/slab-journal-v1.json with a PNG per page in Reflection/drawings.
-An existing amphitheater-slab-v1.png is copied into the first page when the journal is first opened.
+Discoveries use Reflection/exhibits-v1.json under Unity's persistent data directory. The journal
+uses Reflection/slab-journal-v2.json with a PNG of ink per page in Reflection/drawings.
+The first time it loads, an older slab-journal-v1.json (one wide page drawn straight onto the slab)
+is converted: each old page becomes a left and right page, its ink cut at the middle and scaled
+to the new page width against the top, its stickers kept on their half, and its text flowed onto
+as many pages as it needs. Ink that was outside the old writing area is not carried over. The old
+files are left in place; delete slab-journal-v2.json to convert again.
 
 Outside Play Mode, use **Tools > Capstone > Meditation > Unlock All Exhibits** or
 **Clear Exhibit Unlocks** to change discovery progress without affecting drawings or glyphs.

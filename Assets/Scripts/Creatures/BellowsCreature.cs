@@ -246,7 +246,7 @@ public sealed class BellowsCreature : Creature
     protected override void TickCreature(float deltaTime)
     {
         // Carried: holding the left button keeps the stream going along the view (a click is a short puff).
-        if (IsCarried && Venting && ventAlongView && UnityEngine.InputSystem.Mouse.current != null &&
+        if (IsCarried && Venting && ventAlongView && !MeditationController.BlocksPlayerInput && UnityEngine.InputSystem.Mouse.current != null &&
             UnityEngine.InputSystem.Mouse.current.leftButton.isPressed && Camera.main != null)
         {
             ventLeft = Mathf.Max(ventLeft, 0.15f);

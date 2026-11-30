@@ -252,7 +252,8 @@ public sealed class TentacleTether : MonoBehaviour
         }
         if (view == null) view = Camera.main;
         Keyboard keyboard = Keyboard.current;
-        Mouse mouse = Mouse.current;
+        // Thinking in the journal: the mouse belongs to the journal.
+        Mouse mouse = MeditationController.BlocksPlayerInput ? null : Mouse.current;
         // A carried tentacle keeps the same aiming gesture on foot and on a mount.
         // Both buttons together: every arm lets go, and this left press does not aim or shoot.
         if (mouse != null && mouse.leftButton.wasPressedThisFrame && rightDown) Chord();

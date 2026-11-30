@@ -366,6 +366,7 @@ private void FitCarryPoint(Creature creature)
             return;
         }
         CarriedCreature = creature;
+        JournalBook.ReportTouch(creature);
         CreatureSong.ActionSound("Play_PickUp", gameObject);
         CancelRightMouse();
         if (creature is TentacleCreature tentacle && TryGetComponent<TentacleTether>(out var tether)) tether.AdoptBalloons(tentacle);
