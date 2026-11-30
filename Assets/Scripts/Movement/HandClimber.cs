@@ -350,7 +350,7 @@ public sealed class HandClimber : MonoBehaviour
         }
         if (BoneRide.Mount != null || (controller != null && controller.RidingGecko)) { canStartClimb = false; return; }
         if (controller == null || body == null || controller.BubbleMovementBlocked) return;
-        Keyboard keyboard = Keyboard.current;
+        Keyboard keyboard = MeditationController.BlocksPlayerInput ? null : Keyboard.current;
         if (keyboard == null && ScriptedInput == null) return;
         bool Held(Key key) => keyboard != null && keyboard[key].isPressed;
         float vertical = ScriptedInput?.y ?? (Held(upKey) ? 1f : 0f) - (Held(downKey) ? 1f : 0f);
@@ -1121,7 +1121,12 @@ public sealed class HandClimber : MonoBehaviour
     /// </summary>
     private void TryLipPull()
     {
-        if (climbing || mantling || controller == null || body == null || controller.RidingGecko || controller.BubbleMovementBlocked || BoneRide.Mount != null) return;
+        if (climbing || mantling || controller == null || body == null ||
+            controller.RidingGecko || controller.BubbleMovementBlocked ||
+            BoneRide.Mount != null || MeditationController.BlocksPlayerInput)
+        {
+            return;
+        }
         Keyboard keyboard = Keyboard.current;
         float vertical = ScriptedInput?.y ?? (keyboard != null && keyboard[upKey].isPressed ? 1f : 0f);
         regrabTimer = Mathf.Max(0f, regrabTimer - Time.deltaTime);

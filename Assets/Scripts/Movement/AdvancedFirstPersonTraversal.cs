@@ -147,6 +147,8 @@ public sealed class AdvancedFirstPersonTraversal : MonoBehaviour
     {
         if (BoneRide.Mount != null || (controller != null && controller.RidingGecko)) return;
         if (controller != null && controller.BubbleMovementBlocked) return;
+        // Thinking in the journal: no traversal moves.
+        if (MeditationController.BlocksPlayerInput) return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || orientation == null)
             return;

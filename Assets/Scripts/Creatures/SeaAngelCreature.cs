@@ -21,9 +21,8 @@ public sealed class SeaAngelCreature : Creature
     public override bool CanBeCaptured => materialized;
     public override bool CanBeConsumed => materialized;
     static readonly Unity.Profiling.ProfilerMarker swimMarker = new("SeaAngel.SwimAndFins");
-    internal bool SchoolAwake;
-    internal float SleepAfter;
-    internal bool Available => !materialized && !IsDead && SimulationEnabled && ReservedBy == null && Time.time >= freeAt;
+    internal bool SchoolAwake => CreatureSimulation.Allows(this);
+    internal bool Available => !materialized && !IsDead && SimulationPermitted && ReservedBy == null && Time.time >= freeAt;
     internal MeshFilter[] Parts;
     internal MaterialPropertyBlock[] Colors;
     Renderer[] surfaces;
@@ -39,10 +38,14 @@ public sealed class SeaAngelCreature : Creature
         using (swimMarker.Auto()) base.Update();
     }
     Vector3 home;
+    internal override void TransportFrameCaches(MovingFrame frame) => home = frame.TransformStep(home);
+    internal void TransportFlightHome(Vector3 previousPosition, Quaternion previousRotation, Vector3 position, Quaternion rotation)
+        => home = position + rotation * (Quaternion.Inverse(previousRotation) * (home - previousPosition));
     float clock, freeAt, flapPhase;
     float currentSpeed;
     float struggleStroke;
     Material[] ownedMaterials;
+    CreatureSimulation.ActivityRequest reservationActivity;
     public void Configure(float length, int seed) { bodyLength = length; appearanceSeed = seed; }
     protected override void InitializeCreature()
     {
@@ -76,13 +79,15 @@ public sealed class SeaAngelCreature : Creature
     }
     public bool TryReserve(FishingPoleCreature pole)
     {
-        if (materialized || IsDead || !SimulationEnabled || ReservedBy != null || Time.time < freeAt) return false;
+        if (materialized || IsDead || !SimulationPermitted || ReservedBy != null || Time.time < freeAt) return false;
         DimensionalSchool.For(this).Wake(this);
+        reservationActivity?.Dispose(); reservationActivity=CreatureSimulation.KeepActive(this,pole);
         ReservedBy = pole; return true;
     }
     public void ReleaseReservation(FishingPoleCreature pole)
     {
         if (ReservedBy != pole) return;
+        reservationActivity?.Dispose();reservationActivity=null;
         ReservedBy = null; struggleStroke = 0; home = transform.position; freeAt = Time.time + 1;
     }
     /// <summary>Turn before accelerating; the fish's own movement always follows its nose.</summary>
@@ -97,7 +102,7 @@ public sealed class SeaAngelCreature : Creature
         currentSpeed = Mathf.MoveTowards(currentSpeed, desiredSpeed, dt * acceleration);
         float step = Mathf.Min(currentSpeed * dt, Mathf.Max(0, distance - stopDistance));
         if (!materialized) transform.position += transform.forward * step;
-        else SetCreatureVelocity(transform.forward * (dt > 0 ? step / dt : 0));
+        else SetLocomotionVelocity(transform.forward * (dt > 0 ? step / dt : 0));
     }
     public void SetStruggleAnticipation(Vector3 direction, float amount, float dt)
     {

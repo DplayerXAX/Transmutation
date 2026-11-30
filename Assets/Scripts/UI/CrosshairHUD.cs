@@ -152,6 +152,8 @@ public sealed class CrosshairHUD : MonoBehaviour
 
         Mode mode = Choose(out bool active, out bool valid);
         if (!actionCuesVisible && mode != Mode.Hidden) mode = Mode.Idle;
+        // Thinking in the journal: no aim marks over the slab.
+        if (ThoughtJournal.IsOpen) mode = Mode.Hidden;
         CurrentMode = mode.ToString();
         // Target shape for each mode.
         float r = 0f, len = 0f, count = 0f, rot = 0f, size = 4f, a = 1f;
@@ -239,7 +241,7 @@ public sealed class CrosshairHUD : MonoBehaviour
             }
             if (carrier.CarriedCreature is BubbleFlower)
             {
-                active = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.isPressed;
+                active = !MeditationController.BlocksPlayerInput && UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.isPressed;
                 return Mode.Flower;
             }
             if (carrier.ThrowEnabled && CreatureThrower.Instance != null && CreatureThrower.Instance.HoldingThrowable)

@@ -119,7 +119,7 @@ public sealed class PlayerSkateShoes : MonoBehaviour
     {
         if (Gecko != null)
         {
-            if (!CanDrive || (Application.isFocused && Keyboard.current != null && Keyboard.current[Key.K].wasPressedThisFrame))
+            if (!CanDrive || (Application.isFocused && !MeditationController.BlocksPlayerInput && Keyboard.current != null && Keyboard.current[Key.K].wasPressedThisFrame))
                 Gecko.Dismount();
             return;
         }
