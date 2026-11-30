@@ -145,7 +145,7 @@ public sealed class AdvancedFirstPersonTraversal : MonoBehaviour
 
     private void Update()
     {
-        if (BoneRide.Mount != null) return;
+        if (BoneRide.Mount != null || (controller != null && controller.RidingGecko)) return;
         if (controller != null && controller.BubbleMovementBlocked) return;
         // Thinking in the journal: no traversal moves.
         if (MeditationController.BlocksPlayerInput) return;
@@ -194,7 +194,7 @@ public sealed class AdvancedFirstPersonTraversal : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (BoneRide.Mount != null) return;
+        if (BoneRide.Mount != null || (controller != null && controller.RidingGecko)) return;
         if (controller == null || controller.BubbleMovementBlocked) return;
         if (controller.WallRunning)
             WallRunningMovement();
