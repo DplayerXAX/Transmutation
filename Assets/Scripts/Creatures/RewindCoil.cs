@@ -87,6 +87,8 @@ public sealed class RewindCoil : Creature
     public bool Recording => recording;
     public bool Rewinding => rewinding;
     public int Beads => Mathf.FloorToInt(beadCharge + 0.0001f);
+    /// <summary>Time water (World/ReverseWaterfall) fills every bead at once.</summary>
+    public void RefillBeads() { beadCharge = maxBeads; warmFlash = 1f; }
     /// <summary>Length of the thread paid out so far (m).</summary>
     public float ThreadLength => lengths.Count > 0 ? lengths[lengths.Count - 1] : 0f;
     /// <summary>Where the mark was made (remembered body centre), for tests.</summary>

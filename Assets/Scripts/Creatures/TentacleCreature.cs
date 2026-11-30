@@ -268,8 +268,8 @@ public sealed class TentacleCreature : Creature
                 return "[W/S] Up/Down    [A/D] Left/Right    [Space / Ctrl] Forward/Back    [RMB] Dismount\n[LMB] Aim / release to transfer    [W] Catch wall";
             TentacleTether control = TentacleTether.Instance;
             string tether = control != null && control.NewestIsBalloon
-                ? "[Hold LMB] Aim, release to shoot    [Hold RMB] Pull balloon closer\n[LMB + RMB] Let go    [Tap RMB] Put down"
-                : "[Hold LMB] Aim, release to shoot    [Hold RMB] Reel in\n[LMB + RMB] Let go    [Tap RMB] Put down";
+                ? "[Click LMB] Shoot an arm    [Hold LMB] Pull balloon closer\n[LMB + RMB] Let go    [RMB] Put down"
+                : "[Click LMB] Shoot an arm    [Hold LMB] Reel in\n[LMB + RMB] Let go    [RMB] Put down";
             if (control != null && control.AimingAtBalloon) tether = "[Release LMB] Leash bubble\n" + tether;
             if (!gripping) return tether;
             bool grounded = Carrier != null && Carrier.PlayerController != null && Carrier.PlayerController.Grounded;

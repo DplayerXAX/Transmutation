@@ -806,11 +806,11 @@
 												</Reference>
 											</ReferenceList>
 											<ChildrenList>
-												<AudioFileSource Name="among flowers and bubbles" ID="{0D67FEDA-C7A1-4C21-9374-67FC52A24B7E}">
+												<AudioFileSource Name="among flowers and bubbles" ID="{65760838-4FA1-4CEB-A682-A7E50752BF34}">
 													<Language>SFX</Language>
-													<AudioFile>among flowers and bubbles.wav</AudioFile>
+													<AudioFile>among flowers and bubbles_improved.wav</AudioFile>
 													<MediaIDList>
-														<MediaID ID="117650681"/>
+														<MediaID ID="423704637"/>
 													</MediaIDList>
 												</AudioFileSource>
 											</ChildrenList>
@@ -853,13 +853,13 @@
 													<MusicTrackSequence Name="" ID="{71736363-40D5-4426-AC4D-13922B61BBF8}">
 														<ObjectLists>
 															<ObjectList Name="Clips">
-																<MusicClip Name="among flowers and bubbles" ID="{0FE7F7F2-8F2D-4DD3-B982-9181593F619C}">
+																<MusicClip Name="among flowers and bubbles" ID="{C7FBF079-F64B-4A9F-B812-D1A9F1A6D40D}">
 																	<PropertyList>
 																		<Property Name="EndTrimOffset" Type="Real64" Value="60000"/>
 																		<Property Name="FadeInMode" Type="int16" Value="0"/>
 																		<Property Name="FadeOutMode" Type="int16" Value="0"/>
 																	</PropertyList>
-																	<AudioSourceRef Name="among flowers and bubbles" ID="{0D67FEDA-C7A1-4C21-9374-67FC52A24B7E}"/>
+																	<AudioSourceRef Name="among flowers and bubbles" ID="{65760838-4FA1-4CEB-A682-A7E50752BF34}"/>
 																</MusicClip>
 															</ObjectList>
 														</ObjectLists>

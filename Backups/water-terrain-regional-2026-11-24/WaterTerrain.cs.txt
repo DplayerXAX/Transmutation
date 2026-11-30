@@ -1,0 +1,214 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Water terrain over the west part of the crack in Scene_World, beside the bone mother (approved by Daniel 2026-11-23):
+///   - the reverse waterfall (ReverseWaterfall): time water rising from a pool on the dark cave floor, up a shaft it
+///     bored through the crack floor, out of the crack's west chamber and 50 m into the air,
+///   - gravity water (GravityWell): six floating blobs gathered at the top of the fall, each with its own "down",
+///     leading north-east over the crack to the tower side; leaving one through its down side throws you to the next,
+///   - the pool under the fall (a GravityWell with ordinary gravity),
+///   - two Bubble Flowers copied from the scene: one by the fall's foot on the crack floor, one by the cave pool, so
+///     a bubble can carry the player up the fall.
+/// Ways across: a bubble up the fall into the top blob, then blob to blob; the tentacle up the regrown ledges to the
+/// south rim and the low blob there; or the bone child's flight. Nothing is a ready bridge.
+/// Added by itself when Scene_World loads (like DarkTunnels), so the scene file is not changed. Builds once the
+/// terrain is complete.
+/// </summary>
+public sealed class WaterTerrain : MonoBehaviour
+{
+    public static WaterTerrain Instance { get; private set; }
+    public bool Built { get; private set; }
+    public ReverseWaterfall Fall { get; private set; }
+    public GravityWell Pool { get; private set; }
+    public GravityWell[] Blobs { get; private set; }
+    public BubbleFlower[] Flowers { get; private set; }
+    public Vector3 Landing { get; private set; }
+
+    // ---------------- Layout (world metres) ----------------
+
+    /// <summary>The fall's path: from inside the cave pool, up through the crack floor (-44..-33.5), out of the west
+    /// chamber of the crack (floor -33.5) and into the air, winding a little.</summary>
+    public static readonly Vector3[] FallPath =
+    {
+        new Vector3(-102f, -65f, 166f), new Vector3(-102.6f, -57f, 167.2f), new Vector3(-104.4f, -48f, 169.4f),
+        new Vector3(-104.1f, -39f, 170.2f), new Vector3(-103.2f, -30f, 171.4f), new Vector3(-105.6f, -19f, 173.1f),
+        new Vector3(-103.1f, -7f, 171.2f), new Vector3(-100.4f, 4f, 174.3f), new Vector3(-102.2f, 14f, 177.4f),
+        new Vector3(-98.8f, 24.6f, 180.8f),
+    };
+    public const float FallRadius = 1.1f;
+    /// <summary>Rock bored for the shaft: the crack floor slab between the cave ceiling and the crack floor.</summary>
+    public const float ShaftBottom = -47f, ShaftTop = -31f, ShaftRadius = 3f;
+    /// <summary>Heights of the ledges the water regrows on the crack walls (crack floor -33.5, rims about 0..10).</summary>
+    public static readonly float[] LedgeHeights = { -28f, -20.5f, -13f, -5.5f, 1.5f };
+
+    // Blobs: centre, then lobes (offset x, y, z, radius). The first hangs low over the south rim (jump in from the
+    // ground), the second is the head of the fall, the rest wander north-east over the crack, up and down.
+    private static readonly Vector3 SouthRimSpot = new Vector3(-113f, 0f, 154f);
+    private static readonly Vector3[] BlobCentres =
+    {
+        new Vector3(0f, 0f, 0f),                       // over the south rim: placed on the ground at run time
+        new Vector3(-98.4f, 27f, 181.5f),              // the head of the fall
+        new Vector3(-89.5f, 33.5f, 192.5f),
+        new Vector3(-81f, 28.5f, 203.5f),
+        new Vector3(-72.5f, 35f, 212f),
+        new Vector3(-63f, 27.5f, 223.5f),
+    };
+    private static readonly Vector4[][] BlobLobes =
+    {
+        new[] { new Vector4(0f, 0f, 0f, 2.6f), new Vector4(1.6f, 0.8f, 0.6f, 1.8f), new Vector4(-1.2f, 1.4f, -0.8f, 1.5f) },
+        new[] { new Vector4(0f, 0f, 0f, 4.2f), new Vector4(2.8f, 1.4f, 1.6f, 2.8f), new Vector4(-2.6f, -1.6f, 1f, 2.4f), new Vector4(0.6f, -3.2f, -1.8f, 2f), new Vector4(-1.4f, 2.6f, -2.4f, 2.2f) },
+        new[] { new Vector4(0f, 0f, 0f, 3f), new Vector4(2f, -1f, 1.2f, 2f), new Vector4(-1.5f, 1.6f, 0.5f, 1.7f) },
+        new[] { new Vector4(0f, 0f, 0f, 2.7f), new Vector4(-1.8f, 0.6f, 1.6f, 2.1f), new Vector4(1.4f, -1.4f, -1f, 1.6f), new Vector4(0.3f, 2f, -1.6f, 1.3f) },
+        new[] { new Vector4(0f, 0f, 0f, 3.4f), new Vector4(2.4f, 1.2f, -1.4f, 2.2f), new Vector4(-2.2f, -0.8f, -1.2f, 2f) },
+        new[] { new Vector4(0f, 0f, 0f, 2.9f), new Vector4(1.8f, 1.2f, 1.4f, 1.9f), new Vector4(-1.6f, -1.2f, 1.2f, 1.8f), new Vector4(0.2f, 0.4f, -2.4f, 1.5f) },
+    };
+    /// <summary>Where the last blob throws you: the ruin plateau north of the crack, towards the spire.</summary>
+    private static readonly Vector3 LandingSpot = new Vector3(-55f, 0f, 233f);
+
+    // ---------------- Boot ----------------
+
+    private static bool hooked;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { hooked = false; Instance = null; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Hook()
+    {
+        if (hooked) return;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        hooked = true;
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != RegionTitles.WorldSceneName || FindFirstObjectByType<WaterTerrain>() != null) return;
+        var go = new GameObject("Water Terrain (runtime)");
+        SceneManager.MoveGameObjectToScene(go, scene);
+        go.AddComponent<WaterTerrain>();
+    }
+
+    private ProceduralWorld world;
+    private WaterDrops drops;
+    private float nextRemember;
+
+    private void Awake() => Instance = this;
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        foreach (CisternSnail snail in FindObjectsByType<CisternSnail>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            snail.Released -= GravityWell.SnailSprayed;
+        GravityWell.ReleaseBuffer();
+    }
+
+    private void Update()
+    {
+        if (!Built)
+        {
+            if (world == null) world = FindFirstObjectByType<ProceduralWorld>();
+            if (world != null && world.GenerationComplete) Build();
+            return;
+        }
+        float t = Time.time;
+        // Creatures born later are remembered young, as their full lifespan for the time water.
+        if (t >= nextRemember) { nextRemember = t + 2f; ReverseWaterfall.RememberLifespans(); }
+        foreach (GravityWell well in GravityWell.All) well.UpdateLobes(t);
+        GravityWell.UploadAll();
+    }
+
+    private void FixedUpdate()
+    {
+        if (!Built) return;
+        float dt = Time.fixedDeltaTime;
+        if (Fall != null) Fall.Step(dt);
+        GravityWell.StepAll(dt, drops);
+    }
+
+    // ---------------- Building ----------------
+
+    private void Build()
+    {
+        Built = true;
+        int mask = 1 << world.TerrainLayer;
+        Random.State saved = Random.state;
+        Random.InitState(5521);
+        ReverseWaterfall.RememberLifespans();
+
+        drops = new GameObject("Water Drops").AddComponent<WaterDrops>();
+        drops.transform.SetParent(transform, false);
+        drops.transform.position = new Vector3(-90f, 0f, 190f);
+
+        // The fall, its shaft and its ledges.
+        Fall = ReverseWaterfall.Create(transform, FallPath, FallRadius, world, drops);
+        Fall.BoreShaft(ShaftBottom, ShaftTop, ShaftRadius);
+        Fall.PlanLedges(LedgeHeights, mask, 0.65f);
+
+        // The pool on the cave floor: soft spheres sunk into the floor, only their caps show.
+        Vector3 poolAt = FallPath[0] + Vector3.up * 1.5f;
+        if (Physics.Raycast(FallPath[0] + Vector3.up * 8f, Vector3.down, out RaycastHit floor, 16f, mask)) poolAt = floor.point;
+        Pool = GravityWell.Create(transform, "Fall Pool", poolAt, Vector3.down, new[]
+        {
+            new Vector4(0f, -2.5f, 0f, 3.4f), new Vector4(2.4f, -2.1f, 1.2f, 2.6f), new Vector4(-2f, -2.3f, -1.5f, 2.9f), new Vector4(0.6f, -1.9f, -2.8f, 2.2f),
+        }, pool: true);
+
+        // The blobs.
+        Blobs = new GravityWell[BlobCentres.Length];
+        for (int i = 0; i < BlobCentres.Length; i++)
+        {
+            Vector3 centre = BlobCentres[i];
+            if (i == 0) centre = Ground(SouthRimSpot, mask) + Vector3.up * 4.4f;
+            Blobs[i] = GravityWell.Create(transform, "Gravity Water " + (i + 1), centre, Vector3.down, BlobLobes[i]);
+        }
+        Landing = Ground(LandingSpot, mask) + Vector3.up * 1.2f;
+        for (int i = 0; i < Blobs.Length; i++)
+        {
+            Vector3 to = (i + 1 < Blobs.Length ? Blobs[i + 1].Centre : Landing) - Blobs[i].Centre;
+            Blobs[i].Down = to.normalized;
+            if (i + 1 < Blobs.Length) Blobs[i].Next = Blobs[i + 1];
+            else Blobs[i].Landing = Landing;
+        }
+
+        // Bubble Flowers by the fall's foot (crack floor) and by the pool (cave floor).
+        Flowers = new[]
+        {
+            CopyFlower(new Vector3(-101.3f, -26f, 172.2f), mask),
+            CopyFlower(new Vector3(-99.6f, -52f, 166.4f), mask),
+        };
+
+        // Cistern Snails spraying beside a blob make it grow.
+        foreach (CisternSnail snail in FindObjectsByType<CisternSnail>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            snail.Released -= GravityWell.SnailSprayed;
+            snail.Released += GravityWell.SnailSprayed;
+        }
+        Random.state = saved;
+        foreach (GravityWell well in GravityWell.All) well.UpdateLobes(Time.time);
+        GravityWell.UploadAll();
+    }
+
+    private static Vector3 Ground(Vector3 spot, int mask)
+    {
+        Vector3 from = new Vector3(spot.x, 70f, spot.z);
+        return Physics.Raycast(from, Vector3.down, out RaycastHit hit, 160f, mask) ? hit.point : new Vector3(spot.x, 10f, spot.z);
+    }
+
+    // A copy of a Bubble Flower already in the scene, stood on the rock under a point.
+    private BubbleFlower CopyFlower(Vector3 near, int mask)
+    {
+        BubbleFlower source = null;
+        foreach (BubbleFlower f in FindObjectsByType<BubbleFlower>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (f != null && !f.IsDead && !f.IsCarried) { source = f; break; }
+        if (source == null) return null;
+        Vector3 at = near;
+        if (Physics.Raycast(near, Vector3.down, out RaycastHit hit, 20f, mask)) at = hit.point + Vector3.up * 0.05f;
+        BubbleFlower copy = Instantiate(source, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
+        copy.name = "Bubble Flower (fall)";
+        // The ground is already built; the settle ray from 20 m up would find the crack floor over the cave.
+        if (copy.TryGetComponent(out SettleWhenGroundReady settle)) DestroyImmediate(settle);
+        copy.gameObject.SetActive(true);
+        copy.ConfigureGroundEmission(true, new Vector2(4f, 7f));
+        return copy;
+    }
+}

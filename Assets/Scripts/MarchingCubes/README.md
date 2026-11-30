@@ -42,6 +42,8 @@ Sinkholes and worm tunnels connect the two. Gravity is normal everywhere.
 | `ChunkCreated` event (chunk object + mesh) | `WorldDecorator`, `CaveHarvest` |
 | `LayoutReady`, `SinkholeCount`, `SinkholeCentre()` | `HangingSpire` |
 | `ColumnHeights()` (surface, ceiling, inner ground) | `HangingSpire`, `CaveMusicChannel` |
+| `Erode()` (budgeted rock removal) | erosive water (`Fluid/`) |
+| `Deposit()` (new rock, the counterpart of `Erode`) and `Bore()` (removal without the erosion budget) | `World/ReverseWaterfall` (ledges it regrows, the shaft it bores at load) |
 
 Materials and decorations are set up by **Tools > Capstone > Apply World Look And Camera Guard To Open Scene**
 (see `Scripts/World/README.md`).

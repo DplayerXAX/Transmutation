@@ -37,7 +37,7 @@ MonoBehaviour:
   - creatureType: FlashBloom
     note: 0
     role: 0
-    motion: 2
+    motion: 3
   - creatureType: AfterglowPod
     note: 0
     role: 0
@@ -74,11 +74,11 @@ MonoBehaviour:
   - creatureType: BubbleFlower
     note: 1
     role: 1
-    motion: 2
+    motion: 3
   - creatureType: RecycleFlower
     note: 1
     role: 1
-    motion: 2
+    motion: 3
   - creatureType: LeafGarden
     note: 1
     role: 1
@@ -205,7 +205,7 @@ MonoBehaviour:
   - creatureType: FireFlower
     note: 3
     role: 2
-    motion: 2
+    motion: 3
   - creatureType: FireSource
     note: 3
     role: 2

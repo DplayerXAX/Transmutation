@@ -253,6 +253,20 @@ player (static `Chain` list); each one follows the one in front, joined by a sag
 chain past `loseRadius`. Body is a procedural lumpy mesh; fur is stacked shells drawn by the `StickyFur`
 shader (`furShells`).
 
+**Held left-click abilities** (right click takes, left click uses; each comes from the creature's own body):
+
+| Creature | Left click while held |
+| --- | --- |
+| FlashBloom | flashes (`TryFlash`), blinding creatures nearby; the player is not blinded |
+| FireBubble | leaves the hand and floats off along the view (`heldShotSpeed` 3) |
+| GlimLantern | flies to the point under the crosshair and glows there for `sentSeconds` (8), then goes back to its own ways |
+| AfterglowPod | lets all its stored light out as one bright pulse (`pulseLuminosity` 2500, fades over `pulseSeconds`), which draws moths; empty until it charges again |
+| FireFlower | with at least `forcedBloomMinHeat` (15) Heat, blooms at once and sprays its fire bubbles along the view (`forcedSpraySpeed` 3) |
+| FireEater | while digesting, spits the fire back out as a fire bubble ahead (no flower grows); otherwise an empty chomp |
+| SkySpider | shoots a web to the point under the crosshair (`shotRange` 20, `shotCooldown` 1.5 s), with a silk line from its body |
+| LightMoth | is let go and flies to the brightest light ahead (`releaseCone`), circling it; nothing bright ahead: flutters off forward |
+| Bloodstone | draws up to `drawAmount` (15) Heat out of the creature in front (4 m) and glows redder the hotter it is |
+
 **Pack beast (grown fuzz)** — a `FuzzCreature` with **Grown** ticked plus `FuzzPackBeast`. Radius 1 m, too big to
 carry, never part of a rope, and it only follows while `Heat >= followHeat` (2). It cools slowly (`coolRate` 0.05).
 Cold, its fur turns black, it leaves the chain and walks to the nearest burning `FireSource` within
@@ -359,6 +373,8 @@ its chambers. All built in code at Play. It is a portable save point:
 Placed: Scene_Daniel by the spawn, Scene_World in the spawn chamber and on 6 route stones of the sky-island climb
 ("Rewind Coil (Sky Stone 1-6)"). Placed ones hold still (`HoldUntilGround`) until a short down-ray finds ground.
 Test: `-climbTestRewind` in `ClimbTestDriver` (mark, walk 5.5 s, rewind, then a thrown coil called home, fire beads).
+Time water (2026-11-23): touching the reverse waterfall over the crack (`World/ReverseWaterfall`) fills all beads at once
+(`RefillBeads`). The same water gives every creature back lifespan, up to what it had when the level started.
 
 Rewind Coil, tied thread (2026-11-15): a mark ties the thread to the player who made it (one coil at a time), so the
 coil can be set down or left behind; the thread then runs shell > mark > path > player. Rewind = LMB while holding it,

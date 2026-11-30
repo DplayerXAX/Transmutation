@@ -373,6 +373,9 @@ public sealed class ConductorBaton : MonoBehaviour
         AudioManager.PostEventOnGrid("Play_Crate_" + n, gameObject, 4);
     }
 
+    // Species set to Silent in CreatureNotes (objects, food, flowers) take no part in the music.
+    private static bool NoSong(Creature c) => !(c is CaveGlowCreature) && CreatureNoteTable.MotionFor(c.GetType()) == SongMotion.Silent;
+
     // A small note rises over the nearest creatures of any kind that belong to the chosen note.
     private void MarkCreaturesOfNote()
     {
@@ -380,7 +383,7 @@ public sealed class ConductorBaton : MonoBehaviour
         int shown = 0;
         foreach (Creature c in FindObjectsByType<Creature>(FindObjectsSortMode.None))
         {
-            if (shown >= 10 || c == item || c.IsDead || c.IsCarried || CreatureNoteTable.For(c) != note) continue;
+            if (shown >= 10 || c == item || c.IsDead || c.IsCarried || CreatureNoteTable.For(c) != note || NoSong(c)) continue;
             if ((c.AimPosition - eye).sqrMagnitude > 30f * 30f) continue;
             if (c is CaveGlowCreature g && g.Hidden) continue;
             BatonNotePop.SpawnOver(cam.transform, c.AimPosition + Vector3.up * 0.9f, note);
@@ -394,7 +397,7 @@ public sealed class ConductorBaton : MonoBehaviour
         silenced.Clear();
         // Other creatures of the world drop out of the music too while a different note sounds.
         foreach (Creature c in FindObjectsByType<Creature>(FindObjectsSortMode.None))
-            if (!(c is CaveGlowCreature) && c != item && CreatureNoteTable.For(c) != note && InReach(c.AimPosition))
+            if (!(c is CaveGlowCreature) && c != item && !NoSong(c) && CreatureNoteTable.For(c) != note && InReach(c.AimPosition))
             {
                 AudioManager.SetCreatureMuted(c, true);
                 quieted.Add(c);

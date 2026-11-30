@@ -94,6 +94,38 @@ public sealed class LightMoth : Creature
         if (wing != null) wing.localRotation = Quaternion.Euler(0f, 0f, side * (15f + Mathf.Sin(Time.time * 38f) * 45f));
     }
 
+    // Held: left click lets the moth go toward the brightest light ahead; with none ahead it flutters off forward.
+    [Tooltip("Cone (dot with the view) a light must sit in to be chosen when the moth is let go.")]
+    [SerializeField, Range(0f, 1f)] private float releaseCone = 0.8f;
+    [Tooltip("Seconds the moth keeps the light it was sent to before sensing normally again.")]
+    [SerializeField, Min(0f)] private float releaseFocusSeconds = 4f;
+    public override bool CanUseWhileCarried => !IsDead;
+    public override string CarriedPrompt => IsDead ? null : "[LMB] Let go to the light";
+    public override void ReceiveInteraction(CreatureInteraction interaction)
+    {
+        if (!IsCarried || IsDead) return;
+        Vector3 eye = Carrier.CarryCamera != null ? Carrier.CarryCamera.transform.position : transform.position;
+        Vector3 view = interaction.Direction.sqrMagnitude > 1e-4f ? interaction.Direction.normalized : transform.forward;
+        Carrier.Release();
+        readings.Clear();
+        Sense();
+        target = null;
+        float best = 0f;
+        foreach (var reading in readings)
+        {
+            Vector3 toLight = reading.Source.EmissionPosition - eye;
+            if (reading.PerceivedBrightness < minimumBrightness || reading.PerceivedBrightness <= best ||
+                toLight.sqrMagnitude < 2f || Vector3.Dot(toLight.normalized, view) < releaseCone) continue;
+            target = reading.Source;
+            best = reading.PerceivedBrightness;
+        }
+        searchAt = Time.time + releaseFocusSeconds;
+        State = TargetExists ? Activity.Attracted : Activity.Wandering;
+        if (TargetExists) return;
+        home = destination = body.position + view * 6f;
+        wanderAt = Time.time + 2f;
+    }
+
     private void FixedUpdate()
     {
         if (!SimulationEnabled || IsCarried || IsBubbleCaptured || body.isKinematic ||

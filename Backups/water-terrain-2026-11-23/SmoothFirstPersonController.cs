@@ -1,0 +1,1117 @@
+using System.Collections;
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Faithful Input System port of FullMovement's PlayerMovementAdvanced,
+/// PlayerCam, MoveCamera and Sliding scripts, merged into one component.
+/// </summary>
+[DisallowMultipleComponent]
+[RequireComponent(typeof(Rigidbody))]
+public sealed class SmoothFirstPersonController : MonoBehaviour
+{
+    public enum MovementState
+    {
+        Freeze,
+        Unlimited,
+        Walking,
+        Sprinting,
+        WallRunning,
+        Climbing,
+        Crouching,
+        Sliding,
+        Air,
+        ChainsawDrive
+    }
+
+    [Header("Feature Toggles")]
+    [SerializeField] private bool allowCrouch;
+    [SerializeField] private bool allowDoubleJump;
+    [Tooltip("Jump again in mid-air (every jump cooldown). Off: only from the ground, plus a short moment after walking off an edge. " +
+             "Renamed from Allow Ungrounded Jump, so the old setting saved in every scene (on) no longer applies.")]
+    [SerializeField] private bool allowAirJump;
+    [SerializeField] private bool allowSliding;
+    [SerializeField] private bool enableCameraFovAndTilt;
+
+    [Header("Movement — FullMovement Values")]
+    [SerializeField] private float walkSpeed = 7f;
+    [SerializeField] private float sprintSpeed = 10f;
+    [SerializeField] private float slideSpeed = 30f;
+    [SerializeField] private float wallRunSpeed = 8.5f;
+    [SerializeField] private float climbSpeed = 3f;
+    [SerializeField] private float airMinSpeed = 7f;
+    [SerializeField] private float speedIncreaseMultiplier = 1.5f;
+    [Tooltip("Scales walk, sprint, crouch and air speed together (1 = values above).")]
+    [Range(0.2f, 2f)] [SerializeField] private float moveSpeedScale = 0.75f;
+    [SerializeField] private float slopeIncreaseMultiplier = 2.5f;
+    [SerializeField] private float groundDrag = 4f;
+    private PlayerSkateShoes skateShoes;
+    public bool WearingSkateShoes => skateShoes != null && skateShoes.Equipped;
+    public bool RidingGecko => skateShoes != null && skateShoes.Gecko != null;
+
+    [Header("Jumping — FullMovement Values")]
+    [SerializeField] private float jumpForce = 12f;
+    [SerializeField] private float jumpCooldown = 0.25f;
+    [SerializeField] private float airMultiplier = 0.4f;
+
+    [Header("View")]
+    [Tooltip("Vertical field of view of the player's camera, set at start (60 = the old narrow view; 72 is about 103 degrees across on a wide screen). 0 leaves the camera as it is.")]
+    [Range(0f, 110f)] [SerializeField] private float fieldOfView = 72f;
+
+    [Header("Getting Unstuck")]
+    [Tooltip("Count any solid, walkable surface underfoot as ground, whatever its layer (otherwise only What Is Ground).")]
+    [SerializeField] private bool groundOnAnyLayer = true;
+    [Tooltip("Give the body a frictionless material, so it slides off edges and out of corners instead of sticking to them " +
+             "(walking speed and stopping are set by the movement itself, not by friction).")]
+    [SerializeField] private bool frictionlessBody = true;
+    [Tooltip("Pushing against something without moving for this long gives a small hop up and back to get free (0 = off).")]
+    [Min(0f)] [SerializeField] private float unstickAfter = 0.45f;
+    private float stuckFor;
+    private Vector3 lastStuckCheck;
+
+    [Header("Feel")]
+    [Tooltip("How fast walking reaches full speed (m/s gained per second). Set to 0 for the old force-and-drag movement.")]
+    [Min(0f)] [SerializeField] private float groundAcceleration = 60f;
+    [Tooltip("How fast walking stops when the keys are let go (m/s lost per second).")]
+    [Min(0f)] [SerializeField] private float groundDeceleration = 80f;
+    [Tooltip("Steering in the air (m/s per second); with no keys held the air slowly takes the sideways speed.")]
+    [Min(0f)] [SerializeField] private float airAcceleration = 22f;
+    [Min(0f)] [SerializeField] private float airBrake = 4f;
+    [Tooltip("Gravity times this while falling, so jumps come down quickly instead of hanging.")]
+    [Min(1f)] [SerializeField] private float fallGravityMultiplier = 1.7f;
+    [Tooltip("Gravity times this while still rising after a jump once the jump key is let go (tap = short hop).")]
+    [Min(1f)] [SerializeField] private float shortHopGravityMultiplier = 2.4f;
+    [Tooltip("A jump still works this long after walking off an edge (seconds).")]
+    [Min(0f)] [SerializeField] private float coyoteTime = 0.1f;
+    [Tooltip("A jump pressed this long before landing still happens on landing (seconds).")]
+    [Min(0f)] [SerializeField] private float jumpBuffer = 0.12f;
+
+    [Header("Crouching — FullMovement Values")]
+    [SerializeField] private float crouchSpeed = 3.5f;
+    [SerializeField] private float crouchYScale = 0.5f;
+
+    [Header("Sliding — FullMovement Values")]
+    [SerializeField] private float maxSlideTime = 2f;
+    [SerializeField] private float slideForce = 200f;
+    [SerializeField] private float slideYScale = 0.5f;
+
+    [Header("Keys")]
+    [SerializeField] private Key jumpKey = Key.Space;
+    [SerializeField] private Key sprintKey = Key.LeftShift;
+    [SerializeField] private Key crouchAndSlideKey = Key.LeftCtrl;
+
+    [Header("Ground Check — FullMovement Values")]
+    [SerializeField] private float playerHeight = 2f;
+    [SerializeField] private LayerMask whatIsGround;
+    [Tooltip("How far the ground BoxCast travels downward from its origin.")]
+    [SerializeField] private float groundCheckDistance = 0.2f;
+    [Tooltip("Half-extents of the ground BoxCast. Keep Y thin; X/Z slightly smaller than the player collider.")]
+    [SerializeField] private Vector3 groundCheckHalfExtents = new Vector3(0.35f, 0.05f, 0.35f);
+    [Tooltip("Extra vertical offset added on top of the feet-centered origin (-playerHeight/2 + halfExtents.y).")]
+    [SerializeField] private float groundCheckOriginYOffset = 0f;
+
+    [Header("Slope Handling — FullMovement Values")]
+    [SerializeField] private float maxSlopeAngle = 40f;
+
+    [Header("Required References")]
+    [Tooltip("The yaw-only Orientation child under Player.")]
+    [SerializeField] private Transform orientation;
+    [Tooltip("The CameraPos child on Player. CameraHolder follows this marker exactly like FullMovement's MoveCamera script.")]
+    [SerializeField] private Transform cameraPosition;
+    [Tooltip("The empty CameraHolder sibling of Player, containing PlayerCamera.")]
+    [SerializeField] private Transform cameraHolder;
+    [Tooltip("The Camera component on PlayerCamera.")]
+    [SerializeField] private Camera playerCamera;
+
+    [Header("Camera — Input System Equivalent")]
+    [Tooltip("Degrees per mouse-delta unit. This is not comparable to the old Input Manager value of 400.")]
+    [SerializeField] private float sensitivityX = 0.12f;
+    [SerializeField] private float sensitivityY = 0.12f;
+    [Tooltip("Furthest the camera can look down / up, in degrees.")]
+    [Range(0f, 90f)] [SerializeField] private float lookDownLimit = 60f;
+    [Range(0f, 90f)] [SerializeField] private float lookUpLimit = 85f;
+    [Tooltip("Look-down limit while climbing, so the view stays on the wall instead of inside it.")]
+    [Range(0f, 90f)] [SerializeField] private float climbingLookDownLimit = 25f;
+
+    [Header("Runtime State (Read Only)")]
+    [SerializeField] private MovementState state;
+    [SerializeField] private bool grounded;
+    [SerializeField] private bool sliding;
+    [SerializeField] private bool crouching;
+    [SerializeField] private bool wallRunning;
+    [SerializeField] private bool climbing;
+    [SerializeField] private bool freeze;
+    [SerializeField] private bool unlimited;
+    [SerializeField] private bool restricted;
+    [SerializeField] private float currentVelocity;
+
+    public Transform Orientation => orientation;
+    public Rigidbody Body => rb;
+    public bool Grounded => grounded;
+    public bool Sliding => sliding;
+    public bool WallRunning => wallRunning;
+    public bool Climbing => climbing;
+    public bool Restricted => restricted;
+    public MovementState State => state;
+    public float CurrentVelocity => currentVelocity;
+    public Camera PlayerCamera => playerCamera;
+    public LayerMask GroundLayers => whatIsGround;
+    private BubbleCapture bubbleCapture;
+    private bool bubbleMovementLocked;
+    private int suppressedJumpFrame = -1;
+    public FishingPoleCreature FishingInputOwner { get; set; }
+    public bool IsFishingBlockedExternally => BoneRide.Busy || bubbleMovementLocked || (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
+    public bool BubbleMovementBlocked => FishingInputOwner != null || BoneRide.Busy || bubbleMovementLocked || suppressedJumpFrame == Time.frameCount ||
+        (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
+
+    public bool IsContainingBubble(Collider collider) => bubbleCapture != null && bubbleCapture.IsCaptured &&
+        collider.GetComponentInParent<TrappingBubble>() == bubbleCapture.OwningBubble;
+
+    public void BeginBubbleMovementLock()
+    {
+        GetComponent<PlayerBugGrip>()?.Release(false);
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        bubbleCapture = GetComponent<BubbleCapture>();
+        // Cancel traversal first: a ledge or hand climb may own a kinematic body.
+        GetComponent<AdvancedFirstPersonTraversal>()?.StopForBubbleCapture();
+        var climbers = FindObjectsByType<HandClimber>(FindObjectsSortMode.None);
+        foreach (var climber in climbers) if (climber.Controls(this)) climber.StopForBubbleCapture();
+        // Keep the current body scale while captured; movement updates are suspended below.
+        bubbleMovementLocked = true;
+        horizontalInput = verticalInput = 0f;
+    }
+
+    public void EndBubbleMovementLock()
+    {
+        bubbleMovementLocked = false;
+        // A release of Ctrl during capture must not leave the restored player crouched or sliding.
+        if (!IsKeyPressed(crouchAndSlideKey))
+        {
+            if (crouching) StopCrouch();
+            if (sliding) StopSlide();
+        }
+    }
+    public void SuppressJumpForCurrentFrame() => suppressedJumpFrame = Time.frameCount;
+    public void PrepareBubbleEscape()
+    {
+        // A grounded capture can retain ground drag through several fixed steps in the escape frame.
+        grounded = false;
+        rb.linearDamping = 0f;
+        exitingSlope = true;
+        CancelInvoke(nameof(ResetJump));
+        Invoke(nameof(ResetJump), jumpCooldown);
+        SuppressJumpForCurrentFrame();
+    }
+
+    private Rigidbody rb;
+    private AdvancedFirstPersonTraversal advancedController;
+    private float moveSpeed;
+    private float desiredMoveSpeed;
+    private float lastDesiredMoveSpeed;
+    private float horizontalInput;
+    private float verticalInput;
+    private Vector3 moveDirection;
+    private float startYScale;
+    private bool readyToJump;
+    private bool doubleJumpAvailable;
+    private bool exitingSlope;
+    private bool keepMomentum;
+    private RaycastHit slopeHit;
+    private float slideTimer;
+    private float xRotation;
+    private float yRotation;
+    private Coroutine speedLerpCoroutine;
+    private IRideSurface rideSurface;
+    private RaycastHit rideGround;
+    private Vector3 rideVelocity;
+
+    private void Reset()
+    {
+        orientation = transform.Find("Orientation");
+        cameraPosition = transform.Find("CameraPos");
+        if (cameraPosition == null)
+            cameraPosition = transform.Find("CameraPosition");
+
+        if (transform.parent != null)
+            cameraHolder = transform.parent.Find("CameraHolder");
+        if (cameraHolder != null)
+            playerCamera = cameraHolder.GetComponentInChildren<Camera>();
+    }
+
+    private void Start()
+    {
+        rb = GetComponent<Rigidbody>();
+        advancedController = GetComponent<AdvancedFirstPersonTraversal>();
+        rb.freezeRotation = true;
+
+        readyToJump = true;
+        doubleJumpAvailable = allowDoubleJump;
+        startYScale = transform.localScale.y;
+
+        yRotation = orientation != null ? orientation.eulerAngles.y : transform.eulerAngles.y;
+        xRotation = cameraHolder != null ? NormalizeAngle(cameraHolder.eulerAngles.x) : 0f;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        if (playerCamera != null && fieldOfView > 0f) playerCamera.fieldOfView = fieldOfView;
+        if (frictionlessBody)
+        {
+            var slick = new PhysicsMaterial("Player (frictionless)")
+            {
+                dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum, bounceCombine = PhysicsMaterialCombine.Minimum,
+            };
+            foreach (Collider own in GetComponents<Collider>()) if (!own.isTrigger) own.sharedMaterial = slick;
+        }
+        skateShoes = GetComponent<PlayerSkateShoes>();
+    }
+
+    private void Update()
+    {
+        ValidateChainsaw();
+        if (BubbleMovementBlocked)
+        {
+            horizontalInput = verticalInput = 0; jumpHeld = false; jumpPressedAt = float.MinValue;
+            FollowCameraPosition();
+            ReadCameraInput();
+            return;
+        }
+        GroundCheck();
+        if (grounded && Time.time >= groundBrakingResumesAt) impulseAirborne = false;
+
+        if (grounded)
+            doubleJumpAvailable = allowDoubleJump;
+
+        ReadMovementInput();
+        if (chainsaw == null)
+        {
+            SpeedControl();
+            StateHandler();
+        }
+        else state = MovementState.ChainsawDrive;
+        FollowCameraPosition();
+        ReadCameraInput();
+
+        rb.linearDamping = chainsaw == null && grounded && !Flung && !ImpulseMotion && !(skateShoes != null && skateShoes.CanDrive) && groundAcceleration <= 0f ? groundDrag : 0f;
+        currentVelocity = rb.linearVelocity.magnitude;
+
+        if (!allowCrouch && crouching)
+            StopCrouch();
+        if (!allowSliding && sliding)
+            StopSlide();
+    }
+
+    private void FixedUpdate()
+    {
+        ValidateChainsaw();
+        if (FishingInputOwner != null && !IsFishingBlockedExternally)
+        {
+            // Fishing owns the keys, not the Rigidbody. Keep passive physics and
+            // normal grounded stopping alive when a bite interrupts a walk.
+            GroundCheck();
+            if (grounded && Time.time >= groundBrakingResumesAt) impulseAirborne = false;
+            if (!rb.isKinematic)
+            {
+                rb.useGravity = true;
+                rb.linearDamping = 0;
+                if (grounded && !Flung && !ImpulseMotion)
+                {
+                    Vector3 relative = rb.linearVelocity - rideVelocity;
+                    Vector3 flat = Vector3.MoveTowards(new Vector3(relative.x, 0, relative.z), Vector3.zero,
+                        Mathf.Max(groundDeceleration, groundDrag) * Time.fixedDeltaTime);
+                    rb.linearVelocity = rideVelocity + new Vector3(flat.x, relative.y, flat.z);
+                }
+                ExtraGravity();
+                velocityBeforePhysics = rb.linearVelocity;
+            }
+            return;
+        }
+        if (BubbleMovementBlocked) return;
+        UpdateRideSupport();
+        if (chainsaw != null)
+        {
+            StepChainsaw();
+            ExtraGravity();
+            velocityBeforePhysics = rb.linearVelocity;
+            return;
+        }
+        MovePlayer();
+        ExtraGravity();
+        Unstick();
+
+        if (sliding)
+            SlidingMovement();
+        velocityBeforePhysics = rb.isKinematic ? Vector3.zero : rb.linearVelocity;
+    }
+    private Chainsaw chainsaw;
+    internal bool ChainsawRiding => chainsaw != null;
+    private float sawHeading;
+    private Collider sawRiderCollider;
+    private bool SawMovementBlocked => rb == null || rb.isKinematic || BubbleMovementBlocked ||
+        freeze || restricted || unlimited || climbing || wallRunning || crouching || sliding || Flung;
+
+    internal bool EngageChainsaw(Chainsaw saw)
+    {
+        if (!isActiveAndEnabled || SawMovementBlocked || (chainsaw != null && chainsaw != saw)) return false;
+        if (chainsaw == null) sawHeading = LookYaw;
+        if (sawRiderCollider == null) sawRiderCollider = GetComponent<Collider>();
+        chainsaw = saw;
+        return true;
+    }
+
+    internal void EndChainsaw(Chainsaw saw)
+    {
+        if (chainsaw == saw) chainsaw = null;
+    }
+
+    private void ValidateChainsaw()
+    {
+        if (chainsaw != null && (SawMovementBlocked || !chainsaw.CanDrive(this)))
+            chainsaw.CancelRide();
+    }
+
+    private void OnDisable()
+    {
+        if (chainsaw != null) chainsaw.CancelRide();
+    }
+
+    private void StepChainsaw()
+    {
+        rb.useGravity = true;
+        rb.linearDamping = 0f;
+        RaycastHit ground = rideGround;
+        grounded = (rideSurface != null || CastGround(out ground)) &&
+            Vector3.Angle(ground.normal, Vector3.up) <= chainsaw.MaximumSlope &&
+            !(ownJumpRising && (exitingSlope || rb.linearVelocity.y > 0f));
+        float dt = Time.fixedDeltaTime;
+        Vector3 heading = Quaternion.Euler(0f, sawHeading, 0f) * Vector3.forward;
+        Vector3 relative = rb.linearVelocity - rideVelocity;
+        Vector3 tangent = Vector3.ProjectOnPlane(relative, ground.normal);
+        float speed = tangent.magnitude;
+        if (grounded)
+        {
+            float turn = horizontalInput * chainsaw.TurnRate * dt;
+            // Limit slip so sustained steering cannot wind the nose a full turn ahead of travel.
+            if (speed > 1f && turn != 0f)
+            {
+                float travelYaw = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
+                float slip = Mathf.DeltaAngle(travelYaw, sawHeading);
+                if (Mathf.Sign(turn) == Mathf.Sign(slip))
+                    turn = Mathf.Sign(turn) * Mathf.Min(Mathf.Abs(turn), Mathf.Max(0f, 30f - Mathf.Abs(slip)));
+            }
+            sawHeading += turn;
+            yRotation += turn;
+            heading = Quaternion.Euler(0f, sawHeading, 0f) * Vector3.forward;
+            Vector3 wanted = Vector3.ProjectOnPlane(heading, ground.normal).normalized;
+            Vector3 direction = wanted;
+            if (speed >= 0.001f)
+            {
+                float maxDegrees = chainsaw.SideAcceleration * dt / speed * Mathf.Rad2Deg;
+                float angle = Vector3.SignedAngle(tangent, wanted, ground.normal);
+                direction = Quaternion.AngleAxis(Mathf.Clamp(angle, -maxDegrees, maxDegrees), ground.normal) * (tangent / speed);
+            }
+            float nextSpeed = Mathf.MoveTowards(speed, chainsaw.TopSpeed, chainsaw.Acceleration * dt);
+            rb.linearVelocity = rideVelocity + direction * nextSpeed;
+            // Teeth provide traction along the grade. Gravity still loads the body against the ground.
+            rb.AddForce(-Vector3.ProjectOnPlane(Physics.gravity, ground.normal), ForceMode.Acceleration);
+        }
+        chainsaw.UpdateRidePose(rb.position, heading, ground, grounded, speed);
+    }
+
+    private Vector3 velocityBeforePhysics;
+    public event System.Action<float> Landed;
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (rb == null || rb.isKinematic) return;
+        float speed = 0f;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            Vector3 normal = collision.GetContact(i).normal;
+            if (normal.y < 0.55f) continue;
+            speed = Mathf.Max(speed, Mathf.Max(-Vector3.Dot(velocityBeforePhysics, normal), Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal))));
+        }
+        if (speed > 1f) Landed?.Invoke(speed);
+    }
+
+    private void GroundCheck()
+    {
+        if (skateShoes != null && skateShoes.SuppressGrounding)
+        {
+            grounded = false;
+            rideSurface = null;
+            rideVelocity = Vector3.zero;
+            return;
+        }
+        grounded = CastGround(out _);
+        UpdateRideSupport();
+    }
+
+    private void UpdateRideSupport()
+    {
+        rideSurface = null;
+        rideVelocity = Vector3.zero;
+        if (rb == null || rb.isKinematic || climbing || restricted || wallRunning ||
+            (BubbleMovementBlocked && FishingInputOwner == null) || IsFishingBlockedExternally ||
+            (skateShoes != null && skateShoes.SuppressGrounding) ||
+            (ownJumpRising && (exitingSlope || rb.linearVelocity.y > 0f))) return;
+        // The original thin cast can start inside the deck and hit the shell underneath instead.
+        // Use a raised support cast; only ride surfaces (compost backs, the Ore Colossus) accept it, preserving ordinary ground rules.
+        // Lift the whole footprint clear of a walkable ramp before casting. A thin cast
+        // starting inside the uphill edge cannot report its supporting surface.
+        float supportClearance = 0.12f + new Vector2(groundCheckHalfExtents.x, groundCheckHalfExtents.z).magnitude *
+            Mathf.Tan(maxSlopeAngle * Mathf.Deg2Rad);
+        if (!ReflectionPhysics.BoxCast(GetGroundCheckOrigin() + Vector3.up * supportClearance, groundCheckHalfExtents,
+            Vector3.down, out RaycastHit ground, Quaternion.identity, groundCheckDistance + supportClearance,
+            whatIsGround, QueryTriggerInteraction.Ignore)) return;
+        var surface = ground.collider.GetComponentInParent<IRideSurface>();
+        if (surface == null || !surface.Supports(ground.collider) || Vector3.Angle(ground.normal, Vector3.up) > maxSlopeAngle) return;
+        rideSurface = surface;
+        rideGround = ground;
+        grounded = true;
+        rideVelocity = surface.VelocityAt(rb.position);
+    }
+
+    private Vector3 GetGroundCheckOrigin()
+    {
+        float feetY = -playerHeight * 0.5f + groundCheckHalfExtents.y + groundCheckOriginYOffset;
+        if (skateShoes != null && skateShoes.Gecko != null) feetY -= SkateGecko.RideHeight;
+        return (chainsaw != null ? rb.position : transform.position) + Vector3.up * feetY;
+    }
+
+    private bool CastChainsawGround(out RaycastHit hit)
+    {
+        // Match the player's rounded foot. A thin box can begin inside an uphill face.
+        Bounds bounds = sawRiderCollider.bounds;
+        float radius = Mathf.Min(Mathf.Min(bounds.extents.x, bounds.extents.z), bounds.extents.y);
+        Vector3 footCenter = rb.position + Vector3.up * (bounds.min.y - transform.position.y + radius);
+        float lift = 0.35f;
+        int mask = groundOnAnyLayer ? AnyGroundMask | whatIsGround.value : whatIsGround.value;
+        int count = ReflectionPhysics.SphereCastNonAlloc(footCenter + Vector3.up * lift, radius * 0.94f,
+            Vector3.down, groundHits, lift + 0.22f, mask, QueryTriggerInteraction.Ignore);
+        hit = default;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = groundHits[i];
+            if (candidate.distance <= 0f || candidate.distance >= nearest ||
+                candidate.collider.attachedRigidbody == rb || candidate.collider.transform.IsChildOf(chainsaw.transform) ||
+                Vector3.Angle(candidate.normal, Vector3.up) > chainsaw.MaximumSlope) continue;
+            nearest = candidate.distance;
+            hit = candidate;
+        }
+        return hit.collider != null;
+    }
+
+    internal bool CastGround(out RaycastHit hit)
+    {
+        if (chainsaw != null) return CastChainsawGround(out hit);
+        if (WearingSkateShoes)
+        {
+            // Start clear of the uphill edge instead of starting the thin walking box inside a ramp.
+            if (ReflectionPhysics.SphereCast(GetGroundCheckOrigin() + Vector3.up * 0.4f, 0.2f,
+                Vector3.down, out hit, 0.25f + groundCheckDistance, whatIsGround, QueryTriggerInteraction.Ignore)) return true;
+            // Keep the ordinary solid-surface fallback for rocks and bones on other layers.
+        }
+        if (ReflectionPhysics.BoxCast(GetGroundCheckOrigin(), groundCheckHalfExtents, Vector3.down, out hit, Quaternion.identity,
+                groundCheckDistance, whatIsGround, QueryTriggerInteraction.Ignore))
+            return true;
+        // Anything else solid and flat enough underfoot counts too (bones, rocks, decor on other layers):
+        // standing on it without counting as grounded left the player floating, unable to walk or jump.
+        if (!groundOnAnyLayer) return false;
+        int count = ReflectionPhysics.BoxCastNonAlloc(GetGroundCheckOrigin(), groundCheckHalfExtents, Vector3.down, groundHits, Quaternion.identity,
+            groundCheckDistance, AnyGroundMask, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        bool found = false;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = groundHits[i];
+            if (candidate.collider == null || candidate.collider.attachedRigidbody == rb || candidate.collider.transform.IsChildOf(transform)) continue;
+            if (candidate.distance <= 0f && candidate.point == Vector3.zero) continue; // started overlapping: no usable normal
+            if (Vector3.Angle(candidate.normal, Vector3.up) > maxSlopeAngle + 5f) continue;
+            if (candidate.distance < best) { best = candidate.distance; hit = candidate; found = true; }
+        }
+        return found;
+    }
+
+    private readonly RaycastHit[] groundHits = new RaycastHit[16];
+    // Every layer except Ignore Raycast (2), Water (4), UI (5) and Player (6).
+    private const int AnyGroundMask = ~((1 << 2) | (1 << 4) | (1 << 5) | (1 << 6));
+
+    /// <summary>For automated tests with no keyboard: the WASD axes to use.</summary>
+    public Vector2 ScriptedMove { get; set; }
+
+    private void ReadMovementInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            horizontalInput = ScriptedMove.x;
+            verticalInput = ScriptedMove.y;
+            return;
+        }
+
+        horizontalInput = ReadAxis(keyboard, Key.A, Key.D);
+        verticalInput = ReadAxis(keyboard, Key.S, Key.W);
+
+        // One jump per key press; holding the key no longer hops again on landing. A press just before landing,
+        // or just after walking off an edge, still counts.
+        if (keyboard[jumpKey].wasPressedThisFrame) jumpPressedAt = Time.time;
+        jumpHeld = keyboard[jumpKey].isPressed;
+        if (grounded) lastGroundedAt = Time.time;
+        bool wantsJump = Time.time - jumpPressedAt <= Mathf.Max(jumpBuffer, 0.0001f);
+        bool canJump = grounded || allowAirJump || (Time.time - lastGroundedAt <= coyoteTime && !ownJumpRising);
+        if (wantsJump && readyToJump && canJump)
+        {
+            readyToJump = false;
+            jumpPressedAt = float.MinValue;
+            Jump();
+            Invoke(nameof(ResetJump), jumpCooldown);
+        }
+        else if (allowDoubleJump && keyboard[jumpKey].wasPressedThisFrame && !wantsJump &&
+                 doubleJumpAvailable && !wallRunning)
+        {
+            doubleJumpAvailable = false;
+            Jump();
+        }
+
+        if (chainsaw != null) return;
+
+        if (allowCrouch && keyboard[crouchAndSlideKey].wasPressedThisFrame &&
+            horizontalInput == 0f && verticalInput == 0f)
+        {
+            StartCrouch();
+        }
+
+        if (allowSliding && keyboard[crouchAndSlideKey].wasPressedThisFrame &&
+            (horizontalInput != 0f || verticalInput != 0f))
+        {
+            StartSlide();
+        }
+
+        if (keyboard[crouchAndSlideKey].wasReleasedThisFrame)
+        {
+            if (crouching)
+                StopCrouch();
+            if (sliding)
+                StopSlide();
+        }
+    }
+
+    private static float ReadAxis(Keyboard keyboard, Key negative, Key positive)
+    {
+        return (keyboard[positive].isPressed ? 1f : 0f) -
+               (keyboard[negative].isPressed ? 1f : 0f);
+    }
+
+    private void ReadCameraInput()
+    {
+        if (Mouse.current == null || orientation == null || cameraHolder == null)
+            return;
+
+        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+        float mouseX = mouseDelta.x * sensitivityX;
+        float mouseY = mouseDelta.y * sensitivityY;
+
+        yRotation = chainsaw == null ? yRotation + mouseX :
+            sawHeading + Mathf.Clamp(Mathf.DeltaAngle(sawHeading, yRotation) + mouseX, -85f, 85f);
+        xRotation -= mouseY;
+        // Positive xRotation looks down. When the limit tightens (starting a climb), ease up to it.
+        float lookDown = climbing ? Mathf.Min(lookDownLimit, climbingLookDownLimit) : lookDownLimit;
+        xRotation = Mathf.Clamp(xRotation, -lookUpLimit, Mathf.Max(lookDown, xRotation - 150f * Time.deltaTime));
+
+        cameraHolder.rotation = Quaternion.Euler(xRotation, yRotation, 0f);
+        orientation.rotation = Quaternion.Euler(0f, yRotation, 0f);
+    }
+
+    private void FollowCameraPosition()
+    {
+        if (cameraHolder != null && cameraPosition != null)
+            cameraHolder.position = cameraPosition.position;
+    }
+
+    private void StateHandler()
+    {
+        if (freeze)
+        {
+            state = MovementState.Freeze;
+            rb.linearVelocity = Vector3.zero;
+            desiredMoveSpeed = 0f;
+        }
+        else if (unlimited)
+        {
+            state = MovementState.Unlimited;
+            desiredMoveSpeed = 999f;
+        }
+        else if (climbing)
+        {
+            state = MovementState.Climbing;
+            desiredMoveSpeed = climbSpeed;
+        }
+        else if (wallRunning)
+        {
+            state = MovementState.WallRunning;
+            desiredMoveSpeed = wallRunSpeed;
+        }
+        else if (sliding)
+        {
+            state = MovementState.Sliding;
+
+            if (OnSlope() && rb.linearVelocity.y < 0.1f)
+            {
+                desiredMoveSpeed = slideSpeed;
+                keepMomentum = true;
+            }
+            else
+            {
+                desiredMoveSpeed = sprintSpeed;
+            }
+        }
+        else if (crouching)
+        {
+            state = MovementState.Crouching;
+            desiredMoveSpeed = crouchSpeed * moveSpeedScale;
+        }
+        else if (grounded && IsKeyPressed(sprintKey))
+        {
+            state = MovementState.Sprinting;
+            desiredMoveSpeed = sprintSpeed * moveSpeedScale;
+        }
+        else if (grounded)
+        {
+            state = MovementState.Walking;
+            desiredMoveSpeed = walkSpeed * moveSpeedScale;
+        }
+        else
+        {
+            state = MovementState.Air;
+
+            if (moveSpeed < airMinSpeed * moveSpeedScale)
+                desiredMoveSpeed = airMinSpeed * moveSpeedScale;
+        }
+
+        bool desiredMoveSpeedHasChanged = desiredMoveSpeed != lastDesiredMoveSpeed;
+        if (desiredMoveSpeedHasChanged)
+        {
+            if (keepMomentum)
+            {
+                if (speedLerpCoroutine != null)
+                    StopCoroutine(speedLerpCoroutine);
+                speedLerpCoroutine = StartCoroutine(SmoothlyLerpMoveSpeed());
+            }
+            else
+            {
+                moveSpeed = desiredMoveSpeed;
+            }
+        }
+
+        lastDesiredMoveSpeed = desiredMoveSpeed;
+
+        if (Mathf.Abs(desiredMoveSpeed - moveSpeed) < 0.1f)
+            keepMomentum = false;
+    }
+
+    private IEnumerator SmoothlyLerpMoveSpeed()
+    {
+        float time = 0f;
+        float difference = Mathf.Abs(desiredMoveSpeed - moveSpeed);
+        float startValue = moveSpeed;
+
+        while (time < difference)
+        {
+            moveSpeed = Mathf.Lerp(startValue, desiredMoveSpeed, time / difference);
+
+            if (OnSlope())
+            {
+                float slopeAngle = Vector3.Angle(Vector3.up, slopeHit.normal);
+                float slopeAngleIncrease = 1f + slopeAngle / 90f;
+                time += Time.deltaTime * speedIncreaseMultiplier * slopeIncreaseMultiplier * slopeAngleIncrease;
+            }
+            else
+            {
+                time += Time.deltaTime * speedIncreaseMultiplier;
+            }
+
+            yield return null;
+        }
+
+        moveSpeed = desiredMoveSpeed;
+        speedLerpCoroutine = null;
+    }
+
+    private void MovePlayer()
+    {
+        if (advancedController != null && advancedController.ExitingClimbWall)
+            return;
+        if (restricted)
+            return;
+        if (orientation == null)
+            return;
+
+        moveDirection = orientation.forward * verticalInput + orientation.right * horizontalInput;
+
+        if (ImpulseMotion)
+        {
+            // A blast changes velocity once. Steering stays responsive without ground braking or slope glue.
+            if (moveDirection.sqrMagnitude > 0.01f)
+            {
+                Vector3 flat = Vector3.ProjectOnPlane(rb.linearVelocity, Vector3.up);
+                Vector3 wish = moveDirection.normalized * moveSpeed;
+                if (flat.magnitude < moveSpeed || Vector3.Dot(flat, wish) < 0f)
+                    flat = Vector3.MoveTowards(flat, wish, airAcceleration * Time.fixedDeltaTime);
+                rb.linearVelocity = new Vector3(flat.x, rb.linearVelocity.y, flat.z);
+            }
+            rb.useGravity = true;
+            return;
+        }
+
+        if (skateShoes == null) skateShoes = GetComponent<PlayerSkateShoes>();
+        if (skateShoes != null)
+        {
+            bool support = !skateShoes.SuppressGrounding && CastGround(out skateGround);
+            if (skateShoes.Move(moveDirection, moveSpeed, grounded && support && !exitingSlope && !ownJumpRising,
+                skateGround, rideVelocity, maxSlopeAngle, Time.fixedDeltaTime, !exitingSlope && !ownJumpRising)) return;
+        }
+
+        if (groundAcceleration > 0f && !sliding && !wallRunning && !Flung)
+        {
+            SteerVelocity();
+            rb.useGravity = !OnSlope();
+            return;
+        }
+
+        if (OnSlope() && !exitingSlope)
+        {
+            rb.AddForce(GetSlopeMoveDirection(moveDirection) * moveSpeed * 20f, ForceMode.Force);
+
+            if (rb.linearVelocity.y > 0f)
+                rb.AddForce(Vector3.down * 80f, ForceMode.Force);
+        }
+        else if (grounded)
+        {
+            rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+        }
+        else
+        {
+            rb.AddForce(moveDirection.normalized * moveSpeed * 10f * airMultiplier, ForceMode.Force);
+        }
+
+        rb.useGravity = !OnSlope();
+    }
+
+    private float jumpPressedAt = float.MinValue, lastGroundedAt = float.MinValue;
+    private RaycastHit skateGround;
+    private bool jumpHeld, ownJumpRising;
+
+    /// <summary>
+    /// Direct, predictable movement: the velocity is steered towards where the keys point, quickly on the
+    /// ground (and stops quickly), more gently in the air. Speed from a throw or a bounce is kept in the air.
+    /// </summary>
+    private void SteerVelocity()
+    {
+        float dt = Time.fixedDeltaTime;
+        bool input = moveDirection.sqrMagnitude > 0.01f;
+        Vector3 velocity = rb.linearVelocity - rideVelocity;
+        if (OnSlope() && !exitingSlope)
+        {
+            // Along the slope, so walking up and down hills keeps an even pace and does not bounce off.
+            Vector3 wish = input ? GetSlopeMoveDirection(moveDirection) * moveSpeed : Vector3.zero;
+            rb.linearVelocity = rideVelocity + Vector3.MoveTowards(velocity, wish, (input ? groundAcceleration : groundDeceleration) * dt);
+            return;
+        }
+        Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+        Vector3 target = input ? moveDirection.normalized * moveSpeed : Vector3.zero;
+        if (grounded)
+            flat = Vector3.MoveTowards(flat, target, (input ? groundAcceleration : groundDeceleration) * dt);
+        else if (input)
+        {
+            // Never brakes a launch that is already faster than walking in the direction held.
+            if (flat.magnitude <= moveSpeed + 0.1f || Vector3.Dot(flat, target) < 0f)
+                flat = Vector3.MoveTowards(flat, target, airAcceleration * dt);
+        }
+        else if (flat.magnitude <= moveSpeed + 0.1f)
+            flat = Vector3.MoveTowards(flat, Vector3.zero, airBrake * dt);
+        rb.linearVelocity = rideVelocity + new Vector3(flat.x, velocity.y, flat.z);
+    }
+
+    /// <summary>
+    /// Off the ground but not falling (wedged in a corner, caught on a lip): the keys push but the body has not moved for a moment. A small hop
+    /// up and back frees it.
+    /// </summary>
+    private void Unstick()
+    {
+        if (unstickAfter <= 0f || grounded || rb.isKinematic || restricted || climbing || wallRunning || Flung)
+        {
+            stuckFor = 0f;
+            lastStuckCheck = rb.position;
+            return;
+        }
+        bool pushing = moveDirection.sqrMagnitude > 0.01f;
+        Vector3 moved = rb.position - lastStuckCheck;
+        lastStuckCheck = rb.position;
+        float expected = moveSpeed * Time.fixedDeltaTime;
+        if (pushing && new Vector2(moved.x, moved.z).magnitude < expected * 0.08f) stuckFor += Time.fixedDeltaTime;
+        else stuckFor = 0f;
+        if (stuckFor < unstickAfter) return;
+        stuckFor = 0f;
+        Vector3 back = -moveDirection.normalized * 1.2f;
+        rb.linearVelocity = new Vector3(back.x, 4.5f, back.z);
+    }
+
+    /// <summary>Heavier falls, and short hops when the jump key is let go early.</summary>
+    private void ExtraGravity()
+    {
+        // Rider and airborne gecko share ordinary gravity so a straight jump stays together.
+        if (skateShoes != null && skateShoes.Gecko != null) return;
+        if (rb.isKinematic || !rb.useGravity || grounded || Flung || restricted || climbing || wallRunning) return;
+        float vy = rb.linearVelocity.y;
+        if (vy <= 0f) ownJumpRising = false;
+        float multiplier = vy < 0f ? fallGravityMultiplier : ownJumpRising && !jumpHeld ? shortHopGravityMultiplier : 1f;
+        if (multiplier > 1f) rb.AddForce(Physics.gravity * (multiplier - 1f), ForceMode.Acceleration);
+    }
+
+    private float flungUntil;
+    private float groundBrakingResumesAt;
+    private bool impulseAirborne;
+    public bool ImpulseMotion => Time.time < groundBrakingResumesAt || (impulseAirborne && !grounded);
+
+    public bool BlastMotion => ImpulseMotion;
+
+    public void AddBlastImpulse(Vector3 velocityChange, float groundBrakeDelay = 0.18f) => AddMovementImpulse(velocityChange, groundBrakeDelay);
+
+    public void AddMovementImpulse(Vector3 velocityChange, float groundBrakeDelay = 0.18f)
+    {
+        if (rb == null || rb.isKinematic) return;
+        rb.linearVelocity += velocityChange;
+        groundBrakingResumesAt = Mathf.Max(groundBrakingResumesAt, Time.time + groundBrakeDelay);
+        impulseAirborne = true;
+        ownJumpRising = false;
+    }
+
+    /// <summary>
+    /// Something outside the player (a stretched tentacle cord, a spring) throws the body: the walking speed
+    /// limit and ground drag are lifted for a moment so the throw is not cut short.
+    /// </summary>
+    public void Fling(Vector3 velocity, float seconds = 0.8f)
+    {
+        if (rb == null || rb.isKinematic) return;
+        rb.linearVelocity = velocity;
+        flungUntil = Time.time + seconds;
+    }
+
+    public bool Flung => Time.time < flungUntil;
+
+    /// <summary>Scales the jump impulse. Effects such as JumpBoostEffect (Mushroom Essence) set it and put it back to 1.</summary>
+    public float JumpMultiplier { get; set; } = 1f;
+
+    private void SpeedControl()
+    {
+        // A climber drives the body kinematically; its velocity cannot be set.
+        if (rb.isKinematic)
+            return;
+        if (Flung || ImpulseMotion) return;
+        if (skateShoes != null && skateShoes.CanDrive) return;
+        // The walking limit applies relative to a moving back, including its turn at this contact point.
+        if (rideSurface != null)
+        {
+            Vector3 relative = rb.linearVelocity - rideVelocity;
+            Vector3 flat = new Vector3(relative.x, 0f, relative.z);
+            flat = Vector3.ClampMagnitude(flat, moveSpeed);
+            rb.linearVelocity = rideVelocity + new Vector3(flat.x, relative.y, flat.z);
+            return;
+        }
+        if (OnSlope() && !exitingSlope)
+        {
+            if (rb.linearVelocity.magnitude > moveSpeed)
+                rb.linearVelocity = rb.linearVelocity.normalized * moveSpeed;
+        }
+        else
+        {
+            Vector3 flatVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+
+            if (flatVelocity.magnitude > moveSpeed)
+            {
+                Vector3 limitedVelocity = flatVelocity.normalized * moveSpeed;
+                rb.linearVelocity = new Vector3(limitedVelocity.x, rb.linearVelocity.y, limitedVelocity.z);
+            }
+        }
+    }
+
+    private void Jump()
+    {
+        if (rb.isKinematic)
+            return;
+        exitingSlope = true;
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        rb.AddForce(transform.up * jumpForce * Mathf.Max(0f, JumpMultiplier), ForceMode.Impulse);
+        ownJumpRising = true;
+    }
+
+    private void ResetJump()
+    {
+        readyToJump = true;
+        doubleJumpAvailable = allowDoubleJump;
+        exitingSlope = false;
+    }
+
+    private void StartCrouch()
+    {
+        transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+        rb.AddForce(Vector3.down * 5f, ForceMode.Impulse);
+        crouching = true;
+    }
+
+    private void StopCrouch()
+    {
+        transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
+        crouching = false;
+    }
+
+    private void StartSlide()
+    {
+        if (wallRunning)
+            return;
+
+        sliding = true;
+        transform.localScale = new Vector3(transform.localScale.x, slideYScale, transform.localScale.z);
+        rb.AddForce(Vector3.down * 5f, ForceMode.Impulse);
+        slideTimer = maxSlideTime;
+    }
+
+    private void SlidingMovement()
+    {
+        Vector3 inputDirection = orientation.forward * verticalInput + orientation.right * horizontalInput;
+
+        if (!OnSlope() || rb.linearVelocity.y > -0.1f)
+        {
+            rb.AddForce(inputDirection.normalized * slideForce, ForceMode.Force);
+            slideTimer -= Time.deltaTime;
+        }
+        else
+        {
+            rb.AddForce(GetSlopeMoveDirection(inputDirection) * slideForce, ForceMode.Force);
+        }
+
+        if (slideTimer <= 0f)
+            StopSlide();
+    }
+
+    private void StopSlide()
+    {
+        sliding = false;
+        transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
+    }
+
+    public bool OnSlope()
+    {
+        bool hasGround;
+        if (rideSurface != null) { slopeHit = rideGround; hasGround = true; }
+        else hasGround = CastGround(out slopeHit);
+        if (hasGround && grounded)
+        {
+            float angle = Vector3.Angle(Vector3.up, slopeHit.normal);
+            if (angle < maxSlopeAngle && angle != 0f)
+                return true;
+        }
+
+        return false;
+    }
+
+    public Vector3 GetSlopeMoveDirection(Vector3 direction)
+    {
+        return Vector3.ProjectOnPlane(direction, slopeHit.normal).normalized;
+    }
+
+    public void SetWallRunning(bool value)
+    {
+        wallRunning = value;
+    }
+
+    internal void BeginSkateLaunch()
+    {
+        grounded = false;
+        rideSurface = null;
+        rideVelocity = Vector3.zero;
+        lastGroundedAt = float.MinValue;
+    }
+
+    public void SetClimbing(bool value)
+    {
+        climbing = value;
+    }
+
+    /// <summary>Where the view looks: yaw and pitch in degrees (positive pitch looks down).</summary>
+    public float LookYaw => yRotation;
+    public float LookPitch => xRotation;
+
+    /// <summary>Turns the view (used to turn the seated player towards a rest spot's scenic view).</summary>
+    public void SetLook(float yaw, float pitch)
+    {
+        yRotation = chainsaw == null ? yaw : sawHeading + Mathf.Clamp(Mathf.DeltaAngle(sawHeading, yaw), -85f, 85f);
+        xRotation = pitch;
+        if (cameraHolder != null) cameraHolder.rotation = Quaternion.Euler(xRotation, yRotation, 0f);
+        if (orientation != null) orientation.rotation = Quaternion.Euler(0f, yRotation, 0f);
+    }
+
+    public void SetRestricted(bool value)
+    {
+        restricted = value;
+    }
+
+    public void SetFreeze(bool value)
+    {
+        freeze = value;
+    }
+
+    public void SetUnlimited(bool value)
+    {
+        unlimited = value;
+    }
+
+    public void DoFov(float endValue)
+    {
+        if (!enableCameraFovAndTilt || playerCamera == null)
+            return;
+
+        playerCamera.DOFieldOfView(endValue, 0.25f);
+    }
+
+    public void DoTilt(float zTilt)
+    {
+        if (!enableCameraFovAndTilt || playerCamera == null)
+            return;
+
+        playerCamera.transform.DOLocalRotate(new Vector3(0f, 0f, zTilt), 0.25f);
+    }
+
+    private static bool IsKeyPressed(Key key)
+    {
+        return Keyboard.current != null && Keyboard.current[key].isPressed;
+    }
+
+    private static float NormalizeAngle(float angle)
+    {
+        return angle > 180f ? angle - 360f : angle;
+    }
+
+    private void OnValidate()
+    {
+        playerHeight = Mathf.Max(0.1f, playerHeight);
+        groundCheckDistance = Mathf.Max(0.01f, groundCheckDistance);
+        groundCheckHalfExtents.x = Mathf.Max(0.01f, groundCheckHalfExtents.x);
+        groundCheckHalfExtents.y = Mathf.Max(0.01f, groundCheckHalfExtents.y);
+        groundCheckHalfExtents.z = Mathf.Max(0.01f, groundCheckHalfExtents.z);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 origin = Application.isPlaying ? GetGroundCheckOrigin()
+            : transform.position + Vector3.up * (-playerHeight * 0.5f + groundCheckHalfExtents.y + groundCheckOriginYOffset);
+        Vector3 end = origin + Vector3.down * groundCheckDistance;
+
+        Gizmos.color = grounded ? new Color(0.2f, 1f, 0.35f, 0.9f) : new Color(1f, 0.55f, 0.15f, 0.9f);
+        Gizmos.DrawWireCube(origin, groundCheckHalfExtents * 2f);
+        Gizmos.DrawWireCube(end, groundCheckHalfExtents * 2f);
+        Gizmos.DrawLine(origin, end);
+    }
+}
