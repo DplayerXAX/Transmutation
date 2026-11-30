@@ -304,6 +304,18 @@ and smoothness (top speed, 99th-percentile acceleration).
 and drifting threads of light glow inside, a gold rim, a sharp sun glint and sparse glitter sit on top (HDR, so
 bloom catches them). The earlier looks stay available: `WaterDroplet` shader / `MAT_GlyphDroplet` (dark ink with
 `_Iridescence` thin-film rainbow and `_Motes` sparks; both 0 = plain clear water).
+> **⚠ Burst and the Scene_World freeze (2026-11-29).** The droplet surface jobs used to be
+> `[BurstCompile(CompileSynchronously = true)]`. On a machine where Windows Smart App Control / Code
+> Integrity blocks the DLLs Burst writes to `Library/BurstCache/JIT` (Burst logs *"Unable to load the
+> unmanaged library … error code 4551"*, Windows logs Code Integrity event 3077), the editor waited for a
+> compile that never arrived. Entering Play in Scene_World then froze the whole editor: "Not Responding",
+> no CPU use, nothing useful in the Console. Any script edit makes Burst recompile, so the freeze seemed
+> to appear "after" unrelated changes. The jobs now compile in the background and run as plain C# until
+> Burst is ready, and `DropletSurface.CheckBurst` logs a large red error if Burst still hasn't taken over
+> after 30 seconds (a warning if Burst compilation is switched off). **Do not put `CompileSynchronously`
+> back.** If that error appears, droplets still work but slowly; fix the cause (allow the DLLs, for
+> example by turning off Smart App Control) rather than hiding the message.
+
 With **Merge Surface** on, the choir hides the beads and draws all free droplets as one metaball surface
 (`DropletSurface`: Burst Marching Cubes in 6-cell bricks round the droplets, parallel per brick, `surfaceCell`
 0.034 m, `influence` 2.6 radii, gradient normals, glow in vertex colour), so droplets that come close reach out

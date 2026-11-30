@@ -77,7 +77,7 @@ public sealed class InteractionPromptHUD : MonoBehaviour
 
     private void Update()
     {
-        if (!hintsVisible || BoneAwakeningCutscene.Playing)
+        if (!hintsVisible || BoneAwakeningCutscene.Playing || ThoughtJournal.IsOpen)
         {
             group.alpha = 0f;
             if (icon != null) icon.Show(false, false, false, false, fadeTime);

@@ -2,32 +2,28 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Drawing and exhibit fixtures use the same click as normal creature interaction.</summary>
+/// <summary>Journal and exhibit fixtures use the same click as normal creature interaction.</summary>
 [DefaultExecutionOrder(-40)]
 [DisallowMultipleComponent]
 public sealed class ReflectionVisitor : MonoBehaviour
 {
     [SerializeField] private float reach = 3.5f;
-    [SerializeField] private float brushPixels = 3.2f;
-    [SerializeField] private float eraserPixels = 14f;
     [SerializeField] private float focusTime = 0.6f;
     private MeditationHUD hud;
     private SmoothFirstPersonController controller;
     private Transform cameraHolder;
     private Camera viewCamera;
-    private InkSurface focusSurface;
     private SlabJournal focusJournal;
-    private bool openJournal, suppressRightInk;
+    private bool openJournal;
     private SlabJournalButton.Action initialTool;
     private readonly List<Renderer> hiddenPlayerVisuals = new();
     private Vector3 focusPosition, normalPosition;
     private Quaternion focusRotation, normalRotation;
     private float focusBlend;
-    private bool active, focusLeaving, hasLastUv;
-    private Vector2 lastUv, lastMouse;
+    private bool active, focusLeaving;
     private static int ConsumedFrame = -1;
     public static bool ConsumedClick => ConsumedFrame == Time.frameCount;
-    public bool IsDrawing => focusSurface != null;
+    public bool IsDrawing => focusJournal != null;
 
     public void Begin(MeditationHUD display, SmoothFirstPersonController movement, Transform holder, Camera view)
     {
@@ -49,7 +45,7 @@ public sealed class ReflectionVisitor : MonoBehaviour
     {
         if (!active || GetComponent<MeditationController>().Transitioning) return;
         if (IsDrawing) { UpdateJournal(); return; }
-        if (RestSpotSystem.BlocksInteraction || Mouse.current == null) { hud.SetHint(null, null); return; }
+        if (RestSpotSystem.BlocksInteraction || ThoughtJournal.IsOpen || Mouse.current == null) { hud.SetHint(null, null); return; }
         var carrier = controller.GetComponentInChildren<PlayerCreatureCarrier>();
         if (carrier != null && (carrier.CarriedCreature != null || carrier.PendingCreature != null))
         { hud.SetHint(null, null); return; }
@@ -71,22 +67,22 @@ public sealed class ReflectionVisitor : MonoBehaviour
                     {
                         case SlabJournalButton.Action.Previous: control.Journal.Turn(-1); break;
                         case SlabJournalButton.Action.Next: control.Journal.Turn(1); break;
-                        default: StartFocus(control.Journal.GetComponent<InkSurface>(), control.Command); break;
+                        default: StartFocus(control.Journal, control.Command); break;
                     }
                 }
                 return;
             }
-            var ink = hit.collider.GetComponent<InkSurface>();
+            var journal = hit.collider.GetComponent<SlabJournal>();
             var beam = hit.collider.GetComponentInParent<ReflectionSpotlight>();
             var creature = hit.collider.GetComponentInParent<Creature>();
             if (beam == null && creature != null) beam = ReflectionSpotlight.ForFrozen(creature);
-            if (ink != null || beam != null)
+            if (journal != null || beam != null)
             {
-                hud.SetHint(null, ink != null ? "[LMB] Open journal" : beam.IsLit ? "[LMB] Release exhibit" : "[LMB] Turn on light");
+                hud.SetHint(null, journal != null ? "[LMB] Open journal" : beam.IsLit ? "[LMB] Release exhibit" : "[LMB] Turn on light");
                 if (Mouse.current.leftButton.wasPressedThisFrame)
                 {
                     ConsumedFrame = Time.frameCount;
-                    if (ink != null) StartFocus(ink);
+                    if (journal != null) StartFocus(journal);
                     else beam.Toggle();
                 }
                 return;
@@ -101,33 +97,29 @@ public sealed class ReflectionVisitor : MonoBehaviour
         if (IsDrawing) UpdateFocusCamera();
     }
 
-    private void StartFocus(InkSurface surface, SlabJournalButton.Action tool = SlabJournalButton.Action.Type)
+    private void StartFocus(SlabJournal journal, SlabJournalButton.Action tool = SlabJournalButton.Action.Type)
     {
         normalPosition = cameraHolder.position;
         normalRotation = cameraHolder.rotation;
         controller.SetRestricted(true);
         controller.enabled = false;
-        focusSurface = surface;
-        focusJournal = surface.GetComponent<SlabJournal>();
+        focusJournal = journal;
         openJournal = false;
         initialTool = tool;
-        suppressRightInk = false;
         HidePlayerVisuals(controller.transform.root);
         var firstPerson = FindFirstObjectByType<FirstPersonBody>();
         if (firstPerson != null) HidePlayerVisuals(firstPerson.VisualRoot);
         focusBlend = 0f;
         focusLeaving = false;
-        hasLastUv = false;
 
-        // Stand back far enough to see the whole face.
-        Transform face = surface.transform;
-        Bounds bounds = surface.Collider.bounds;
+        // Stand back far enough to see the whole spread.
+        Vector2 size = journal.FocusSize;
         float halfFov = viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad;
-        float fitHeight = surface.Size.y * 0.5f * 1.2f / Mathf.Tan(halfFov);
-        float fitWidth = surface.Size.x * 0.5f * 1.2f / (Mathf.Tan(halfFov) * viewCamera.aspect);
+        float fitHeight = size.y * 0.5f * 1.12f / Mathf.Tan(halfFov);
+        float fitWidth = size.x * 0.5f * 1.12f / (Mathf.Tan(halfFov) * viewCamera.aspect);
         float distance = Mathf.Min(14f, Mathf.Max(fitHeight, fitWidth, 0.6f));
-        Vector3 normal = face.forward;
-        focusPosition = bounds.center + normal * distance;
+        Vector3 normal = journal.transform.forward;
+        focusPosition = journal.FocusCenter + normal * distance;
         focusRotation = Quaternion.LookRotation(-normal, Vector3.up);
 
         Cursor.lockState = CursorLockMode.None;
@@ -138,80 +130,34 @@ public sealed class ReflectionVisitor : MonoBehaviour
     private void UpdateJournal()
     {
         Keyboard keyboard = Keyboard.current;
-        Mouse mouse = Mouse.current;
         if (focusLeaving) return;
-
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            if (focusJournal != null && focusJournal.CancelSticker()) return;
+            if (focusJournal.CancelSticker()) return;
             LeaveFocus();
             return;
         }
         if (!openJournal && focusBlend >= 1f)
         {
-            focusJournal?.BeginEditing(initialTool, viewCamera);
+            focusJournal.BeginEditing(initialTool, viewCamera);
             openJournal = true;
             hud?.SetCorner("[Esc] Step back");
         }
-        if (mouse != null && !mouse.rightButton.isPressed) suppressRightInk = false;
-        if (openJournal && focusJournal != null && mouse?.rightButton.wasPressedThisFrame == true &&
-            focusJournal.DiscardHeldSticker())
-        {
-            suppressRightInk = true;
-            hasLastUv = false;
-            return;
-        }
-        if (mouse == null || !openJournal || focusJournal == null ||
-            !focusJournal.AcceptsInk(mouse.position.ReadValue()))
-        {
-            hasLastUv = false;
-            return;
-        }
-
-        bool drawing = mouse.leftButton.isPressed;
-        bool erasing = (!suppressRightInk && mouse.rightButton.isPressed) || (drawing && focusJournal.Erasing);
-        Vector2 mousePosition = mouse.position.ReadValue();
-        if (!drawing && !erasing)
-        {
-            hasLastUv = false;
-            lastMouse = mousePosition;
-            return;
-        }
-
-        Ray ray = viewCamera.ScreenPointToRay(mousePosition);
-        if (!focusSurface.Collider.Raycast(ray, out RaycastHit hit, 30f))
-        {
-            hasLastUv = false;
-            return;
-        }
-
-        Vector2 uv = hit.textureCoord;
-        // Faster strokes get thinner, like a brush.
-        float speed = (mousePosition - lastMouse).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
-        float radius = erasing ? eraserPixels : brushPixels * Mathf.Lerp(1.25f, 0.55f, Mathf.Clamp01(speed / 2500f));
-        focusSurface.Stroke(hasLastUv ? lastUv : uv, uv, radius, erasing);
-        focusJournal.MarkInkDirty();
-        lastUv = uv;
-        hasLastUv = true;
-        lastMouse = mousePosition;
     }
 
     private void UpdateFocusCamera()
     {
         focusBlend = Mathf.MoveTowards(focusBlend, focusLeaving ? 0f : 1f, Time.deltaTime / focusTime);
         float t = Mathf.SmoothStep(0f, 1f, focusBlend);
-        Vector3 walkPosition = normalPosition;
-        Quaternion walkRotation = normalRotation;
-        cameraHolder.position = Vector3.Lerp(walkPosition, focusPosition, t);
-        cameraHolder.rotation = Quaternion.Slerp(walkRotation, focusRotation, t);
-
+        cameraHolder.position = Vector3.Lerp(normalPosition, focusPosition, t);
+        cameraHolder.rotation = Quaternion.Slerp(normalRotation, focusRotation, t);
         if (focusLeaving && focusBlend <= 0f) FinishFocus();
     }
 
     private void LeaveFocus()
     {
         focusLeaving = true;
-        focusJournal?.EndEditing();
+        focusJournal.EndEditing();
         hud?.SetCorner(null);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -224,17 +170,15 @@ public sealed class ReflectionVisitor : MonoBehaviour
         controller.enabled = true;
         controller.SetRestricted(false);
         ConsumedFrame = Time.frameCount;
-        focusSurface = null;
         focusJournal = null;
         focusLeaving = false;
     }
 
     private void EndFocusNow()
     {
-        if (focusSurface == null) return;
-        focusJournal?.EndEditing();
+        if (focusJournal == null) return;
+        focusJournal.EndEditing();
         hud?.SetCorner(null);
-        focusSurface = null;
         focusJournal = null;
         focusLeaving = false;
         Cursor.lockState = CursorLockMode.Locked;
