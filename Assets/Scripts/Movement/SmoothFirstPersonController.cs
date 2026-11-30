@@ -560,6 +560,13 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void ReadMovementInput()
     {
         Keyboard keyboard = Keyboard.current;
+        if (ThoughtJournal.IsOpen)
+        {
+            // Thinking: stand still and keep what was typed out of movement.
+            horizontalInput = verticalInput = 0f;
+            jumpHeld = false;
+            return;
+        }
         if (keyboard == null)
         {
             horizontalInput = ScriptedMove.x;
@@ -622,7 +629,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void ReadCameraInput()
     {
-        if (Mouse.current == null || orientation == null || cameraHolder == null)
+        if (ThoughtJournal.IsOpen || Mouse.current == null || orientation == null || cameraHolder == null)
             return;
 
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();

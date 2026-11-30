@@ -96,7 +96,7 @@ public sealed class BubbleCapture : MonoBehaviour
 
     private void Update()
     {
-        if (player != null && IsCaptured && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (player != null && IsCaptured && !MeditationController.BlocksPlayerInput && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
             Escape();
     }
 

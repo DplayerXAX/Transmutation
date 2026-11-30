@@ -455,6 +455,7 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
                 ray.direction
             );
 
+        JournalBook.ReportTouch(creature);
         creature.ReceiveInteraction(interaction);
     }
 

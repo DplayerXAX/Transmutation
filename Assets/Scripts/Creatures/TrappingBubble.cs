@@ -148,7 +148,7 @@ public sealed class TrappingBubble : LeashBubble
     /// <summary>A player inside nudges the bubble with WASD, relative to where they look.</summary>
     private Vector3 PlayerSteer()
     {
-        if (!IsOccupied || playerSteerSpeed <= 0f || Keyboard.current == null || !Application.isFocused) return Vector3.zero;
+        if (!IsOccupied || playerSteerSpeed <= 0f || Keyboard.current == null || !Application.isFocused || MeditationController.BlocksPlayerInput) return Vector3.zero;
         var player = Occupant.GetComponent<SmoothFirstPersonController>();
         if (player == null) return Vector3.zero;
         Keyboard keys = Keyboard.current;

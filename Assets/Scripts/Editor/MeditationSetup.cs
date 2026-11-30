@@ -12,6 +12,8 @@ public static class MeditationSetup
     private const string Folder = "Assets/Materials/Meditation/";
     private const string UnlockAllMenu = "Tools/Capstone/Meditation/Unlock All Exhibits";
     private const string ClearUnlocksMenu = "Tools/Capstone/Meditation/Clear Exhibit Unlocks";
+    private const string UnlockPagesMenu = "Tools/Capstone/Meditation/Unlock All Journal Pages";
+    private const string ClearPagesMenu = "Tools/Capstone/Meditation/Clear Journal Creature Pages";
 
     [MenuItem(UnlockAllMenu)]
     private static void UnlockAll()
@@ -48,8 +50,30 @@ public static class MeditationSetup
         }
     }
 
+    [MenuItem(UnlockPagesMenu)]
+    private static void UnlockPages()
+    {
+        var catalog = ReflectionCatalog.Load();
+        if (catalog == null)
+        {
+            Debug.LogError("Reflection catalog is missing.");
+            return;
+        }
+        int added = JournalBook.UnlockAllForEditor(catalog);
+        Debug.Log($"Added {added} creature journal pages.");
+    }
+
+    [MenuItem(ClearPagesMenu)]
+    private static void ClearPages()
+    {
+        int cleared = JournalBook.ClearCreaturePagesForEditor();
+        Debug.Log($"Removed {cleared} creature journal pages. Any writing on them was kept as notes.");
+    }
+
     [MenuItem(UnlockAllMenu, true)]
     [MenuItem(ClearUnlocksMenu, true)]
+    [MenuItem(UnlockPagesMenu, true)]
+    [MenuItem(ClearPagesMenu, true)]
     private static bool CanEditUnlocks() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
     [MenuItem("Tools/Capstone/Meditation/Add Meditation To Open Scene")]

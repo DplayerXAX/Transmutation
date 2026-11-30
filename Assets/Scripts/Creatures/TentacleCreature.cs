@@ -837,7 +837,7 @@ public sealed class TentacleCreature : Creature
         if (!gripping) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (player.isKinematic || keyboard == null) return;
+        if (player.isKinematic || keyboard == null || MeditationController.BlocksPlayerInput) return;
 
         bool upPressed = keyboard[climbUpKey].isPressed;
         bool downPressed = keyboard[climbDownKey].isPressed;
