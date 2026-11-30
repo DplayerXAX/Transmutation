@@ -4,7 +4,8 @@ Shader "Capstone/Echo Sight"
     // Pass 0 (Composite): inside the echo radius the world becomes glowing outlines on black, with a faint
     //                     surface fill and a sonar ring sweeping outwards. Outside the radius: black.
     // Pass 1 (Creature):  drawn per creature renderer on top, additive rim glow; dimmer where a wall hides it.
-    // Driven by globals set by EchoSight.cs: _EchoOrigin, _EchoParams, _EchoPulse.
+    // Driven by globals set by EchoSight.cs: _EchoOrigin, _EchoParams, _EchoPulse, _EchoScan.
+    // Scan mode (_EchoScan.w = 1): only what the wave has passed is shown, and it fades back to the normal view.
     Properties
     {
         [Header(Lines)]
@@ -66,6 +67,9 @@ Shader "Capstone/Echo Sight"
         float4 _EchoOrigin; // xyz: where the echo comes from (the player's eye)
         float4 _EchoParams; // x: current radius, y: near radius, z: on/off blend, w: full radius
         float4 _EchoPulse;  // x: pulse front radius, y: pulse strength
+        float4 _EchoScan;   // x: seconds since the scan, y: wave speed (m/s), z: hold seconds, w: 1 = scan mode
+
+        bool ScanMode() { return _EchoScan.w > 0.5; }
 
         float IsSky(float raw)
         {
@@ -81,9 +85,18 @@ Shader "Capstone/Echo Sight"
             return IsSky(raw) > 0.5 ? 1e4 : LinearEyeDepth(raw, _ZBufferParams);
         }
 
-        // 0 inside the current radius, fading to 1 at its border.
+        // How much of the echo shows at this distance (1 = all).
+        // Continuous: 1 inside the current radius, fading out at its border.
+        // Scan: lights up as the wave passes, holds, then fades back to the normal view.
         float Reveal(float dist)
         {
+            if (ScanMode())
+            {
+                float passed = _EchoScan.x - dist / max(_EchoScan.y, 0.01);
+                float hold = max(_EchoScan.z, 0.01);
+                float range = 1.0 - smoothstep(_EchoParams.w * 0.85, _EchoParams.w, dist);
+                return smoothstep(0.0, 0.12, passed) * (1.0 - smoothstep(hold * 0.4, hold, passed)) * range;
+            }
             float r = max(_EchoParams.x, 0.001);
             return 1.0 - smoothstep(r * 0.75, r, dist);
         }
@@ -115,7 +128,7 @@ Shader "Capstone/Echo Sight"
 
                 float raw = SampleSceneDepth(uv);
                 if (IsSky(raw) > 0.5)
-                    return lerp(scene, half4(_BackgroundColor.rgb, scene.a), blend);
+                    return ScanMode() ? scene : lerp(scene, half4(_BackgroundColor.rgb, scene.a), blend);
 
                 float3 wp = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
                 float dist = distance(wp, _EchoOrigin.xyz);
@@ -168,10 +181,14 @@ Shader "Capstone/Echo Sight"
                 float3 detail = lerp(scene.rgb, lum * _LineColor.rgb, _SceneTint) * _SceneGain * (1 - 0.4 * range01);
 
                 float near = 1 - smoothstep(_EchoParams.y * 0.5, _EchoParams.y, dist);
-                float3 echo = _BackgroundColor.rgb + (detail + fill + contours + lines + wash) * reveal
+                // A scan's wave front shows a little ahead of what it has lit up.
+                float shown = ScanMode() ? max(reveal, saturate(ring)) : reveal;
+                float3 echo = _BackgroundColor.rgb + (detail + fill + contours + lines + wash) * shown
                             + scene.rgb * near * _NearKeep;
 
-                return half4(lerp(scene.rgb, echo, blend), scene.a);
+                // A scan only covers what the wave has touched (and not yet faded); the rest stays the normal view.
+                float amount = ScanMode() ? shown : blend;
+                return half4(lerp(scene.rgb, echo, amount), scene.a);
             }
             ENDHLSL
         }
