@@ -42,7 +42,8 @@ MonoBehaviour:
   - {fileID: 748190234672001}
   - {fileID: 7833122117494664109}
   - {fileID: -5062990372103553063}
-  m_RendererFeatureMap: 817b299d79a80200ad6b866f10d7b46cd97f8bd914a5bcb9
+  - {fileID: 1562801917007497400}
+  m_RendererFeatureMap: 817b299d79a80200ad6b866f10d7b46cd97f8bd914a5bcb9b808883d1030b015
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
@@ -114,3 +115,18 @@ MonoBehaviour:
     BlurQuality: 0
     Falloff: 100
     SampleCount: -1
+--- !u!114 &1562801917007497400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8006c065554f49f89fc1f160e6fce008, type: 3}
+  m_Name: Echo Sight
+  m_EditorClassIdentifier: Assembly-CSharp::Capstone.Rendering.EchoSightFeature
+  m_Active: 1
+  material: {fileID: 2100000, guid: bcc4561eab2e41309d3cc670a4301c09, type: 2}
+  injectionPoint: 550

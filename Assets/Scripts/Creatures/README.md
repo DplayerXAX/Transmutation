@@ -396,6 +396,13 @@ A Glim can be carried (RMB) as a lantern: it widens the sight in the tunnels and
 the conductor baton (see Movement README). Playing a Glim alone calls the Maw from far away; muting a Glim hides it
 from the Maw; muting the Maw stops it and lets the snails open.
 
+**EchoBat** (2026-11-29) — a small sleepy dark bat with glowing violet ears, carried like the Rewind Coil. One is
+placed beside every Rewind Coil a scene starts with (`EchoBat.PlaceBesideCoils`, at scene load; `AutoPlace` off stops it).
+LMB while carried: it screeches, one echo scan (`EchoSight.Scan`, see `Assets/Rendering/EchoSight/README.md`): a wave
+runs out 60 m and what it touches shows as outlines for ~4 s, then fades back to the normal view. Each screech costs a
+charge (`maxCharges` 3, the dots on its chest; one regrows every `chargeRegrowSeconds`, 10 s); with none its ears go dim. Set down, it folds its wings and stays (physics body,
+held still until the ground under it exists, like the coil).
+
 **CaveHarvestItem** (in `Scripts/World`) — fruit and flowers. Not alive; uses `Creature` only so pickup,
 prompts and carry work.
 
