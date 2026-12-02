@@ -575,52 +575,65 @@ public sealed class FuzzCreature : Creature
 
     // ---------------- Body ----------------
 
-    private void BuildBlob()
+    /// <summary>
+    /// The blob's rest shape for a seed: unit directions, a few soft bulges so no two blobs match, and outward
+    /// triangles. Shared by the live body and the prefab's baked Model (Tools > Creatures > Fuzz > Bake Model Into Prefab).
+    /// </summary>
+    public static void BlobShape(int shapeSeed, out Vector3[] directions, out float[] bulgeAmounts, out List<int> triangles)
     {
-        var random = new System.Random(seed);
+        var random = new System.Random(shapeSeed);
         const int latitudes = 12, longitudes = 18;
-        var directions = new List<Vector3> { Vector3.up };
+        var list = new List<Vector3> { Vector3.up };
         for (int i = 1; i < latitudes; i++)
         {
             float theta = Mathf.PI * i / latitudes;
             for (int j = 0; j < longitudes; j++)
             {
                 float phi = 2f * Mathf.PI * j / longitudes;
-                directions.Add(new Vector3(Mathf.Sin(theta) * Mathf.Cos(phi), Mathf.Cos(theta), Mathf.Sin(theta) * Mathf.Sin(phi)));
+                list.Add(new Vector3(Mathf.Sin(theta) * Mathf.Cos(phi), Mathf.Cos(theta), Mathf.Sin(theta) * Mathf.Sin(phi)));
             }
         }
-        directions.Add(Vector3.down);
-        restDirections = directions.ToArray();
-        blobVertices = new Vector3[restDirections.Length];
+        list.Add(Vector3.down);
+        directions = list.ToArray();
 
-        // A few soft bulges so no two blobs match.
-        lumps = new float[restDirections.Length];
+        bulgeAmounts = new float[directions.Length];
         var bulges = new Vector3[4];
         for (int i = 0; i < bulges.Length; i++)
             bulges[i] = new Vector3((float)random.NextDouble() * 2f - 1f, (float)random.NextDouble(), (float)random.NextDouble() * 2f - 1f).normalized;
-        for (int v = 0; v < restDirections.Length; v++)
+        for (int v = 0; v < directions.Length; v++)
         {
             float lump = 0f;
             foreach (Vector3 bulge in bulges)
-                lump += 0.22f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(restDirections[v], bulge)), 4f);
-            lumps[v] = lump;
+                lump += 0.22f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(directions[v], bulge)), 4f);
+            bulgeAmounts[v] = lump;
         }
 
-        var triangles = new List<int>();
-        int bottom = restDirections.Length - 1;
+        triangles = new List<int>();
+        int bottom = directions.Length - 1;
         for (int j = 0; j < longitudes; j++)
         {
             int next = (j + 1) % longitudes;
-            AddOutward(triangles, 0, 1 + j, 1 + next);
+            AddOutward(directions, triangles, 0, 1 + j, 1 + next);
             for (int i = 0; i < latitudes - 2; i++)
             {
                 int a = 1 + i * longitudes + j, b = 1 + i * longitudes + next;
-                AddOutward(triangles, a, a + longitudes, b);
-                AddOutward(triangles, b, a + longitudes, b + longitudes);
+                AddOutward(directions, triangles, a, a + longitudes, b);
+                AddOutward(directions, triangles, b, a + longitudes, b + longitudes);
             }
             int last = 1 + (latitudes - 2) * longitudes;
-            AddOutward(triangles, bottom, last + next, last + j);
+            AddOutward(directions, triangles, bottom, last + next, last + j);
         }
+    }
+
+    /// <summary>The Model child baked into the prefab; the live fur replaces it at Play.</summary>
+    public const string ModelName = "Model";
+
+    private void BuildBlob()
+    {
+        Transform model = transform.Find(ModelName);
+        if (model != null) model.gameObject.SetActive(false);
+        BlobShape(seed, out restDirections, out lumps, out List<int> triangles);
+        blobVertices = new Vector3[restDirections.Length];
 
         blobMesh = new Mesh { name = "Fuzz Blob", hideFlags = HideFlags.DontSave };
         blobMesh.MarkDynamic();
@@ -646,9 +659,10 @@ public sealed class FuzzCreature : Creature
         block = new MaterialPropertyBlock();
     }
 
-    private void AddOutward(List<int> triangles, int a, int b, int c)
+
+    private static void AddOutward(Vector3[] directions, List<int> triangles, int a, int b, int c)
     {
-        Vector3 pa = restDirections[a], pb = restDirections[b], pc = restDirections[c];
+        Vector3 pa = directions[a], pb = directions[b], pc = directions[c];
         bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa + pb + pc) > 0f;
         triangles.Add(a);
         triangles.Add(outward ? b : c);

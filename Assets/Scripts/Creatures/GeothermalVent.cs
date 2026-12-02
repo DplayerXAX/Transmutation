@@ -258,7 +258,8 @@ public sealed class GeothermalVent : MonoBehaviour, FireSource.ICarriedUse
     private void UpdateJet(float dt)
     {
         jetting = false;
-        if (!source.IsCarried || source.Heat <= 0f || MeditationController.BlocksPlayerInput || Mouse.current == null || !Mouse.current.leftButton.isPressed) return;
+        if (!source.IsCarried || source.Heat <= 0f || MeditationController.BlocksPlayerInput || Mouse.current == null || !Mouse.current.leftButton.isPressed
+            || PlayerCreatureInteractor.LeftClickGoesToAimed) return;
         Camera view = Camera.main;
         jetDirection = view != null ? view.transform.forward : transform.forward;
         source.DrainHeat(jetHeatPerSecond * dt);

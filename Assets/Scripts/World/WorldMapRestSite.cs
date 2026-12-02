@@ -4,6 +4,8 @@ using UnityEngine;
 public sealed class WorldMapRestSite : MonoBehaviour
 {
     public string Kind = "Seat";
+    /// <summary>Optional child drawing the seat in Edit mode; hidden once the live resting creature is placed.</summary>
+    public const string ModelName = "Model";
 
     private void OnDrawGizmos()
     {

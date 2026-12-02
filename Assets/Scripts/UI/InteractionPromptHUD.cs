@@ -187,9 +187,11 @@ public sealed class InteractionPromptHUD : MonoBehaviour
                 hint = interactor.ContextualBloodPrompt + "\n" + hint;
                 bloodActionVisible = true;
             }
-            if (!carrier.CarriesTentacle && !carrier.CarriedCreature.CanUseWhileCarried && interactor != null)
+            // What the player points at comes before what they hold, so its prompt goes first.
+            if (!carrier.CarriesTentacle && interactor != null)
             {
                 Creature target = interactor.FindCreature();
+                if (target == carrier.CarriedCreature || target == carrier.PendingCreature) target = null;
                 if (target != null && !string.IsNullOrEmpty(target.InteractionPrompt))
                 {
                     hint = string.Format(interactHintFormat, target.InteractionPrompt) + "\n" + hint;

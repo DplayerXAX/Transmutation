@@ -8,7 +8,7 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 
 | System | README | Covers |
 | --- | --- | --- |
-| Player | [Movement/README.md](Movement/README.md) | Movement, camera, wall guard, hand climbing, procedural body, carrying, four-slot hotbar inventory (mouse wheel, `BodyMounts`), interaction, prompt HUD, conductor baton (`ConductorBaton`), mouse relock (`CursorRelock`), external gravity hook (`ExternalMotion`) |
+| Player | [Movement/README.md](Movement/README.md) | Movement, camera, wall guard, hand climbing, procedural body, carrying, four-slot hotbar inventory (mouse wheel, `BodyMounts`), interaction, prompt HUD, conductor baton (`ConductorBaton`), mouse relock (`CursorRelock`), external gravity hook (`ExternalMotion`), worn creatures and player influence (`PlayerInfluence`) |
 | Creatures | [Creatures/README.md](Creatures/README.md) | `Creature` base, fire cycle (Source, Flower, Bubble, Eater), Fuzz (and the grown pack beast), Tentacle, Rewind Coil (time save point), Ore Colossus and Geode Larva, Droplet Choir (water beads that write glyphs; test scene `Scene_Droplets`), cave glow creatures (Glim Lantern, Lure Maw, Bell Snail, Tone Crate) |
 | World generation | [MarchingCubes/README.md](MarchingCubes/README.md) | `ProceduralWorld` (surface, caves, inner world), `MarchingCubesVolume`, density shapes |
 | World look and sky | [World/README.md](World/README.md) | `WorldDecorator`, `CaveHarvest`, `TerrainLinesLit` and decor shaders, skyboxes, dark caves under the crack and strange water (`DarkTunnels`, `StrangeWater`), water terrain over the west crack: reverse waterfall and gravity water blobs (`WaterTerrain`, `ReverseWaterfall`, `GravityWell`), graphics quality presets Low/Medium/High on F5 (`GraphicsQuality`) |
@@ -23,6 +23,8 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Wind | [Physics/Wind/README.md](Physics/Wind/README.md) | `WindArea` (wind walls, breezes), shared wind rule, per-creature/player wind resistance, streak particles and shader, `WindWall` prefab |
 | Grass | [../Grass/README.md](../Grass/README.md) | GPU compute grass on Unity Terrain |
 | The Strata (megastructure look study) | [../Shaders/Strata/README.md](../Shaders/Strata/README.md) | `Scene_Structure`: a field of brutalist concrete modules (square, round, ring, spiral and hollow walk-in shapes) made from cube blocks, joined by spans on shared levels; Monolith and Void block shaders |
+| Tutorial cave | [TutorialCave/README.md](TutorialCave/README.md) | `Scene_Tutorial`: one huge ground block with the sketched underground cave (spawn, niche, climb cleft, raised chamber, exit ramp), `TutorialCaveBlock` Marching Cubes mesh; its creatures, control hints and resting creature by area |
+| Control hints | [ControlHints/README.md](ControlHints/README.md) | `ControlHintZone`: in-world signs of keys and mouse buttons written by droplet creatures while the player is in a zone, dismissed by leaving or by doing the action; `ControlGlyphSource` key and mouse glyphs |
 
 ## Tools > Capstone menu
 
@@ -36,6 +38,10 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Landmarks > Add Hanging Spire To Open Scene | Spire, its materials, glyphs on steles |
 | Landmarks > Reset Landmark Progress (Seeds And Glyphs) | Clears collected seeds and glyphs |
 | Strata > Build Scene_Structure / Rebuild Structure (Open Scene) | The Strata look study from cube blocks, its materials, fog and sky |
+| Tutorial Cave > Create Scene_Tutorial / Regenerate Cave Mesh (Open Scene) | Scene_Tutorial: the sketched cave block, light marks, contents, player at X; rebuild after inspector tweaks |
+| Tutorial Cave > Add Tutorial Contents (Open Scene) | Scene_Tutorial: replaces `Tutorial Contents` (hint zones, creatures, rest site); save afterwards |
+| Control Hints > Add Hint Zone At Scene View | Places the `ControlHintZone` prefab (the pattern for every tutorial hint) under the Scene view centre |
+| Meditation > Add Seat Models To Rest Sites (Open Scene) | A stone seat `Model` on each `WorldMapRestSite`, visible in Edit mode |
 | Basin Level > Create Basin Test Scene / Set Up Open Scene As Basin Level | Scene_Basin: basin world, two towers, creatures (Scene_Daniel unchanged) |
 | Basin Level > Add Basin Creatures Round The Spire (Open Scene) | Goo pool + compost, bubble flowers, spider, birds round the spire's stage towers |
 | Main Menu > Create Main Menu Scene | Scene_MainMenu with Map / Test Level / Exhibition buttons, menu first in Build Settings |

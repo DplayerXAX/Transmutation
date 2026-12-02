@@ -233,7 +233,7 @@ public sealed class ConductorBaton : MonoBehaviour
 
         bool blocked = MeditationController.BlocksPlayerInput || RestSpotSystem.BlocksInteraction || !Application.isFocused && !Application.isBatchMode;
         Mouse mouse = Mouse.current;
-        bool hold = debugUntil > 0f || mouse != null && mouse.leftButton.isPressed && !blocked;
+        bool hold = debugUntil > 0f || mouse != null && mouse.leftButton.isPressed && !blocked && !PlayerCreatureInteractor.LeftClickGoesToAimed;
 
         // The creatures of the chosen note glow a little brighter, so you see which ones the note will move.
         foreach (CaveGlowCreature c in CaveGlowCreature.All)

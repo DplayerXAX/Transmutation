@@ -293,6 +293,68 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1464121369246960448, guid: c2389bf928d71e3499d86bcd5d100a7d, type: 3}
   m_PrefabInstance: {fileID: 6064213}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8586062
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1661262308}
+    m_Modifications:
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.43262374
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3314792
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766517793285308107, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_Name
+      value: Cave Parachute 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+--- !u!4 &8586063 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+  m_PrefabInstance: {fileID: 8586062}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &41849236
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1076,6 +1138,68 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 3592857894484619380, guid: 761faa197493c684da0b6a35bc6d0d00, type: 3}
   m_PrefabInstance: {fileID: 586543254}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &613753481
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1661262308}
+    m_Modifications:
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1326239
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.8228992
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766517793285308107, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_Name
+      value: Cave Parachute 3
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+--- !u!4 &613753482 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+  m_PrefabInstance: {fileID: 613753481}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &614062471
 GameObject:
@@ -3292,6 +3416,68 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545226759}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1571495590
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1661262308}
+    m_Modifications:
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766517793285308107, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_Name
+      value: Cave Parachute 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+--- !u!4 &1571495591 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+  m_PrefabInstance: {fileID: 1571495590}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1576134644
 GameObject:
   m_ObjectHideFlags: 0
@@ -3788,6 +3974,42 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 116148782671952636, guid: 0e9002996bb8c184da10305b63a26ae1, type: 3}
   m_PrefabInstance: {fileID: 1644742842}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1661262307
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1661262308}
+  m_Layer: 0
+  m_Name: Cave Parachute School
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1661262308
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1661262307}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6, y: 0.5, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1571495591}
+  - {fileID: 8586063}
+  - {fileID: 613753482}
+  - {fileID: 2134385982}
+  - {fileID: 1991600145}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1670399174
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4275,6 +4497,68 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3592857894484619380, guid: 761faa197493c684da0b6a35bc6d0d00, type: 3}
   m_PrefabInstance: {fileID: 1986774124}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1991600144
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1661262308}
+    m_Modifications:
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.43262395
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.3314791
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766517793285308107, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_Name
+      value: Cave Parachute 5
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+--- !u!4 &1991600145 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+  m_PrefabInstance: {fileID: 1991600144}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2015496643
 GameObject:
   m_ObjectHideFlags: 0
@@ -4528,6 +4812,68 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3592857894484619380, guid: 761faa197493c684da0b6a35bc6d0d00, type: 3}
   m_PrefabInstance: {fileID: 2124660896}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2134385981
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1661262308}
+    m_Modifications:
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1326237
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.8228995
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766517793285308107, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+      propertyPath: m_Name
+      value: Cave Parachute 4
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+--- !u!4 &2134385982 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8675623307821704, guid: ef559cbf193be0447804c73f8bccdcca, type: 3}
+  m_PrefabInstance: {fileID: 2134385981}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -4550,3 +4896,4 @@ SceneRoots:
   - {fileID: 2015496645}
   - {fileID: 714320338}
   - {fileID: 1112883997}
+  - {fileID: 1661262308}

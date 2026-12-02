@@ -51,6 +51,11 @@ is not well updated; treat it as background and check its claims against local i
   and `FaceCreature`; they yield movement to carrying or bubble capture. `SetMovementPhysics`
   updates the eventual release physics while a creature is held or bubble-captured.
 - Carry Physics settings: `carryStrength`, `carryDamping`, `maximumCarryAcceleration`, `maximumCarryDistance`.
+- **Worn and influence:** a creature put away on a part of the player's body (not in the hand) is **worn**
+  (`IsWorn`, `WornBy`). Override `AddWornInfluence(ref PlayerInfluence)` to change the player while it is worn,
+  for example `influence.FallSpeed *= 0.5f`. The influence is asked every physics step and has nothing to undo.
+  `OnWornStarted` / `OnWornEnded` are for looks and sounds. By default, worn creatures of the same species apply once
+  (`WornInfluenceKind`). See [Movement: Worn creatures and influence](../Movement/README.md#worn-creatures-and-influence).
 
 To add a creature: subclass `Creature`, implement `TickCreature`, and use the protected movement helpers.
 If overriding `OnEnable` or `OnDisable`, call base so the active-creature food registry and
@@ -266,7 +271,9 @@ Bird age expiry replaces it with falling `BirdBones`; other deaths retain the or
 corpse. Shared death releases capture/carry attachments first. Bones are dead Matter remains;
 both kinds can be carried or composted. Eating a living bird leaves no additional bones.
 
-**FuzzCreature** — a sticky furry blob. Inside `noticeRadius` (6 m) it joins a single-file chain behind the
+**FuzzCreature** — a sticky furry blob. The prefab has a baked **Model** (the rest shape for its seed and radius,
+`Assets/Models/Fuzz/Fuzz_Model.asset`, fur material) so it shows in Edit mode; at Play the live furred, wobbling
+body replaces it. Remake with **Tools > Creatures > Fuzz > Bake Model Into Prefab** (`FuzzCreature.BlobShape` is shared). Inside `noticeRadius` (6 m) it joins a single-file chain behind the
 player (static `Chain` list); each one follows the one in front, joined by a sagging goo strand. Leaves the
 chain past `loseRadius`. Body is a procedural lumpy mesh; fur is stacked shells drawn by the `StickyFur`
 shader (`furShells`).
@@ -364,6 +371,8 @@ seconds. Title creatures have no active collider and cannot be carried.
 When a screen title scatters, its creatures fly off the screen (each along its own exit direction, mostly up
 and out) and only fade once they are outside the view; the spare creatures the glyph did not need leave the
 same way while it is being written. A safety net fades any straggler 6 s after the title has gone.
+`DropletChoir.SummonSign(centre, readerYaw, key, source, material, height)` makes a sign standing in the world
+(control hints): dense like a title, fixed facing, holds until `Release()`, then scatters and evaporates.
 `DropletChoir.Summon(groundPoint, key, source, material, count, height, hover, hold)` makes a one-off choir:
 its creatures condense out of the air (staggered fade-in), write the key once, the unneeded ones dissolve, the
 glyph holds, scatters, everything evaporates and the object removes itself.
@@ -436,6 +445,12 @@ LMB while carried: it screeches, one echo scan (`EchoSight.Scan`, see `Assets/Re
 runs out 60 m and what it touches shows as outlines for ~4 s, then fades back to the normal view. Each screech costs a
 charge (`maxCharges` 3, the dots on its chest; one regrows every `chargeRegrowSeconds`, 10 s); with none its ears go dim. Set down, it folds its wings and stays (physics body,
 held still until the ground under it exists, like the coil).
+
+**Cave Parachute** (`CaveParachute`, 2026-12-01) — a pale, see-through jelly that floats in slow boid schools.
+They drift slowly sideways and bob up faster with pulses of the bell. LMB on one startles it a short way along its drift.
+Carried, LMB dashes the player along the way they are moving (not where they look). The dash keeps height, rides up
+ramps, slides under sloping roofs and is blocked by walls; standing still it only nudges. See
+[CaveParachuteREADME.md](CaveParachuteREADME.md).
 
 **CaveHarvestItem** (in `Scripts/World`) — fruit and flowers. Not alive; uses `Creature` only so pickup,
 prompts and carry work.

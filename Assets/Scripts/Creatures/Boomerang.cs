@@ -63,7 +63,8 @@ public sealed class Boomerang : Creature
         { button = 0; return; }
         var mouse = Mouse.current;
         if (mouse == null) { button = 0; return; }
-        HandleButton(1, mouse.leftButton.wasPressedThisFrame, mouse.leftButton.wasReleasedThisFrame);
+        // A press aimed at another creature is that creature's click, not a throw.
+        HandleButton(1, mouse.leftButton.wasPressedThisFrame && !PlayerCreatureInteractor.LeftClickGoesToAimed, mouse.leftButton.wasReleasedThisFrame);
         if (button == 1 && !mouse.leftButton.isPressed && !mouse.leftButton.wasReleasedThisFrame) button = 0;
     }
 

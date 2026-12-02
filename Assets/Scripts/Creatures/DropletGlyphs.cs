@@ -13,7 +13,7 @@ public interface IDropletGlyphSource
 }
 
 /// <summary>
-/// Built-in test shapes: a small stroke font (A-Z, 0-9, . ! ? - : and space, one line per '\n')
+/// Built-in test shapes: a small stroke font (A-Z, 0-9, . ! ? - : / + and space, one line per '\n')
 /// and a few named figures ("@circle", "@spiral", "@wave", "@star", "@eye"). Each letter sits in a
 /// 4 x 6 cell. These are placeholders until the planet's glyph language plugs in through
 /// IDropletGlyphSource.
@@ -67,6 +67,8 @@ public static class DropletGlyphs
         { '?', "0516364544332322 20" },
         { '-', "1333" },
         { ':', "22 24" },
+        { '/', "0046" },
+        { '+', "0343 2125" },
     };
 
     /// <summary>Strokes for a key: "@name" figures, otherwise text in the test font.</summary>

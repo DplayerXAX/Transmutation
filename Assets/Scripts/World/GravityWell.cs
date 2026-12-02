@@ -405,8 +405,8 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
 
     private void Capture()
     {
+        if (!player.TryClaimExternalMotion(Swim)) return;
         PlayerWell = this;
-        player.ExternalMotion = Swim;
         playerBody.useGravity = false;
         // Hitting the water slows the body.
         playerBody.linearVelocity *= 0.55f;
@@ -417,7 +417,7 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         if (PlayerWell != this) return;
         PlayerWell = null;
         if (player == null || playerBody == null) return;
-        player.ExternalMotion = null;
+        player.ReleaseExternalMotion(Swim);
         if (playerBody.isKinematic) return;
         playerBody.useGravity = true;
         if (!launch || IsPool) return;

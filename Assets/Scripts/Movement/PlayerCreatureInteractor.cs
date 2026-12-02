@@ -25,6 +25,8 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
     [SerializeField] private PlayerCreatureCarrier carrier;
     [Tooltip("Coat with aimed blood while a held ability owns left click.")]
     [SerializeField] private Key bloodCoatKey = Key.F;
+    /// <summary>Raised when a left click interaction actually reaches something (a held creature's use, a creature, skate shoes).</summary>
+    public static event System.Action Interacted;
     public string BloodCoatBinding => Keyboard.current != null ? Keyboard.current[bloodCoatKey].displayName : bloodCoatKey.ToString();
     public SmoothFirstPersonController PlayerController => carrier != null && carrier.PlayerController != null
         ? carrier.PlayerController : GetComponentInParent<SmoothFirstPersonController>();
@@ -57,8 +59,44 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
     private bool honeyGesture;
     private RaycastHit[] surfaceHits = new RaycastHit[32];
 
+    // ---------------- Left click priority: what you point at beats what you hold ----------------
+
+    public static PlayerCreatureInteractor Instance { get; private set; }
+    private int aimClaimFrame = -1;
+    private bool aimClaim;
+
+    /// <summary>
+    /// True while a left press that started with something in the hand and another creature under the crosshair
+    /// (in reach) is held. That press belongs to the creature pointed at; the held item's own left-click use
+    /// (shooting, casting, charging, blowing...) must ignore it. Empty-handed clicks never set this.
+    /// </summary>
+    public static bool LeftClickGoesToAimed => Instance != null && Instance.isActiveAndEnabled && Instance.RefreshAimClaim();
+
+    private bool RefreshAimClaim()
+    {
+        if (aimClaimFrame == Time.frameCount) return aimClaim;
+        aimClaimFrame = Time.frameCount;
+        Mouse mouse = Mouse.current;
+        if (mouse == null || !mouse.leftButton.isPressed) { aimClaim = false; return false; }
+        if (mouse.leftButton.wasPressedThisFrame) aimClaim = HandsFull && AimedOther(out _, out _) != null;
+        return aimClaim;
+    }
+
+    private bool HandsFull => carrier != null && (carrier.CarriedCreature != null || carrier.PendingCreature != null);
+
+    /// <summary>A living creature under the crosshair that is not the one in (or coming into) the hand.</summary>
+    private Creature AimedOther(out RaycastHit hit, out Ray ray)
+    {
+        Creature creature = FindCreature(out hit, out ray);
+        if (creature == null || carrier == null) return creature;
+        return creature == carrier.CarriedCreature || creature == carrier.PendingCreature ? null : creature;
+    }
+
+    private void OnEnable() => Instance = this;
+
     private void Awake()
     {
+        Instance = this;
         if (carrier == null)
             carrier = GetComponentInParent<PlayerCreatureCarrier>();
 
@@ -109,6 +147,18 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
 
         // Daniel: Resolve delayed interactions after pickup.
         ResolvePendingHeldUse();
+
+        // Holding something but pointing at another creature: the click is for that creature, not the held item.
+        if (LeftClickGoesToAimed)
+        {
+            UpdateHeldSqueeze(false);
+            if (Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                CreatureSong.ActionSound("Play_LMB", gameObject);
+                TryInteract();
+            }
+            return;
+        }
 
         bool leftHeld = Mouse.current != null &&
                         Mouse.current.leftButton.isPressed;
@@ -393,6 +443,19 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
         if (carrier != null && carrier.CarriesTentacle)
             return;
 
+        // What the player points at comes before what they hold.
+        if (HandsFull)
+        {
+            Creature aimed = AimedOther(out RaycastHit aimHit, out Ray aimRay);
+            if (aimed != null)
+            {
+                JournalBook.ReportTouch(aimed);
+                aimed.ReceiveInteraction(new CreatureInteraction(gameObject, aimHit.point, aimRay.direction));
+                Interacted?.Invoke();
+                return;
+            }
+        }
+
         if (carrier != null &&
             carrier.CarriedCreature == null &&
             carrier.PendingCreature != null &&
@@ -417,6 +480,7 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
                 new Vector3(0.5f, 0.5f, 0f)
             );
 
+            Interacted?.Invoke();
             if (held is GlowHoney honey)
             {
                 honey.TryUse(GlowHoney.Use.Drink, carrier);
@@ -444,6 +508,7 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
         {
             var player = carrier != null ? carrier.PlayerController : GetComponentInParent<SmoothFirstPersonController>();
             shoes.TryEquip(player);
+            Interacted?.Invoke();
             return;
         }
 
@@ -459,6 +524,7 @@ public sealed class PlayerCreatureInteractor : MonoBehaviour
 
         JournalBook.ReportTouch(creature);
         creature.ReceiveInteraction(interaction);
+        Interacted?.Invoke();
     }
 
     /// <summary>

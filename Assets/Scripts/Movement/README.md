@@ -15,7 +15,7 @@ For the exact hierarchy and reference wiring, see [QUICK_SETUP.md](QUICK_SETUP.m
 | `FirstPersonBody` | Procedural arms, hands and legs (primitives + two-bone IK). |
 | `CameraWallGuard` | Keeps the camera out of walls and ceilings. |
 | `PlayerCreatureCarrier` | Picks up and carries a `Creature`. |
-| `PlayerCreatureInteractor` | Left-click interaction with a `Creature`. |
+| `PlayerCreatureInteractor` | Left-click interaction with a `Creature`. Raises the static `Interacted` event when a click reaches something (used by control hints). |
 | `BodyMounts` | Four-slot hotbar: the selected slot is the hand, the mouse wheel switches, the others hang on the body. Dots drawn by `UI/CreatureHotbarHUD`. |
 | `UI/InteractionPromptHUD` | Mouse icon under the crosshair (left/right button lit when usable); text hints optional. |
 
@@ -44,7 +44,13 @@ Input System.
 - **Feature toggles:** Allow Crouch, Allow Double Jump, Allow Ungrounded Jump, Allow Sliding,
   Enable Camera Fov And Tilt.
 - **Speed:** `walkSpeed` 7, `sprintSpeed` 10, `moveSpeedScale` 0.75 scales walk/sprint/crouch/air together.
-- **Ground check:** a thin BoxCast down from the feet against `whatIsGround`. Keep the Player layer out of it.
+- **Ground check:** the FullMovement tutorial's single ray: from the middle of the body straight down,
+  `playerHeight * 0.5 + 0.2` long, against `whatIsGround` (plus, with Ground On Any Layer, any other solid layer
+  flat enough to stand on). Keep the Player layer out of it. Starting in the middle of the body means it never starts
+  inside the floor, so slopes up to `maxSlopeAngle`, crouching and sliding all count as grounded. The same ray finds
+  ride surfaces and the slope normal (`OnSlope`). It replaced a thin BoxCast from the feet (2026-11), which started
+  under the floor while crouched or sliding (no jumping out of a slide) and misread ramps. Skate shoes and the
+  chainsaw keep their own sphere probes.
 - **Slopes:** `maxSlopeAngle` 40. Steeper ground is not walkable (and becomes climbable, see below).
 - **Camera:** raw mouse delta, `sensitivity` 0.12. Look limits: down 60, up 85, down 25 while climbing.
 - **References (required):** Orientation, CameraPos, CameraHolder, Player Camera.
@@ -53,7 +59,10 @@ Input System.
 - **External gravity hook:** `ExternalMotion` (a `Func<Rigidbody, bool>`). While set, the controller calls it each
   physics step instead of walking, its extra fall gravity and the walking speed limit (return false to walk that
   step). Not called while climbing, restricted (Rewind Coil) or kinematic. Used by `World/GravityWell` for swimming in
-  the gravity water over the crack.
+  the gravity water over the crack, by `FishShoal`, and by the Cave Parachute's carried dash. The hook has one owner
+  at a time: claim it with `TryClaimExternalMotion(step)` (false if something else holds it), and give it back with
+  `ReleaseExternalMotion(step)`, which only clears it if that owner still holds it. New users should go through these
+  two methods instead of assigning the property directly.
 
 Controls: **WASD** move, **Shift** sprint, **Space** jump, **Ctrl** crouch / slide (if enabled).
 
@@ -213,6 +222,40 @@ Something that dies or is taken by something else falls off. The fishing pole sl
 creatures are never put away. In Scene_Daniel and Scene_World BodyMounts is on the Player.
 The earlier Tab view of the player's own body is kept in `Backups/Inventory_v2_TabView/` (outside Assets).
 
+### Worn creatures and influence
+
+Words: a creature on a body part is **worn**. What it does to the player is its **influence**. A creature in the
+hand is held, not worn, and has no influence. The hand is how you use it, and the body is how you feel it.
+
+- **Worn** means it is in a `BodyMounts` body slot, alive, still the player's, and has finished its flight onto the
+  part (`StowedCreature.Arrived`, about 0.4 s). The hand, the tool slot (baton) and the pack beast's fur are not
+  worn. `BodyMounts` keeps `Creature.IsWorn` / `WornBy` up to date and calls `OnWornStarted` / `OnWornEnded`.
+  Taking it into the hand, throwing it, losing it to a predator or its death ends it.
+- **Influence** (`Movement/PlayerInfluence.cs`) is a `PlayerInfluence` struct of multipliers (1 = no change):
+  `MoveSpeed` (walk, sprint, crouch, air), `FallSpeed` (pull while falling) and `Jump`. One field is a limit
+  rather than a multiplier: `MaxFallSpeed` (m/s, default infinity). Sources lower it with `LimitFall(speed)`, and the
+  lowest limit wins.
+  - Normal falls have no top speed: air drag is 0, so a fall keeps speeding up until landing. Only an influence
+    (a worn Cave Parachute) sets a top speed. A faster fall is slowed to it at `fallBrake` (60 m/s per second), like a
+    canopy opening, and then held there exactly.
+  - Each physics step `PlayerInfluences` builds it from scratch: it asks every worn creature
+    (`Creature.AddWornInfluence`), then every `IPlayerInfluenceSource` component on the player (timed effects such
+    as `JumpBoostEffect` from Mushroom Essence). Nothing registers or unregisters, so no effect can get stuck.
+  - The controller reads `Influence` in three places only: `StateHandler` (move speed), `ExtraGravity` (fall) and
+    `Jump`. Nothing else writes speed or jump values to the controller.
+  - `JumpMultiplier` is now read-only and reports the current jump influence.
+- **One effect per kind.** Sources with the same kind apply once: by default a creature's kind is its species, so two
+  worn Cave Parachutes still halve the fall once. A creature that should stack returns `this` from
+  `WornInfluenceKind`. Different kinds multiply. Totals are clamped (`FallSpeed` 0.05–4, others 0–5).
+- **Adding one:** override `AddWornInfluence` and scale a field. For a stat that does not exist yet, add a field to
+  `PlayerInfluence` (default 1 in `None`) and read it once in the controller.
+- **Current influences:** Cave Parachute worn: the fall speeds up half as fast (`FallSpeed` ×0.5) and tops out at
+  6 m/s (`MaxFallSpeed`). Mushroom
+  Essence eaten makes jumps stronger (`Jump`) for a while.
+- Scenes without `BodyMounts` (Scene_Yoyo) have no worn creatures. The collector looks for one about once a second.
+- Checked by **Tools > Creatures > Cave Parachute > Validate (Play Mode)**. It checks held vs worn fall, that two
+  worn count once, taking one back into the hand, and a worn one destroyed. In Scene_Yoyo it adds a temporary BodyMounts.
+
 **CreatureThrower**
 
 RMB charge scales launch speed from `minimumThrowSpeed` (4 m/s) to `throwSpeed` (13 m/s).
@@ -224,6 +267,11 @@ The HUD shows charge percentage through `IsChargingThrow` and `ThrowCharge01` on
 **PlayerCreatureInteractor**
 
 Left click raycasts from screen centre (`interactionRange` 5 m) and calls `Creature.ReceiveInteraction`.
+**What you point at beats what you hold:** with something in the hand, a left press on another creature in reach goes
+to that creature, not to the held item's own use. `PlayerCreatureInteractor.LeftClickGoesToAimed` is true for that
+whole press; held items that read the left button themselves (Bellows, Boomerang, Geothermal Vent, Conductor Baton)
+ignore it, petting still reaches the creature, and the prompt shows the pointed-at creature first. With nothing
+pointed at, the held item's use works as before.
 
 **InteractionPromptHUD** (`Scripts/UI`)
 

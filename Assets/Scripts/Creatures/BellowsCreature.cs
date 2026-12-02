@@ -247,7 +247,7 @@ public sealed class BellowsCreature : Creature
     {
         // Carried: holding the left button keeps the stream going along the view (a click is a short puff).
         if (IsCarried && Venting && ventAlongView && !MeditationController.BlocksPlayerInput && UnityEngine.InputSystem.Mouse.current != null &&
-            UnityEngine.InputSystem.Mouse.current.leftButton.isPressed && Camera.main != null)
+            UnityEngine.InputSystem.Mouse.current.leftButton.isPressed && !PlayerCreatureInteractor.LeftClickGoesToAimed && Camera.main != null)
         {
             ventLeft = Mathf.Max(ventLeft, 0.15f);
             ventDirection = Camera.main.transform.forward;
