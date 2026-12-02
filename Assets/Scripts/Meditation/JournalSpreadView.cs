@@ -757,6 +757,13 @@ public sealed class JournalSpreadView : MonoBehaviour
             mark.depthNow = Mathf.Lerp(mark.depthNow, lifted ? SlipFront : mark.bodyDepth, Mathf.Clamp01(rate));
             local.z = mark.depthNow;
             mark.body.localPosition = local;
+            // The pointer area lies in the plane of the slip itself. Left on the spread's face, in front
+            // of the slab, it was seen at a different angle from the slip tucked inside the slab: the
+            // area showed up above and to the side of the visible stone (worst near the row's ends), so
+            // clicks on a slip missed it or caught its neighbour.
+            Vector3 rectLocal = mark.rect.localPosition;
+            rectLocal.z = mark.rect.parent.InverseTransformPoint(mark.body.position).z;
+            mark.rect.localPosition = rectLocal;
         }
     }
 

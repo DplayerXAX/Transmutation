@@ -58,10 +58,12 @@ public sealed class PlayerCreaturePetter : MonoBehaviour
         if (BoneAwakeningCutscene.Playing || RestSpotSystem.BlocksInteraction || MeditationController.BlocksPlayerInput || ReflectionVisitor.ConsumedClick) { Stop(); return; }
         if (Petted != null && Petted.IsDead) Stop();
         Mouse mouse = Mouse.current;
+        // A full hand still pets the creature pointed at: what you point at comes before what you hold.
+        bool handBusy = (CreatureThrower.Instance != null && CreatureThrower.Instance.HoldingThrowable)
+            || (carrier != null && carrier.CarriedCreature != null && carrier.CarriedCreature.CanUseWhileCarried);
         bool held = mouse != null && mouse.leftButton.isPressed && Application.isFocused && BoneRide.Mount == null
-            && !(CreatureThrower.Instance != null && CreatureThrower.Instance.HoldingThrowable)
             && !(carrier != null && carrier.CarriesTentacle)
-            && !(carrier != null && carrier.CarriedCreature != null && carrier.CarriedCreature.CanUseWhileCarried);
+            && (!handBusy || PlayerCreatureInteractor.LeftClickGoesToAimed);
         StepHold(held, Time.deltaTime, mouse != null ? mouse.scroll.ReadValue().y : 0f);
     }
 

@@ -361,6 +361,36 @@ public enum FoodTag
 
     public bool IsCarried => Carrier != null;
 
+    // ---- Worn (Movement/README "Worn creatures and influence"). Worn = put away on a part of the player's body
+    // (BodyMounts), alive and arrived there. Held in the hand, on the tool slot or in the pack beast's fur is not worn.
+
+    /// <summary>The body this creature is worn on, or null.</summary>
+    public BodyMounts WornBy { get; private set; }
+    public bool IsWorn => WornBy != null;
+
+    /// <summary>Set by BodyMounts only. Calls OnWornStarted / OnWornEnded on a change.</summary>
+    internal void SetWorn(BodyMounts by)
+    {
+        if (WornBy == by) return;
+        bool was = WornBy != null;
+        WornBy = by;
+        if (was) OnWornEnded();
+        if (by != null) OnWornStarted();
+    }
+
+    /// <summary>For looks and sounds when it settles on the body. Gameplay effects go in AddWornInfluence.</summary>
+    protected virtual void OnWornStarted() { }
+    protected virtual void OnWornEnded() { }
+
+    /// <summary>
+    /// What this creature does to the player while worn: scale fields of the influence (multiply, so others combine).
+    /// Asked every physics step while it is worn; nothing to undo when it stops.
+    /// </summary>
+    public virtual void AddWornInfluence(ref PlayerInfluence influence) { }
+
+    /// <summary>Worn creatures of the same kind apply once. Default: one per species. Return this to let each one stack.</summary>
+    public virtual object WornInfluenceKind => GetType();
+
     /// <summary>Whether this creature can currently be picked up.</summary>
     [Tooltip("Allow pickup even when the visible bounds exceed the carrier's maximum size. Carry permissions still apply.")]
     [SerializeField] private bool ignoreCarrySizeLimit;

@@ -1,0 +1,76 @@
+# Control hints
+
+The game's only on-screen teaching of controls, made the same way as region titles: droplet creatures write the
+hint. Unlike a region title (fixed to the camera), a hint is a **sign standing in the world**: it stays where it was
+written and does not turn to follow the view. Used in `Scene_Tutorial` (see [TutorialCave/README.md](../TutorialCave/README.md)).
+
+## The pattern for every tutorial hint
+
+Every control hint in the game is a `ControlHintZone` from one prefab, `Assets/Prefabs/Gameplay/ControlHintZone.prefab`
+(a zone box + its in-world signs). To add one:
+
+1. **Tools > Capstone > Control Hints > Add Hint Zone At Scene View** (or drag the prefab in). It lands under the
+   Scene view centre with one `wasd` sign.
+2. Select it. In the Scene view:
+   - **Gold box** = the zone. Drag its face handles to size it. The label says what it does: entering the box
+     writes the signs (after `settleTime`), leaving it scatters them.
+   - **Gold lines** = each sign's glyph, exactly where and how the droplets will write it.
+   - **Cyan frame + arrow** = the sign's front; the arrow and the small ball show where a reader stands and which
+     way they look. Move a sign with its move handle; turn it with the **cyan ring**.
+   - Each sign is labelled with its glyph, whether it triggers once, its dismiss rule and its facing.
+3. In the inspector, per hint: `glyph` (table below), `letterHeight`, `dismissOn`, `triggerOnce`.
+
+Gizmos are drawn for every zone at all times (brighter when selected); the handles appear when it is selected.
+Scene_Tutorial's two zones are instances of this prefab (made by `ControlHintSetup.Create`).
+
+## Behaviour
+
+- `ControlHintZone` is a box (`size`, centred on its object). While the player is inside it (after `settleTime`,
+  0.5 s), each of its hints is written at its own spot by `DropletChoir.SummonSign`. When the player leaves, the
+  signs scatter and evaporate. With `triggerOnce` (on by default, and on for every tutorial sign) a sign is written
+  only the first time; coming back does not write it again. Turn it off to have it written on every entry.
+- A hint's `dismissOn` makes it go away for good once the player has done that action, at any time in this session
+  (inside the zone or not):
+  - `PickUpOrThrow`: the player has carried something (`PlayerCreatureCarrier.CarriedCreature`). A throw always
+    starts with a pick-up, so a pick-up counts.
+  - `Interact`: a left click reached something (`PlayerCreatureInteractor.Interacted`: a held creature's use, a
+    creature under the crosshair, skate shoes).
+  - `None`: it goes only when the player leaves.
+- Each hint has `triggerOnce`, `localPosition` (zone space), `readerYaw` (the way a reader looks while reading it) and
+  `letterHeight` (one letter's height in metres; a key is about 1.7 letters tall).
+
+## Glyphs (`ControlGlyphSource`)
+
+Items separated by spaces, laid out left to right, and an optional caption after `|`:
+
+| Item | Draws |
+| --- | --- |
+| `wasd` | W A S D keys in their keyboard shape |
+| `key:LABEL` | one key with its label (`_` = space) |
+| `bar:LABEL` | a long key (the space bar) |
+| `plus` | a plus sign |
+| `mouse:left` / `mouse:right` | a mouse with that button filled in |
+| `...|TEXT` | caption under the items (DropletGlyphs font: A-Z, 0-9, `. ! ? - : / +`) |
+
+Examples: `wasd`, `plus key:SHIFT`, `bar:SPACE`, `mouse:right|PICK UP / THROW`.
+
+## Setup
+
+Use the prefab (see the pattern above). A bare `ControlHintZone` also works: it adds `ControlGlyphSource` itself. The droplet
+material is `Resources/GlyphCreatures/MAT_GlyphGold` unless one is assigned. Selecting the zone shows its box,
+each sign's spot and its reading direction.
+
+## Verification
+
+Checked in Play mode in `Scene_Tutorial` (2026-12-01): area A's three signs write and hold (about 300 to 390
+creatures each, merged surface under 1 ms each), scatter when the player moves to area B; area B's two mouse signs
+write, the right-click one scatters after a pick-up, the left-click one after interacting with a creature. After the
+prefab change: walking A -> B -> A did not write area A's signs again (trigger once). The Scene view gizmos and handles
+compile but were not checked by eye.
+
+## Known limits
+
+- What the player has done, and which trigger-once signs were written, is remembered for the session only, not saved.
+- Handles assume the zone object is not scaled.
+- Signs are not hidden behind other things specially; place them in open air.
+- Only the keys and mouse items above exist; other keys use `key:LABEL`.

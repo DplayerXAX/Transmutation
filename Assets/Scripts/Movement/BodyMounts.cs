@@ -135,6 +135,7 @@ public sealed class BodyMounts : MonoBehaviour
         if (carrier == null) return;
         Ensure();
         Prune();
+        SyncWorn();
         // The hand is the selected slot: note pickups, putdowns and throws.
         Creature hand = HandCreature();
         if (selected < mounts.Length && hand != inHand[selected]) { inHand[selected] = hand; LastChange = Time.time; }
@@ -223,11 +224,42 @@ public sealed class BodyMounts : MonoBehaviour
         stowed[selected] = null;
         if (next != null && next.Creature != null)
         {
-            next.Restore();
+            TakeOff(next);
             if (carrier.TryCarryFromInteraction(next.Creature)) inHand[selected] = next.Creature;
         }
         AudioManager.PostEvent("Play_PickUp", gameObject);
         return true;
+    }
+
+    /// <summary>A creature on body part i is worn once it is alive, still ours and has arrived there.</summary>
+    private bool WornAt(int i) =>
+        stowed[i] != null && stowed[i].Valid && stowed[i].Arrived && !stowed[i].Creature.IsDead;
+
+    /// <summary>Fills list with the creatures worn on the body now (not the hand, not the tool).</summary>
+    public void CollectWorn(List<Creature> list)
+    {
+        list.Clear();
+        if (!Ensure() || !isActiveAndEnabled) return;
+        for (int i = 0; i < stowed.Length; i++)
+        {
+            bool worn = WornAt(i);
+            if (stowed[i] != null && stowed[i].Creature != null) stowed[i].Creature.SetWorn(worn ? this : null);
+            if (worn) list.Add(stowed[i].Creature);
+        }
+    }
+
+    /// <summary>Takes a creature off its body part: no longer worn, given back as it was.</summary>
+    private void TakeOff(StowedCreature s)
+    {
+        if (s == null) return;
+        if (s.Creature != null) s.Creature.SetWorn(null);
+        s.Restore();
+    }
+
+    private void SyncWorn()
+    {
+        for (int i = 0; i < stowed.Length; i++)
+            if (stowed[i] != null && stowed[i].Creature != null) stowed[i].Creature.SetWorn(WornAt(i) ? this : null);
     }
 
     private void Prune()
@@ -236,7 +268,7 @@ public sealed class BodyMounts : MonoBehaviour
         for (int i = 0; i < stowed.Length; i++)
         {
             if (stowed[i] == null || stowed[i].Valid) continue;
-            stowed[i].Restore();
+            TakeOff(stowed[i]);
             stowed[i] = null;
             LastChange = Time.time;
         }
@@ -308,7 +340,7 @@ public sealed class BodyMounts : MonoBehaviour
         if (stowed == null) return;
         for (int i = 0; i < stowed.Length; i++)
         {
-            if (stowed[i] != null) stowed[i].Restore();
+            TakeOff(stowed[i]);
             stowed[i] = null;
         }
     }

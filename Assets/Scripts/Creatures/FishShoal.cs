@@ -233,16 +233,16 @@ public sealed class FishShoal : MonoBehaviour
     private void Ride(bool on)
     {
         if (riding == on || player == null || playerBody == null) { riding = on && riding; return; }
+        if (on && !player.TryClaimExternalMotion(Swim)) return;
         riding = on;
         if (on)
         {
-            player.ExternalMotion = Swim;
             playerBody.useGravity = false;
             playerBody.linearVelocity *= 0.4f;
         }
         else
         {
-            if (player.ExternalMotion == (System.Func<Rigidbody, bool>)Swim) player.ExternalMotion = null;
+            player.ReleaseExternalMotion(Swim);
             if (!playerBody.isKinematic) playerBody.useGravity = true;
         }
     }

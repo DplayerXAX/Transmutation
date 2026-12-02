@@ -135,6 +135,8 @@ public sealed class RestSpotSystem : MonoBehaviour
 
     private void Start()
     {
+        // Recorded spots are Scene World positions; other scenes (e.g. Scene_Tutorial) author their own.
+        if (FindFirstObjectByType<ProceduralWorld>() == null) return;
         foreach (SpotData s in recorded.spots) AddSpot(s.kind, s.position, s.yaw, snap: false);
     }
 

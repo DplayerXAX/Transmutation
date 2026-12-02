@@ -122,7 +122,7 @@ public sealed class DropletChoir : MonoBehaviour
         viewer = titleView != null ? titleView : Camera.main != null ? Camera.main.transform : null;
         var carrier = FindFirstObjectByType<PlayerCreatureCarrier>();
         if (carrier != null) player = carrier.transform;
-        yaw = FacingYaw(transform.eulerAngles.y);
+        yaw = fixedFacing ? transform.eulerAngles.y : FacingYaw(transform.eulerAngles.y);
         Spawn();
         // The first gathering comes a little sooner than the later ones.
         driftDuration = Random.Range(driftTimeRange.x, driftTimeRange.y) * 0.5f;
@@ -160,6 +160,63 @@ public sealed class DropletChoir : MonoBehaviour
         choir.noticeRadius = 0f;
         choir.writeDuration = 4f;
         choir.cloudExtents = new Vector3(6f, 2.2f, 6f);
+        go.SetActive(true);
+        return choir;
+    }
+
+    private bool fixedFacing;
+
+    /// <summary>
+    /// A sign standing in the world: a one-off choir centred on centre whose glyph plane keeps the given
+    /// facing (readerYaw = the way a reader looks while reading it) and does not turn to the viewer. Dense
+    /// like a title, so its creatures flow into solid strokes. It holds until Release(), then scatters and
+    /// evaporates. Creature count comes from the glyph's stroke length.
+    /// </summary>
+    public static DropletChoir SummonSign(Vector3 centre, float readerYaw, string key, MonoBehaviour source, Material material,
+        float height, float signSpacing = 0.045f, float diameter = 0.06f)
+    {
+        var strokes = new List<Vector2[]>();
+        bool found = source is IDropletGlyphSource glyphs && glyphs.TryGetStrokes(key, strokes) && strokes.Count > 0;
+        if (!found) DropletGlyphs.TryGetStrokes(key, strokes);
+        float length = 0f, width = 0f, minX = float.MaxValue, maxX = float.MinValue;
+        foreach (Vector2[] stroke in strokes)
+        {
+            length += 1f;
+            for (int i = 0; i < stroke.Length; i++)
+            {
+                if (i > 0) length += Vector2.Distance(stroke[i - 1], stroke[i]);
+                minX = Mathf.Min(minX, stroke[i].x);
+                maxX = Mathf.Max(maxX, stroke[i].x);
+            }
+        }
+        if (strokes.Count > 0) width = (maxX - minX) * height / 6f;
+        int needed = Mathf.CeilToInt(length * (height / 6f) / signSpacing);
+
+        var go = new GameObject("Summoned Sign (" + key + ")");
+        go.SetActive(false);
+        go.transform.SetPositionAndRotation(centre, Quaternion.Euler(0f, readerYaw, 0f));
+        var choir = go.AddComponent<DropletChoir>();
+        choir.ephemeral = true;
+        choir.ephemeralKey = key;
+        choir.fixedFacing = true;
+        choir.faceViewer = false;
+        choir.glyphSource = source;
+        choir.dropletMaterial = material;
+        choir.dropletCount = Mathf.Clamp(Mathf.CeilToInt(needed * 1.1f) + 12, 30, 700);
+        choir.dropletDiameter = diameter;
+        choir.spacing = signSpacing;
+        choir.glyphHeight = height;
+        choir.maxGlyphWidth = Mathf.Max(9f, width + 0.1f);
+        choir.hoverHeight = 0f;
+        choir.holdTime = float.PositiveInfinity;
+        choir.noticeRadius = 0f;
+        choir.writeDuration = 2.6f;
+        choir.travelTime = 1.6f;
+        choir.maxSpeed = 5f;
+        choir.smoothTimeRange = new Vector2(0.4f, 0.8f);
+        float cloud = Mathf.Max(1f, width * 0.5f); // the cloud is not turned with the sign
+        choir.cloudExtents = new Vector3(cloud, 1f, cloud);
+        choir.stickiness = 0.3f;
         go.SetActive(true);
         return choir;
     }

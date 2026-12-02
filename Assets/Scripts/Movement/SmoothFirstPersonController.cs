@@ -88,6 +88,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     [Min(0f)] [SerializeField] private float airBrake = 4f;
     [Tooltip("Gravity times this while falling, so jumps come down quickly instead of hanging.")]
     [Min(1f)] [SerializeField] private float fallGravityMultiplier = 1.7f;
+    [Tooltip("How quickly (m/s per second) a fall faster than an influence's top fall speed (worn Cave Parachute) is slowed to it.")]
+    [Min(1f)] [SerializeField] private float fallBrake = 60f;
     [Tooltip("Gravity times this while still rising after a jump once the jump key is let go (tap = short hop).")]
     [Min(1f)] [SerializeField] private float shortHopGravityMultiplier = 2.4f;
     [Tooltip("A jump still works this long after walking off an edge (seconds).")]
@@ -112,12 +114,6 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     [Header("Ground Check — FullMovement Values")]
     [SerializeField] private float playerHeight = 2f;
     [SerializeField] private LayerMask whatIsGround;
-    [Tooltip("How far the ground BoxCast travels downward from its origin.")]
-    [SerializeField] private float groundCheckDistance = 0.2f;
-    [Tooltip("Half-extents of the ground BoxCast. Keep Y thin; X/Z slightly smaller than the player collider.")]
-    [SerializeField] private Vector3 groundCheckHalfExtents = new Vector3(0.35f, 0.05f, 0.35f);
-    [Tooltip("Extra vertical offset added on top of the feet-centered origin (-playerHeight/2 + halfExtents.y).")]
-    [SerializeField] private float groundCheckOriginYOffset = 0f;
 
     [Header("Slope Handling — FullMovement Values")]
     [SerializeField] private float maxSlopeAngle = 40f;
@@ -183,6 +179,23 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     /// Not called while climbing, restricted (Rewind Coil) or kinematic.
     /// </summary>
     public System.Func<Rigidbody, bool> ExternalMotion { get; set; }
+
+    /// <summary>
+    /// Claims <see cref="ExternalMotion"/> for one owner (a Cave Parachute dash, for example) only if nothing else
+    /// holds it, so two systems never overwrite each other. Returns false when it is already taken.
+    /// </summary>
+    public bool TryClaimExternalMotion(System.Func<Rigidbody, bool> step)
+    {
+        if (step == null || ExternalMotion != null) return false;
+        ExternalMotion = step;
+        return true;
+    }
+
+    /// <summary>Gives <see cref="ExternalMotion"/> back, but only if this owner still holds it.</summary>
+    public void ReleaseExternalMotion(System.Func<Rigidbody, bool> step)
+    {
+        if (step != null && ExternalMotion == step) ExternalMotion = null;
+    }
     public bool IsFishingBlockedExternally => BoneRide.Busy || bubbleMovementLocked || (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
     public bool BubbleMovementBlocked => FishingInputOwner != null || BoneRide.Busy || bubbleMovementLocked || suppressedJumpFrame == Time.frameCount ||
         (bubbleCapture != null && bubbleCapture.BlocksPlayerMovement);
@@ -347,6 +360,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        RefreshInfluence();
         Vector3 wind = StripWind();
         try { FixedUpdateMovement(); }
         finally { StepWind(wind); }
@@ -575,15 +589,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             (BubbleMovementBlocked && FishingInputOwner == null) || IsFishingBlockedExternally ||
             (skateShoes != null && skateShoes.SuppressGrounding) ||
             (ownJumpRising && (exitingSlope || rb.linearVelocity.y > 0f))) return;
-        // The original thin cast can start inside the deck and hit the shell underneath instead.
-        // Use a raised support cast; only ride surfaces (compost backs, the Ore Colossus) accept it, preserving ordinary ground rules.
-        // Lift the whole footprint clear of a walkable ramp before casting. A thin cast
-        // starting inside the uphill edge cannot report its supporting surface.
-        float supportClearance = 0.12f + new Vector2(groundCheckHalfExtents.x, groundCheckHalfExtents.z).magnitude *
-            Mathf.Tan(maxSlopeAngle * Mathf.Deg2Rad);
-        if (!ReflectionPhysics.BoxCast(GetGroundCheckOrigin() + Vector3.up * supportClearance, groundCheckHalfExtents,
-            Vector3.down, out RaycastHit ground, Quaternion.identity, groundCheckDistance + supportClearance,
-            whatIsGround, QueryTriggerInteraction.Ignore)) return;
+        // The same ray as the ground check; only ride surfaces (compost backs, the Ore Colossus) accept it here.
+        if (!GroundRay(whatIsGround, out RaycastHit ground)) return;
         var surface = ground.collider.GetComponentInParent<IRideSurface>();
         if (surface == null || !surface.Supports(ground.collider) || Vector3.Angle(ground.normal, Vector3.up) > maxSlopeAngle) return;
         rideSurface = surface;
@@ -594,14 +601,33 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, rideVelocity.y, rb.linearVelocity.z);
     }
 
-    private Vector3 GetGroundCheckOrigin()
+    // ---- Ground check: the FullMovement tutorial's single ray. ----
+    // One ray from the middle of the body straight down, half the standing height plus a little. Starting
+    // in the middle means it always begins inside the body, never inside the floor, so slopes up to
+    // maxSlopeAngle, crouching and sliding (a shorter body, nearer the floor) all just work.
+    private const float GroundRayExtra = 0.2f;
+
+    /// <summary>Middle of the body. Mounted on a gecko or chainsaw, the physics pose: interpolation can leave
+    /// the rendered transform behind the mount's height change, and mounting must not read as a jump.</summary>
+    private Vector3 BodyCenter => chainsaw != null || RidingGecko ? rb.position : transform.position;
+
+    private float GroundRayLength => playerHeight * 0.5f + GroundRayExtra + (RidingGecko ? SkateGecko.RideHeight : 0f);
+
+    /// <summary>The nearest hit of the ground ray on these layers, skipping the player's own colliders.</summary>
+    private bool GroundRay(int mask, out RaycastHit hit)
     {
-        bool ridingGecko = RidingGecko;
-        float feetY = -playerHeight * 0.5f + groundCheckHalfExtents.y + groundCheckOriginYOffset;
-        if (ridingGecko) feetY -= SkateGecko.RideHeight;
-        // Interpolation can leave the rendered transform behind the mount's height
-        // change; test the current physics pose so mounting is not mistaken for a jump.
-        return (chainsaw != null || ridingGecko ? rb.position : transform.position) + Vector3.up * feetY;
+        int count = ReflectionPhysics.RaycastNonAlloc(BodyCenter, Vector3.down, groundHits, GroundRayLength, mask, QueryTriggerInteraction.Ignore);
+        hit = default;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = groundHits[i];
+            if (candidate.distance >= nearest || candidate.collider.attachedRigidbody == rb ||
+                candidate.collider.transform.IsChildOf(transform)) continue;
+            nearest = candidate.distance;
+            hit = candidate;
+        }
+        return hit.collider != null;
     }
 
     private bool CastChainsawGround(out RaycastHit hit)
@@ -633,33 +659,16 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         if (chainsaw != null) return CastChainsawGround(out hit);
         if (WearingSkateShoes)
         {
-            // Start clear of the uphill edge instead of starting the thin walking box inside a ramp.
-            // A mounted player's offset foot probe can be below the floor while the
-            // body settles. Lift clear of that overlap before sweeping back down.
+            // Skates keep their own wider probe (a sphere just above the feet), unchanged by the ray revert.
+            Vector3 feet = BodyCenter + Vector3.up * (-playerHeight * 0.5f + 0.25f - (RidingGecko ? SkateGecko.RideHeight : 0f));
             float lift = RidingGecko ? .85f : .4f;
-            if (ReflectionPhysics.SphereCast(GetGroundCheckOrigin() + Vector3.up * lift, 0.2f,
-                Vector3.down, out hit, lift - .15f + groundCheckDistance, whatIsGround, QueryTriggerInteraction.Ignore)) return true;
-            // Keep the ordinary solid-surface fallback for rocks and bones on other layers.
+            if (ReflectionPhysics.SphereCast(feet + Vector3.up * lift, 0.2f,
+                Vector3.down, out hit, lift + .05f, whatIsGround, QueryTriggerInteraction.Ignore)) return true;
         }
-        if (ReflectionPhysics.BoxCast(GetGroundCheckOrigin(), groundCheckHalfExtents, Vector3.down, out hit, Quaternion.identity,
-                groundCheckDistance, whatIsGround, QueryTriggerInteraction.Ignore))
-            return true;
+        if (GroundRay(whatIsGround, out hit)) return true;
         // Anything else solid and flat enough underfoot counts too (bones, rocks, decor on other layers):
         // standing on it without counting as grounded left the player floating, unable to walk or jump.
-        if (!groundOnAnyLayer) return false;
-        int count = ReflectionPhysics.BoxCastNonAlloc(GetGroundCheckOrigin(), groundCheckHalfExtents, Vector3.down, groundHits, Quaternion.identity,
-            groundCheckDistance, AnyGroundMask, QueryTriggerInteraction.Ignore);
-        float best = float.MaxValue;
-        bool found = false;
-        for (int i = 0; i < count; i++)
-        {
-            RaycastHit candidate = groundHits[i];
-            if (candidate.collider == null || candidate.collider.attachedRigidbody == rb || candidate.collider.transform.IsChildOf(transform)) continue;
-            if (candidate.distance <= 0f && candidate.point == Vector3.zero) continue; // started overlapping: no usable normal
-            if (Vector3.Angle(candidate.normal, Vector3.up) > maxSlopeAngle + 5f) continue;
-            if (candidate.distance < best) { best = candidate.distance; hit = candidate; found = true; }
-        }
-        return found;
+        return groundOnAnyLayer && GroundRay(AnyGroundMask, out hit) && Vector3.Angle(hit.normal, Vector3.up) <= maxSlopeAngle + 5f;
     }
 
     private readonly RaycastHit[] groundHits = new RaycastHit[16];
@@ -792,7 +801,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void StateHandler()
     {
-        float scale = moveSpeedScale * DevSpeed;
+        float scale = moveSpeedScale * DevSpeed * Influence.MoveSpeed;
         if (freeze)
         {
             state = MovementState.Freeze;
@@ -1027,8 +1036,20 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         if (rb.isKinematic || !rb.useGravity || grounded || Flung || restricted || climbing || wallRunning) return;
         float vy = rb.linearVelocity.y;
         if (vy <= 0f) ownJumpRising = false;
-        float multiplier = vy < 0f ? fallGravityMultiplier : ownJumpRising && !jumpHeld ? shortHopGravityMultiplier : 1f;
-        if (multiplier > 1f) rb.AddForce(Physics.gravity * (multiplier - 1f), ForceMode.Acceleration);
+        float multiplier = vy < 0f ? fallGravityMultiplier * Influence.FallSpeed : ownJumpRising && !jumpHeld ? shortHopGravityMultiplier : 1f;
+        // Below 1 (a worn Cave Parachute) this takes back part of the Rigidbody's own gravity.
+        if (!Mathf.Approximately(multiplier, 1f)) rb.AddForce(Physics.gravity * (multiplier - 1f), ForceMode.Acceleration);
+        // Top fall speed, only when an influence sets one (a worn Cave Parachute). Eased, so putting one on while
+        // already falling fast brakes like a canopy opening instead of stopping dead.
+        float cap = Influence.MaxFallSpeed;
+        float pull = Physics.gravity.y * multiplier * Time.fixedDeltaTime; // what this step's gravity will add
+        if (!float.IsInfinity(cap) && vy + pull < -cap)
+        {
+            Vector3 v = rb.linearVelocity;
+            // Cancel this step's gravity too, so the step ends at the eased speed and holds there.
+            v.y = Mathf.MoveTowards(vy, -cap, fallBrake * Time.fixedDeltaTime) - pull;
+            rb.linearVelocity = v;
+        }
     }
 
     private float flungUntil;
@@ -1062,8 +1083,21 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     public bool Flung => Time.time < flungUntil;
 
-    /// <summary>Scales the jump impulse. Effects such as JumpBoostEffect (Mushroom Essence) set it and put it back to 1.</summary>
-    public float JumpMultiplier { get; set; } = 1f;
+    /// <summary>Jump impulse scale from the current influence (JumpBoostEffect, worn creatures). Gathered fresh when read.</summary>
+    public float JumpMultiplier => RefreshInfluence().Jump;
+
+    // ---- Influence (Movement/README "Worn creatures and influence"): multipliers from worn creatures and effect
+    // components, gathered from scratch each physics step and read only here: move speed (StateHandler), fall
+    // (ExtraGravity) and jump (Jump).
+    private PlayerInfluences influences;
+    /// <summary>The total influence acting on the player, from the last physics step.</summary>
+    public PlayerInfluence Influence => influences != null ? influences.Current : PlayerInfluence.None;
+    /// <summary>Gathers the influence now (normally once per physics step).</summary>
+    public PlayerInfluence RefreshInfluence()
+    {
+        if (influences == null) influences = new PlayerInfluences(this);
+        return influences.Refresh();
+    }
 
     private void SpeedControl()
     {
@@ -1104,7 +1138,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             return;
         exitingSlope = true;
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, rideVelocity.y, rb.linearVelocity.z);
-        rb.AddForce(transform.up * jumpForce * Mathf.Max(0f, JumpMultiplier), ForceMode.Impulse);
+        rb.AddForce(transform.up * jumpForce * RefreshInfluence().Jump, ForceMode.Impulse);
         ownJumpRising = true;
     }
 
@@ -1258,21 +1292,14 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void OnValidate()
     {
         playerHeight = Mathf.Max(0.1f, playerHeight);
-        groundCheckDistance = Mathf.Max(0.01f, groundCheckDistance);
-        groundCheckHalfExtents.x = Mathf.Max(0.01f, groundCheckHalfExtents.x);
-        groundCheckHalfExtents.y = Mathf.Max(0.01f, groundCheckHalfExtents.y);
-        groundCheckHalfExtents.z = Mathf.Max(0.01f, groundCheckHalfExtents.z);
     }
 
     private void OnDrawGizmosSelected()
     {
-        Vector3 origin = Application.isPlaying ? GetGroundCheckOrigin()
-            : transform.position + Vector3.up * (-playerHeight * 0.5f + groundCheckHalfExtents.y + groundCheckOriginYOffset);
-        Vector3 end = origin + Vector3.down * groundCheckDistance;
-
+        // The ground ray: green while grounded.
+        Vector3 origin = Application.isPlaying && rb != null ? BodyCenter : transform.position;
+        float length = Application.isPlaying && rb != null ? GroundRayLength : playerHeight * 0.5f + GroundRayExtra;
         Gizmos.color = grounded ? new Color(0.2f, 1f, 0.35f, 0.9f) : new Color(1f, 0.55f, 0.15f, 0.9f);
-        Gizmos.DrawWireCube(origin, groundCheckHalfExtents * 2f);
-        Gizmos.DrawWireCube(end, groundCheckHalfExtents * 2f);
-        Gizmos.DrawLine(origin, end);
+        Gizmos.DrawLine(origin, origin + Vector3.down * length);
     }
 }

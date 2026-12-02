@@ -1,0 +1,229 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Teaches controls with signs written by droplet creatures (the same creatures as region titles), standing
+/// in the world rather than on the screen. While the player is inside this zone's box, each hint's sign is
+/// written at its own spot; when the player leaves, the signs scatter. A trigger-once sign (the default) is not
+/// written again on return; others are.
+/// A hint with a dismiss action stops showing for good once the player has done that action (at any time
+/// this session, inside the zone or not).
+/// </summary>
+public sealed class ControlHintZone : MonoBehaviour
+{
+    public enum Dismiss { None, PickUpOrThrow, Interact }
+
+    [Serializable]
+    public sealed class Hint
+    {
+        [Tooltip("ControlGlyphSource key, e.g. 'wasd', 'plus key:SHIFT', 'bar:SPACE', 'mouse:right|PICK UP / THROW'.")]
+        public string glyph = "wasd";
+        [Tooltip("Centre of the sign, in this zone's space.")]
+        public Vector3 localPosition;
+        [Tooltip("The way a reader looks while reading the sign, in degrees round this zone's up axis.")]
+        public float readerYaw;
+        [Tooltip("Height of one letter in metres (keys are about 1.7 letters tall).")]
+        [Min(0.05f)] public float letterHeight = 0.3f;
+        public Dismiss dismissOn = Dismiss.None;
+        [Tooltip("Write this sign only the first time the player enters; after they leave it never comes back (this session).")]
+        public bool triggerOnce = true;
+    }
+
+    [Tooltip("The zone: a box this size, centred on this object, in its space.")]
+    [SerializeField] private Vector3 size = new Vector3(20f, 12f, 20f);
+    [Tooltip("Seconds inside before the signs are written, so passing a corner does not set them off.")]
+    [Min(0f)] [SerializeField] private float settleTime = 0.5f;
+    [SerializeField] private Hint[] hints = new Hint[0];
+    [Tooltip("Droplet material; Resources/GlyphCreatures/MAT_GlyphGold when empty.")]
+    [SerializeField] private Material material;
+
+    private const string MaterialResource = "GlyphCreatures/MAT_GlyphGold";
+    private ControlGlyphSource glyphs;
+    private DropletChoir[] signs = new DropletChoir[0];
+    private bool[] written = new bool[0];
+    private Transform player;
+    private PlayerCreatureCarrier carrier;
+    private float insideTime;
+
+    /// <summary>What the player has done this session, for hints that go away once learned.</summary>
+    public static bool HasPickedUp { get; private set; }
+    public static bool HasInteracted { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetProgress()
+    {
+        HasPickedUp = false;
+        HasInteracted = false;
+        PlayerCreatureInteractor.Interacted -= OnInteracted;
+        PlayerCreatureInteractor.Interacted += OnInteracted;
+    }
+
+    private static void OnInteracted() => HasInteracted = true;
+
+    /// <summary>Sets the zone box and its hints (scene setup tools).</summary>
+    public void Configure(Vector3 zoneSize, Hint[] zoneHints)
+    {
+        size = zoneSize;
+        hints = zoneHints ?? new Hint[0];
+        signs = new DropletChoir[hints.Length];
+        written = new bool[hints.Length];
+    }
+
+    public bool Contains(Vector3 worldPoint)
+    {
+        Vector3 local = transform.InverseTransformPoint(worldPoint);
+        Vector3 half = size * 0.5f;
+        return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z;
+    }
+
+    public bool IsDone(Hint hint) => hint.dismissOn switch
+    {
+        Dismiss.PickUpOrThrow => HasPickedUp,
+        Dismiss.Interact => HasInteracted,
+        _ => false,
+    };
+
+    private void Awake()
+    {
+        glyphs = GetComponent<ControlGlyphSource>();
+        if (glyphs == null) glyphs = gameObject.AddComponent<ControlGlyphSource>();
+        if (material == null) material = Resources.Load<Material>(MaterialResource);
+        signs = new DropletChoir[hints.Length];
+        written = new bool[hints.Length];
+    }
+
+    private void Update()
+    {
+        if (player == null)
+        {
+            var controller = FindFirstObjectByType<SmoothFirstPersonController>();
+            if (controller == null) return;
+            player = controller.transform;
+            carrier = controller.GetComponentInChildren<PlayerCreatureCarrier>();
+            if (carrier == null) carrier = FindFirstObjectByType<PlayerCreatureCarrier>();
+        }
+        if (carrier != null && carrier.CarriedCreature != null) HasPickedUp = true;
+
+        bool inside = Contains(player.position);
+        insideTime = inside ? insideTime + Time.deltaTime : 0f;
+        for (int i = 0; i < hints.Length; i++)
+        {
+            // A trigger-once sign that has been written and then left never comes back.
+            bool spent = hints[i].triggerOnce && written[i] && signs[i] == null;
+            bool want = inside && insideTime >= settleTime && !IsDone(hints[i]) && !spent;
+            if (want && signs[i] == null) { signs[i] = Write(hints[i]); written[i] = true; }
+            else if (!want && signs[i] != null) { signs[i].Release(); signs[i] = null; }
+        }
+    }
+
+    private DropletChoir Write(Hint hint)
+    {
+        Vector3 centre = transform.TransformPoint(hint.localPosition);
+        float yaw = transform.eulerAngles.y + hint.readerYaw;
+        return DropletChoir.SummonSign(centre, yaw, hint.glyph, glyphs, material, hint.letterHeight);
+    }
+
+    private void OnDisable()
+    {
+        for (int i = 0; i < signs.Length; i++)
+            if (signs[i] != null) { signs[i].Release(); signs[i] = null; }
+        insideTime = 0f;
+    }
+
+    // ---------------- Editor view: the zone and each sign exactly as it will be written ----------------
+
+    public Vector3 Size { get => size; set => size = Vector3.Max(value, Vector3.one * 0.5f); }
+    public float SettleTime => settleTime;
+    public Hint[] Hints => hints;
+
+    /// <summary>Where a hint's sign is centred and how its glyph plane is turned (forward = the way the reader looks).</summary>
+    public void SignPose(Hint hint, out Vector3 centre, out Quaternion rotation)
+    {
+        centre = transform.TransformPoint(hint.localPosition);
+        rotation = Quaternion.Euler(0f, transform.eulerAngles.y + hint.readerYaw, 0f);
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<string, Vector2[][]> previewCache =
+        new System.Collections.Generic.Dictionary<string, Vector2[][]>();
+
+    /// <summary>The sign's strokes centred on the glyph's middle and scaled to metres, in the sign's own plane (x right, y up), as DropletChoir places them.</summary>
+    public static Vector2[][] SignStrokes(Hint hint, out Vector2 halfExtent)
+    {
+        string key = hint.glyph ?? "";
+        if (!previewCache.TryGetValue(key, out Vector2[][] unit))
+        {
+            var list = new System.Collections.Generic.List<Vector2[]>();
+            if (!ControlGlyphSource.TryBuild(key, list) || list.Count == 0) DropletGlyphs.TryGetStrokes(key, list);
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
+            foreach (Vector2[] s in list) foreach (Vector2 p in s) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            Vector2 mid = (min + max) * 0.5f;
+            unit = new Vector2[list.Count][];
+            for (int i = 0; i < list.Count; i++)
+            {
+                unit[i] = new Vector2[list[i].Length];
+                for (int j = 0; j < list[i].Length; j++) unit[i][j] = list[i][j] - mid;
+            }
+            previewCache[key] = unit;
+        }
+        float scale = hint.letterHeight / 6f;
+        halfExtent = Vector2.zero;
+        var scaled = new Vector2[unit.Length][];
+        for (int i = 0; i < unit.Length; i++)
+        {
+            scaled[i] = new Vector2[unit[i].Length];
+            for (int j = 0; j < unit[i].Length; j++)
+            {
+                scaled[i][j] = unit[i][j] * scale;
+                halfExtent = Vector2.Max(halfExtent, new Vector2(Mathf.Abs(scaled[i][j].x), Mathf.Abs(scaled[i][j].y)));
+            }
+        }
+        return scaled;
+    }
+
+    private void OnDrawGizmos()
+    {
+        bool selected = UnityEditorSelected();
+        Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
+        // The zone: the player entering it writes the signs, leaving it scatters them.
+        Gizmos.color = new Color(1f, 0.82f, 0.3f, selected ? 0.9f : 0.45f);
+        Gizmos.DrawWireCube(Vector3.zero, size);
+        Gizmos.color = new Color(1f, 0.82f, 0.3f, selected ? 0.06f : 0.025f);
+        Gizmos.DrawCube(Vector3.zero, size);
+        Gizmos.matrix = Matrix4x4.identity;
+        if (hints == null) return;
+        foreach (Hint hint in hints)
+        {
+            if (hint == null) continue;
+            SignPose(hint, out Vector3 centre, out Quaternion rotation);
+            Vector2[][] strokes = SignStrokes(hint, out Vector2 half);
+            Vector3 right = rotation * Vector3.right, up = rotation * Vector3.up, forward = rotation * Vector3.forward;
+            // The glyph itself, gold, exactly where the droplets will write it.
+            Gizmos.color = new Color(1f, 0.8f, 0.25f, 1f);
+            foreach (Vector2[] s in strokes)
+            {
+                if (s.Length == 1) { Gizmos.DrawSphere(centre + right * s[0].x + up * s[0].y, 0.02f); continue; }
+                for (int j = 1; j < s.Length; j++)
+                    Gizmos.DrawLine(centre + right * s[j - 1].x + up * s[j - 1].y, centre + right * s[j].x + up * s[j].y);
+            }
+            // A frame round it, the reading side brighter, and an arrow from where a reader stands.
+            Vector3 a = centre + right * (half.x + 0.1f) + up * (half.y + 0.1f), b = centre - right * (half.x + 0.1f) + up * (half.y + 0.1f);
+            Vector3 c = centre - right * (half.x + 0.1f) - up * (half.y + 0.1f), d = centre + right * (half.x + 0.1f) - up * (half.y + 0.1f);
+            Gizmos.color = new Color(0.4f, 0.9f, 1f, 0.8f);
+            Gizmos.DrawLine(a, b); Gizmos.DrawLine(b, c); Gizmos.DrawLine(c, d); Gizmos.DrawLine(d, a);
+            Vector3 reader = centre - forward * 3f;
+            Gizmos.DrawLine(reader, centre - forward * 0.15f);
+            Gizmos.DrawLine(centre - forward * 0.15f, centre - forward * 0.45f + right * 0.15f);
+            Gizmos.DrawLine(centre - forward * 0.15f, centre - forward * 0.45f - right * 0.15f);
+            Gizmos.DrawWireSphere(reader, 0.12f);
+        }
+    }
+
+    private bool UnityEditorSelected()
+    {
+#if UNITY_EDITOR
+        return UnityEditor.Selection.Contains(gameObject);
+#else
+        return false;
+#endif
+    }
+}

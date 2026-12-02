@@ -49,7 +49,9 @@ size; with many, they overlap like a fanned stack of cards, later ones in front.
 the current spread's slips stand a little higher, and hovering one lifts it clear and brings it to
 the front (showing the name you wrote, if any). Click to jump to its page. The area that catches
 the pointer stays where the slip rests and only reaches up to the raised head, so a lifted slip never
-slides out from under the pointer.
+slides out from under the pointer. That area lies in the slip's own plane, inside the slab, not on the
+writing's face in front of it; otherwise the camera saw the two at different angles and clicks missed
+the visible slip, most of all near the ends of the row.
 
 Use **T** for writing, the **pen** to draw with left click, or the **eraser** to erase with
 left click. Click the selected tool again to return to neutral mode, where clicks can move
@@ -210,6 +212,10 @@ Tune it on ReflectionSpace > Unlock Sphere. The inspector has save-free previews
 partial, whole, and animated restoration states, plus an isolated editor preview window.
 See Docs/ReflectionUnlockSphere.md for geometry, lifecycle, tuning, and verification details.
 
+Seats recorded with F6 (`Resources/RestSpots.json`) are Scene World positions and load only in scenes with a
+`ProceduralWorld`. Other scenes author seats with `WorldMapRestSites` + `WorldMapRestSite` children; without a
+`ProceduralWorld` they are placed at once on the Ground below each marker (`Scene_Tutorial` area C). A site's `Model`
+child (Tools > Capstone > Meditation > Add Seat Models To Rest Sites) draws the seat in Edit mode and is hidden at Play.
 Resting creatures now ensure the shared Resources/ReflectionRig prefab exists at runtime when
 no MeditationController is present in their scene. Adding a RestSpot is sufficient; the normal
 player/camera and floor are still required for interaction. Existing authored rigs are reused.

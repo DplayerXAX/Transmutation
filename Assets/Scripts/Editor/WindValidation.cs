@@ -76,9 +76,6 @@ public static class WindValidation
         orientation.SetParent(root.transform, false);
         Set(player, "orientation", orientation);
         Set(player, "whatIsGround", (LayerMask)(1 << 7));
-        // The PlayerObjects prefab's ground check (the script defaults start the cast inside the floor).
-        Set(player, "groundCheckDistance", 0.5f);
-        Set(player, "groundCheckOriginYOffset", 0.2f);
         Call(player, "Start");
         return player;
     }
