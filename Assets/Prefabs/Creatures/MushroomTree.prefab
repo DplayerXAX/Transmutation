@@ -207,6 +207,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0

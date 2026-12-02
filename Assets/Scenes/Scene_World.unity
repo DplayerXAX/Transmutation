@@ -39545,6 +39545,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -56610,6 +56611,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -67903,6 +67905,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -68209,6 +68212,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -75265,6 +75269,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -83400,6 +83405,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OreColossus
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 1000
   initialPolarity: 0
   health: 0
@@ -115622,6 +115628,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -118143,6 +118150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -205622,6 +205630,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -215399,6 +215408,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -216152,6 +216162,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -257750,6 +257761,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -278032,6 +278044,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 80
   initialPolarity: 0
   health: 0
@@ -311077,6 +311090,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -315683,6 +315697,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -327247,6 +327262,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -332466,6 +332482,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -338524,6 +338541,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -343457,6 +343475,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -346195,6 +346214,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -346771,6 +346791,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -353469,6 +353490,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CisternSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 60
   initialPolarity: 0
   health: 0
@@ -388657,6 +388679,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -403910,6 +403933,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -408232,6 +408256,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -428559,6 +428584,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -429918,6 +429944,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -440642,6 +440669,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -467006,6 +467034,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireSource
   creatureName: Fire Source
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -502681,6 +502710,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -509824,6 +509854,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -510286,6 +510317,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 80
   initialPolarity: 0
   health: 0
@@ -510689,6 +510721,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -532642,6 +532675,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 80
   initialPolarity: 0
   health: 0
@@ -537903,6 +537937,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -550328,6 +550363,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -552580,6 +552616,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -571009,6 +571046,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -578777,6 +578815,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -589895,6 +589934,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -625336,6 +625376,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -646334,6 +646375,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -671997,6 +672039,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -722396,6 +722439,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -764482,6 +764526,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireSource
   creatureName: Fire Source
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -784216,6 +784261,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OreColossus
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 1000
   initialPolarity: 0
   health: 0
@@ -806543,6 +806589,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -822039,6 +822086,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -856486,6 +856534,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CompostCreature
   creatureName: Recycle
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -907906,6 +907955,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkySpider
   creatureName: Sky Spider
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -911673,6 +911723,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -934162,6 +934213,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -943348,6 +943400,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -989661,6 +989714,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1001839,6 +1001893,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1006985,6 +1007040,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1052455,6 +1052511,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1072587,6 +1072644,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1079233,6 +1079291,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1081709,6 +1081768,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1087358,6 +1087418,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1088571,6 +1088632,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1099879,6 +1099941,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1119583,6 +1119646,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1125702,6 +1125766,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1165474,6 +1165539,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1183595,6 +1183661,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1244078,6 +1244145,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1266708,6 +1266776,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CisternSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 60
   initialPolarity: 0
   health: 0
@@ -1274464,6 +1274533,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireEater
   creatureName: Fire Eater
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1290797,6 +1290867,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1299483,6 +1299554,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1327436,6 +1327508,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1342497,6 +1342570,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GooCreature
   creatureName: Goo
   minimumImpactSpeed: 2
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1342520,6 +1342594,7 @@ MonoBehaviour:
   affectionFade: 0.05
   blob: {fileID: 1471824256}
   idleWobble: 0.035
+  splashImpactSpeed: 6
 --- !u!135 &1398092808
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1356056,6 +1356131,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1359170,6 +1359246,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1376304,6 +1376381,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1388402,6 +1388480,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1389964,6 +1390043,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CisternSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 60
   initialPolarity: 0
   health: 0
@@ -1432869,6 +1432949,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireEater
   creatureName: Fire Eater
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1434842,6 +1434923,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GooCreature
   creatureName: Goo
   minimumImpactSpeed: 2
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1434865,6 +1434947,7 @@ MonoBehaviour:
   affectionFade: 0.05
   blob: {fileID: 873477991}
   idleWobble: 0.035
+  splashImpactSpeed: 6
 --- !u!135 &1495221104
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1439750,6 +1439833,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1444511,6 +1444595,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1461348,6 +1461433,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1465823,6 +1465909,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1474538,6 +1474625,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OreColossus
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 1000
   initialPolarity: 0
   health: 0
@@ -1476159,6 +1476247,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CompostCreature
   creatureName: Recycle
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1480402,6 +1480491,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1490169,6 +1490259,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1519306,6 +1519397,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1522382,6 +1522474,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1531885,6 +1531978,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1542026,6 +1542120,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1550120,6 +1550215,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1556237,6 +1556333,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1567237,6 +1567334,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1583539,6 +1583637,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireEater
   creatureName: Fire Eater
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1594640,6 +1594739,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1619098,6 +1619198,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CisternSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 60
   initialPolarity: 0
   health: 0
@@ -1636750,6 +1636851,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1643072,6 +1643174,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TentacleCreature
   creatureName: Tentacle Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1649440,6 +1649543,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1657694,6 +1657798,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1661598,6 +1661703,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1677613,6 +1677719,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BubbleFlower
   creatureName: Bubble Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1698610,6 +1698717,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1706395,6 +1706503,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CisternSnail
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 60
   initialPolarity: 0
   health: 0
@@ -1713840,6 +1713949,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1730264,6 +1730374,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1751661,6 +1751772,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1753423,6 +1753535,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1754667,6 +1754780,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1768567,6 +1768681,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1776295,6 +1776410,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
@@ -1807619,6 +1807735,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1822682,6 +1822799,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FireFlower
   creatureName: Fire Flower
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1842793,6 +1842911,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1844319,6 +1844438,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1872131,6 +1872251,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1909924,6 +1910045,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -1925298,6 +1925420,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1929773,6 +1929896,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1933211,6 +1933335,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FuzzCreature
   creatureName: Fuzz
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -1992754,6 +1992879,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -2011867,6 +2011993,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -2026330,6 +2026457,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CeilingBatBug
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 100
@@ -2060734,6 +2060862,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MushroomTree
   creatureName: Mushroom Tree
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 0
   health: 0
