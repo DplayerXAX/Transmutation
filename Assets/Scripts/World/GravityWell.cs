@@ -299,7 +299,8 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
     {
         if (player == null) { player = FindFirstObjectByType<SmoothFirstPersonController>(); playerBody = player != null ? player.GetComponent<Rigidbody>() : null; }
         StepPlayer();
-        IReadOnlyList<Creature> creatures = CreatureRegistry.All;
+        // Only creatures near some water (WaterSystem keeps that list fresh ten times a second).
+        IReadOnlyList<Creature> creatures = WaterSystem.NearWater;
         for (int i = 0; i < creatures.Count; i++)
         {
             Creature c = creatures[i];

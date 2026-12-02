@@ -470,7 +470,7 @@ public enum FoodTag
     /// <summary>State changes update release behavior without interrupting an active hold.</summary>
     protected void SetMovementPhysics(bool isKinematic, bool useGravity)
     {
-        if (movementBody == null) movementBody = GetComponent<Rigidbody>();
+        if (movementBody == null) TryGetComponent<Rigidbody>(out movementBody); // Try: a miss costs nothing (GetComponent builds an error text in the editor)
         if (movementBody == null) return;
         if (TryGetComponent<BubbleCapture>(out var capture) && capture.IsCaptured)
         {
@@ -520,7 +520,7 @@ public enum FoodTag
     protected void SetCreatureHorizontalVelocity(Vector3 velocity)
     {
         if (IsCarried || IsBubbleCaptured) return;
-        if (movementBody == null) movementBody = GetComponent<Rigidbody>();
+        if (movementBody == null) TryGetComponent<Rigidbody>(out movementBody);
         if (movementBody != null && !movementBody.isKinematic)
         {
             lastHorizontalLocomotionWrite = Time.time;
@@ -533,7 +533,7 @@ public enum FoodTag
     protected void SetCreatureVelocity(Vector3 velocity)
     {
         if (IsCarried || IsBubbleCaptured) return;
-        if (movementBody == null) movementBody = GetComponent<Rigidbody>();
+        if (movementBody == null) TryGetComponent<Rigidbody>(out movementBody);
         if (movementBody != null && !movementBody.isKinematic)
         {
             lastFullLocomotionWrite = Time.time;

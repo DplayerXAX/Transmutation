@@ -809,7 +809,7 @@ public sealed class TentacleCreature : Creature
             float limit = distance + 0.025f;
             foreach (RaycastHit hit in ReflectionPhysics.SphereCastAll(at, radius, move / distance, limit, surfaceLayers, QueryTriggerInteraction.Ignore))
             {
-                if (hit.collider.transform.IsChildOf(transform) || hit.collider.GetComponentInParent<Creature>() != null
+                if (hit.collider.transform.IsChildOf(transform) || (hit.collider.gameObject.layer != 7 && hit.collider.GetComponentInParent<Creature>() != null)
                     || hit.collider.GetComponentInParent<SmoothFirstPersonController>() != null || hit.distance >= limit) continue;
                 nearest = hit;
                 limit = hit.distance;
@@ -1265,7 +1265,7 @@ public sealed class TentacleCreature : Creature
             Transform hitTransform = hit.collider.transform;
             if (hitTransform.IsChildOf(transform)) continue;
             if (carrierRoot != null && hitTransform.IsChildOf(carrierRoot)) continue;
-            if (hit.collider.GetComponentInParent<Creature>() != null) continue;
+            if (hit.collider.gameObject.layer != 7 && hit.collider.GetComponentInParent<Creature>() != null) continue; // terrain is never a creature
             if (hit.distance < bestDistance)
             {
                 bestDistance = hit.distance;

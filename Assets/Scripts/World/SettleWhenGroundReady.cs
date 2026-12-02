@@ -26,9 +26,20 @@ public sealed class SettleWhenGroundReady : MonoBehaviour
         if (body != null) { if (!body.isKinematic) body.linearVelocity = Vector3.zero; body.isKinematic = true; }
         if (Time.time < nextCheck) return;
         nextCheck = Time.time + 0.25f;
+        // Of the ground-layer surfaces in the column, take the one nearest to where it was placed, so a tree crown
+        // or ledge above it does not catch it (flowers used to end up floating on the silk tree crowns).
         Vector3 from = transform.position + Vector3.up * 20f;
-        if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 60f, 1 << 7, QueryTriggerInteraction.Ignore)) return;
-        if (hit.collider.transform.IsChildOf(transform)) return;
+        RaycastHit[] hits = Physics.RaycastAll(from, Vector3.down, 60f, 1 << 7, QueryTriggerInteraction.Ignore);
+        int best = -1;
+        float bestGap = float.MaxValue;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider.transform.IsChildOf(transform)) continue;
+            float gap = Mathf.Abs(hits[i].point.y - transform.position.y);
+            if (gap < bestGap) { bestGap = gap; best = i; }
+        }
+        if (best < 0) return;
+        RaycastHit hit = hits[best];
         transform.position = hit.point + Vector3.up * lift;
         if (body != null)
         {

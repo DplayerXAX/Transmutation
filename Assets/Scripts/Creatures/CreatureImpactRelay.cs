@@ -7,6 +7,7 @@ public sealed class CreatureImpactRelay : MonoBehaviour
 {
     private Creature owner;
     private Rigidbody body;
+    private bool bodyLookedUp;
     private Vector3 velocityBeforeStep;
     private float reportedStep = float.NegativeInfinity;
     private readonly HashSet<int> reportedBodies = new HashSet<int>();
@@ -14,12 +15,15 @@ public sealed class CreatureImpactRelay : MonoBehaviour
     internal void Initialize(Creature creature)
     {
         owner = creature;
-        body = GetComponent<Rigidbody>();
+        TryGetComponent(out body);
+        bodyLookedUp = body != null;
     }
 
     private void FixedUpdate()
     {
-        if (body == null) body = GetComponent<Rigidbody>();
+        // Looked up once: a creature without a Rigidbody asked every physics step, and in the editor each failed
+        // GetComponent builds an error message (hundreds of times a frame in Scene_World).
+        if (body == null && !bodyLookedUp) { bodyLookedUp = true; TryGetComponent(out body); }
         velocityBeforeStep = body != null && !body.isKinematic ? body.linearVelocity : Vector3.zero;
     }
 

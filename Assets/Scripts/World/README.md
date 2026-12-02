@@ -250,7 +250,7 @@ Line detail fades at given haze strengths. While chunks load, the haze is thicke
 
 Replaces the conductor baton in Scene_World, for every living creature. `DarkTunnels.UseBaton = true` brings the baton back; its code is all still here.
 
-- `Resources/CreatureNotes.asset` gives each species a `role` (melody, accompaniment, drums; each has a planet glyph in `SongGlyphs`) and a `motion`: Walk, Fly, Rooted, or Silent. Silent is for objects, food, eggs, shots and flowers (Flash Bloom, Bubble Flower and the lilies, Recycle Flower, Fire Flower, since 2026-11-30), and is the default for a species not in the table. Silent species show no phrase, never follow, and the baton neither marks nor mutes them.
+- `Resources/CreatureNotes.asset` gives each species a `role` (melody, accompaniment, drums; each has a planet glyph in `SongGlyphs`) and a `motion`: Walk, Fly, Rooted, or Silent. Silent is for objects, food, eggs, shots and flowers (Flash Bloom, Bubble Flower and the lilies, Recycle Flower, Fire Flower, since 2026-11-30; the Recycle colony that eats corpses, CompostCreature, since 2026-12-01), and is the default for a species not in the table. Silent species show no phrase, never follow, and the baton neither marks nor mutes them.
 - Every species has a fixed phrase of 3-4 inputs (each Tone Mesa its own). Drums use WASD, jump and Shift, accompaniment uses the two mouse buttons, melody uses all of them.
 - Face a creature within 16 m with clear sight and its phrase appears above it, drawn over rock, in its role's colour. Press the inputs in order, with no timing. A wrong input starts the phrase again. Only presses made while facing a creature count.
 - With the song on, each control always plays its own note of E natural minor, in place of the old click, pick-up, drop and footstep sounds (a footstep sounds the held movement key's note, on the music grid) (`inputNotes` in the same asset; Wwise events `Play_Song_*`): S low E, A F#, D G, W A, Shift B, jump C, LMB D, RMB high E. The sounds are Daniel's E2 to E3 samples (the events keep their first names, `Play_Song_E3` to `Play_Song_E4`).
@@ -326,3 +326,34 @@ Daniel: the specular dots looked like floating light orbs; bring back the ray-ma
 - On top in both styles (`ClearWater.hlsl`): **Tyndall shafts** (`CwShafts`): soft beams marched through the water volume (blobs: light coming in against their own gravity; lakes: from the sun, straight down in the caves), banded into three clean steps in Toon, smooth and jittered per pixel in Clear; **caustics with soft rainbow fringes** and faint **rainbow light patches** on rock under the blobs and on lake beds; **soft broad foam** where water meets rock and on the fall's fast crests. The tight sparkle dots are gone: Clear uses a broad soft highlight with faint glints along the ripples (`CwSoftHighlight`, Highlight Softness); the cave hanging lakes too.
 - New fields: Style, Shaft Strength, Shaft Density, Highlight Softness, Foam Amount (plus the Toon colours). Drops are cyan beads again (still mostly added light).
 - Performance: shaft steps come from `GraphicsQuality` (`_WaterShaftSteps`): 10 on High, 5 on Medium, 0 on Low (off, and cheap far blobs never march them). Backups: `Backups/water-tyndall-2026-11-30`.
+
+## Stylized look (StylizedRim)
+
+On since 2026-11-30 for decorations across the whole map, applied at Play start. Scenes and prefabs keep their old
+materials (that is the backup); set `StylizedLook.UseByDefault = false` to start with the old look again.
+
+- Shader `Shaders/World/StylizedRim.shader` (`Capstone/World/StylizedRim`): two flat saturated tones with a hard
+  light/dark cut, facet rim, optional rainbow facets (`_BodyIridescence`), one clean highlight dot from a fixed
+  camera-relative key light, and a bright silhouette line of even pixel width (inverted hull pushed in clip space).
+- Palette `Resources/StylizedPalette.asset` (`World/StylizedPalette.cs`): one theme per element: Time (cyan/deep
+  blue), Life (lime/deep green), Light (rainbow facets, white line), Heat (red), Stone (cream/indigo, white line).
+  Edit colours there; outline width is in pixels.
+- `World/StylizedLook.cs`: swaps renderers using shader `Capstone/World/Decor` (not under a `Creature`) to the theme
+  picked from the piece's name (only `Decor_*` pieces: NeedleBeards/HangingVeils/Shell = Time, mushrooms/polyps/
+  fronds... = Life, arches/obelisks/cairns... = Stone). Kept old (Daniel 2026-11-30): crystals and shards, the flower
+  meadows ("Flower field", "...meadow" groups) and the crystal sky island (group name or position). Passes at scene load and after 5, 20, 60 s catch pieces made
+  later. Dev builds/editor: **F12** = old look / stylised look. Organic pieces do not sway with the new shader.
+- Batch before/after captures: `Editor/StylizedRimPreview.Batch` with `-stylizedPreview` (run in a project copy)
+  -> `ArtCaptures/StylizedRim/*.png` (left old, right new), log `Logs/StylizedRimPreview.txt`.
+
+## Sky island underside (SkyIslandUnderside)
+
+`World/SkyIslandUnderside.cs` (2026-11-30): when Play starts, Scene_World's "Giant ore gem" (group "08b Giant ore
+gem", built by `Editor/WorldMapIslandCrystals`) keeps its shape but is drawn in the ProceduralWorld inner (underground, MAT_World_Inner)
+material; its loose shards and coloured glow lights are hidden; about 160 smaller clusters (`SizeScale` 0.55; 1 = the bigger 2026-11-30 look) of clear quartz
+prisms (hexagonal, pointed, a few tall and many small, `Resources/SkyIslandQuartz.mat`, refracting
+`Capstone/ArtDirection/Crystal`) grow on its side and bottom faces. The scene is not changed;
+`SkyIslandUnderside.UseRockAndQuartz = false` shows the old gem. Tune `Clusters` / sizes in the script.
+
+`SettleWhenGroundReady` now sets an object down on the ground-layer surface nearest to where it was placed, not the
+first one hit from 20 m above (field bubble flowers were landing on silk tree crowns and floating).

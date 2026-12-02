@@ -53,7 +53,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         get
         {
             // Mounting can add the drive after Start, before the next movement step.
-            if (skateShoes == null) skateShoes = GetComponent<PlayerSkateShoes>();
+            if (skateShoes == null) TryGetComponent<PlayerSkateShoes>(out skateShoes); // Try: a miss costs nothing (GetComponent builds an error text in the editor)
             return skateShoes != null && skateShoes.Gecko != null;
         }
     }
@@ -193,7 +193,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     public void BeginBubbleMovementLock()
     {
         GetComponent<PlayerBugGrip>()?.Release(false);
-        if (rb == null) rb = GetComponent<Rigidbody>();
+        if (rb == null) TryGetComponent<Rigidbody>(out rb);
         bubbleCapture = GetComponent<BubbleCapture>();
         // Cancel traversal first: a ledge or hand climb may own a kinematic body.
         GetComponent<AdvancedFirstPersonTraversal>()?.StopForBubbleCapture();
@@ -450,7 +450,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     {
         if (!isActiveAndEnabled || SawMovementBlocked || (chainsaw != null && chainsaw != saw)) return false;
         if (chainsaw == null) sawHeading = LookYaw;
-        if (sawRiderCollider == null) sawRiderCollider = GetComponent<Collider>();
+        if (sawRiderCollider == null) TryGetComponent<Collider>(out sawRiderCollider);
         chainsaw = saw;
         return true;
     }
@@ -568,7 +568,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     {
         rideSurface = null;
         rideVelocity = Vector3.zero;
-        if (islandMember == null) islandMember = GetComponent<MovementFrameMember>();
+        if (islandMember == null) TryGetComponent<MovementFrameMember>(out islandMember);
         if (islandMember != null && islandMember.Frame != null && rb != null && !rb.isKinematic)
             rideVelocity = islandMember.Frame.VelocityAt(rb.position);
         if (rb == null || rb.isKinematic || climbing || restricted || wallRunning ||
@@ -747,7 +747,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     /// </summary>
     private void FollowFrameYaw()
     {
-        if (islandMember == null) islandMember = GetComponent<MovementFrameMember>();
+        if (islandMember == null) TryGetComponent<MovementFrameMember>(out islandMember);
         MovingFrame frame = turnWithMovingFrame && islandMember != null ? islandMember.Frame : null;
         if (frame == null) { yawFrame = null; return; }
         Vector3 forward = Vector3.ProjectOnPlane(frame.transform.forward, Vector3.up);
@@ -926,7 +926,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             return;
         }
 
-        if (skateShoes == null) skateShoes = GetComponent<PlayerSkateShoes>();
+        if (skateShoes == null) TryGetComponent<PlayerSkateShoes>(out skateShoes);
         if (skateShoes != null)
         {
             bool support = !skateShoes.SuppressGrounding && CastGround(out skateGround);

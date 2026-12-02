@@ -56,7 +56,7 @@ public sealed class WaterSystem : MonoBehaviour
     public static IReadOnlyList<IWaterVolume> Volumes => volumes;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { volumes.Clear(); Instance = null; drops = null; }
+    private static void ResetStatics() { volumes.Clear(); nearWater.Clear(); Instance = null; drops = null; }
 
     public static void Register(IWaterVolume v)
     {
@@ -140,9 +140,35 @@ public sealed class WaterSystem : MonoBehaviour
         GravityWell.UploadAll();
     }
 
+    // Creatures within a few metres of any water's bounds, refreshed ten times a second. The per-step water checks
+    // (blob forces, lake contact) only look at these, instead of every creature against every water each step.
+    private static readonly List<Creature> nearWater = new List<Creature>();
+    public static IReadOnlyList<Creature> NearWater => nearWater;
+    private const float NearMargin = 4f, NearRefresh = 0.1f;
+    private float nextNearScan;
+
+    private void RefreshNearWater()
+    {
+        nearWater.Clear();
+        IReadOnlyList<Creature> creatures = CreatureRegistry.All;
+        for (int i = 0; i < creatures.Count; i++)
+        {
+            Creature c = creatures[i];
+            if (c == null || !c.isActiveAndEnabled || c.IsDead) continue;
+            Vector3 p = c.transform.position;
+            for (int v = 0; v < volumes.Count; v++)
+            {
+                Bounds b = volumes[v].WaterBounds;
+                b.Expand(NearMargin * 2f);
+                if (b.Contains(p)) { nearWater.Add(c); break; }
+            }
+        }
+    }
+
     private void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
+        if (Time.time >= nextNearScan) { nextNearScan = Time.time + NearRefresh; RefreshNearWater(); }
         if (GravityWell.All.Count > 0) GravityWell.StepAll(dt, Drops);
         StepGeneric(dt);
     }
@@ -168,7 +194,7 @@ public sealed class WaterSystem : MonoBehaviour
             foreach (IWaterVolume v in volumes) if (v.GenericContact) { anyGeneric = true; break; }
         }
         if (!anyGeneric) return;
-        IReadOnlyList<Creature> creatures = CreatureRegistry.All;
+        IReadOnlyList<Creature> creatures = nearWater;
         for (int i = 0; i < creatures.Count; i++)
         {
             Creature c = creatures[i];

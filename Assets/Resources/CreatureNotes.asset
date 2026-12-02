@@ -134,7 +134,7 @@ MonoBehaviour:
   - creatureType: CompostCreature
     note: 2
     role: 2
-    motion: 0
+    motion: 3
   - creatureType: GooCreature
     note: 2
     role: 2

@@ -173,6 +173,17 @@ public class MarchingCubesVolume : MonoBehaviour
 			return;
 		}
 
+		// Frozen while nothing changes: once a tick changed no sample and the shapes have not moved since, the grid is
+		// left alone until a shape moves, resizes or switches, or something else dirties a chunk (e.g. a closed Fire Flower).
+		float signature = OverlaySignature();
+		bool shapesStill = signature == lastSignature;
+		lastSignature = signature;
+		if (idle && shapesStill && dirtyChunks.Count == 0)
+		{
+			simulationTimer = 0f;
+			return;
+		}
+
 		float dt = simulationTimer;
 		simulationTimer = 0f;
 
@@ -190,7 +201,30 @@ public class MarchingCubesVolume : MonoBehaviour
 		dirtyChunks.Clear();
 		if (dirtyBefore != null) dirtyChunks.UnionWith(dirtyBefore);
 		MarkChangedSince(tickStart);
+		idle = shapesStill && dirtyChunks.Count == 0;
 		RebuildDirtyChunks();
+	}
+
+	bool idle;
+	float lastSignature = float.NaN;
+
+	// Folds every overlay's placement and settings into one number; any change makes it differ.
+	float OverlaySignature()
+	{
+		float sum = 0f;
+		Matrix4x4 own = transform.localToWorldMatrix;
+		for (int k = 0; k < 16; k++) sum += own[k] * (k + 1) * 0.37f;
+		for (int i = 0; i < densityOverlays.Count; i++)
+		{
+			DensityShapeOverlay overlay = densityOverlays[i];
+			if (overlay == null) continue;
+			float w = i + 2f;
+			if (!overlay.isActiveAndEnabled) { sum += w * 1000f; continue; }
+			Matrix4x4 m = overlay.transform.localToWorldMatrix;
+			for (int k = 0; k < 16; k++) sum += m[k] * w * (k + 3);
+			sum += (overlay.Radius * 7f + overlay.Height * 11f + overlay.InjectRate * 13f + overlay.MaxDensity * 17f) * w;
+		}
+		return sum;
 	}
 
 	float[,,] tickStart;
@@ -564,6 +598,7 @@ public class MarchingCubesVolume : MonoBehaviour
 	/// </summary>
 	public void ModifyTerrain(Vector3 worldPosition, float brushRadius, float strength)
 	{
+		idle = false; // a brush stroke wakes the simulation, so it decays as before
 		EnsureDensityReady();
 
 		Vector3 localPosition = transform.InverseTransformPoint(worldPosition);

@@ -118,14 +118,23 @@ public sealed class HeatHaze : MonoBehaviour
     {
         float target = ReadIntensity();
         shown = Mathf.MoveTowards(shown, target, Time.deltaTime * (target > shown ? 0.8f : 0.4f));
-        if (shown > threshold) Draw();
+        if (shown <= threshold) return;
+        // Scenery heat (no creature, e.g. canyon steam) is many sources at once: only drawn within 170 m of the camera.
+        if (creature == null && boneChild == null && boneKiln == null)
+        {
+            Camera cam = Camera.main;
+            if (cam != null && (cam.transform.position - transform.position).sqrMagnitude > 170f * 170f) return;
+        }
+        Draw();
     }
 
     private float ReadIntensity()
     {
         if (boneKiln != null) return Mathf.Max(baseline, boneKiln.Warmth);
         if (boneChild != null) return boneChild.Warmth;
-        if (creature == null || creature.IsDead) return 0f;
+        // Without a creature (scenery heat such as canyon steam) the baseline is the intensity.
+        if (creature == null) return baseline;
+        if (creature.IsDead) return 0f;
         return Mathf.Max(baseline, Mathf.Clamp01(creature.Heat / fullHeat));
     }
 

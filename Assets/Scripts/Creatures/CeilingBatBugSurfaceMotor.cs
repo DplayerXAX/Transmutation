@@ -113,8 +113,9 @@ public sealed class CeilingBatBugSurfaceMotor : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             RaycastHit hit = hits[i];
+            // Terrain (layer 7) is never a creature: skip the parent lookup, whose misses are costly in the editor.
             if (hit.distance >= best || hit.collider.attachedRigidbody == body ||
-                hit.collider.GetComponentInParent<Creature>() != null) continue;
+                (hit.collider.gameObject.layer != 7 && hit.collider.GetComponentInParent<Creature>() != null)) continue;
             nearest = hit;
             best = hit.distance;
         }

@@ -189,6 +189,24 @@ It only reads heat; it never changes it.
   `HeatHaze.Attach`.
 - **Cost:** one draw per source. The dotted shell mesh (Fibonacci spheres) is built once per count and shared;
   radius, folds and colour are all in the vertex shader.
+- **Bone mother:** wider and deeper than before (radius 20, fold 0.11, 5 shells) and faintly visible while cold
+  (`baseline` 0.3, which also counts for the mother).
+- **Scenery heat:** a HeatHaze on an object without a creature shows its `baseline` as intensity. Flame Canyon's
+  `CanyonSteam` (Realm) can use this (`look` = DottedShells: 3-4 stacked hazes per seep). Its default look is
+  Shimmer: one camera-facing column per seep drawn with `Capstone/Effects/HeatShimmer` (Effects/Resources) that bends
+  the scene behind it in climbing waves through the URP Opaque Texture, with a few warm dots drifting up; SmokePuffs
+  is the original particle steam. Scenery hazes are only drawn within 170 m of the camera.
+
+### Filter Moss
+
+`FilterMoss` (World/`FilterMossGrowth` plants it): a dark moss cushion with glassy tips that glows only when sunlight
+reaches it through water (it marches the sun ray through `WaterSystem.Sample`; terrain blocks it). More water on the
+way = brighter; the colour is the water's `tintColor`; within 3 m of water it is wet and glows at half strength.
+With no water it fades to black. Lit moss shows an unfogged halo and, within 140 m, a small lamp (distant landmark).
+RMB carries it like any creature; set it down under water to light a new spot. In Scene_World `FilterMossGrowth`
+boots itself, waits for the terrain and water, and plants up to 60 cushions at water edges and under hanging blobs;
+the Console reports how many are lit. Known limit: shore moss away from the sun's path through water stays at half
+glow or dark.
 
 ## Other creatures
 

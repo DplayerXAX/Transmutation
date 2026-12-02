@@ -52,9 +52,87 @@ public sealed class CanyonSteam : MonoBehaviour
         rimHeight = rim;
     }
 
+    public enum Look { Shimmer, DottedShells, SmokePuffs }
+
+    [Header("Look")]
+    [Tooltip("Shimmer: rising heat waves that bend what is behind them, with a few warm dots climbing (default). " +
+             "DottedShells: stacked heat-haze shells. SmokePuffs: the first soft smoke puffs.")]
+    [SerializeField] private Look look = Look.Shimmer;
+    [Tooltip("Width of a shimmer column (metres).")]
+    [Min(1f)] [SerializeField] private float shimmerWidth = 7f;
+    [Tooltip("How far the shimmer bends the view (share of the screen).")]
+    [Range(0f, 0.05f)] [SerializeField] private float shimmerStrength = 0.012f;
+
+    private static Material shimmerMaterial;
+
     private void Start()
     {
-        foreach (Vector3 seep in seeps) plumes.Add(BuildPlume(seep));
+        foreach (Vector3 seep in seeps)
+        {
+            if (look == Look.Shimmer) BuildShimmer(seep);
+            else if (look == Look.DottedShells) BuildHazeColumn(seep);
+            else plumes.Add(BuildPlume(seep));
+        }
+    }
+
+    /// <summary>
+    /// A column of rising heat over a seep: a camera-facing quad from the floor to above the rim drawn with
+    /// Capstone/Effects/HeatShimmer, which bends the scene behind it in climbing waves (strongest low down).
+    /// </summary>
+    private void BuildShimmer(Vector3 at)
+    {
+        if (shimmerMaterial == null)
+        {
+            Shader shader = Resources.Load<Shader>("HeatShimmer");
+            if (shader == null) { BuildHazeColumn(at); return; }
+            shimmerMaterial = new Material(shader) { name = "Canyon heat shimmer (runtime)", hideFlags = HideFlags.DontSave };
+            shimmerMaterial.SetFloat("_Strength", shimmerStrength);
+        }
+        float height = Mathf.Max(6f, rimHeight - at.y + 10f), w = shimmerWidth * 0.5f;
+        var mesh = new Mesh { name = "Canyon heat shimmer", hideFlags = HideFlags.DontSave };
+        mesh.SetVertices(new[] { new Vector3(-w, 0f, 0f), new Vector3(w, 0f, 0f), new Vector3(w, height, 1f), new Vector3(-w, height, 1f) });
+        mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+        // The vertex shader turns the quad to the camera, so give the bounds the full round size.
+        mesh.bounds = new Bounds(new Vector3(0f, height * 0.5f, 0f), new Vector3(shimmerWidth, height, shimmerWidth) + Vector3.one * height * 0.5f);
+        var go = new GameObject("Canyon Heat Shimmer");
+        go.transform.SetParent(transform, false);
+        go.transform.SetPositionAndRotation(at + Vector3.up * 0.2f, Quaternion.identity);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = shimmerMaterial;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        var block = new MaterialPropertyBlock();
+        block.SetFloat("_Seed", Random.Range(0f, 100f));
+        renderer.SetPropertyBlock(block);
+    }
+
+    /// <summary>
+    /// Heat rising from a seep as stacked HeatHaze shells: small, hot and quick at the floor, wider, paler and slower
+    /// towards the rim, each layer swelling out in folded dotted shells (Capstone/Effects/HeatHaze).
+    /// </summary>
+    private void BuildHazeColumn(Vector3 at)
+    {
+        float climb = Mathf.Max(4f, rimHeight - at.y);
+        int layers = climb > 24f ? 4 : 3;
+        for (int i = 0; i < layers; i++)
+        {
+            float t = layers == 1 ? 0f : i / (float)(layers - 1);
+            var go = new GameObject("Canyon Heat");
+            go.transform.SetParent(transform, false);
+            go.transform.position = at + Vector3.up * (0.6f + climb * Mathf.Lerp(0.04f, 0.8f, t));
+            var haze = go.AddComponent<HeatHaze>();
+            haze.baseline = Mathf.Lerp(0.95f, 0.55f, t);
+            haze.inner = Mathf.Lerp(0.6f, 2.5f, t);
+            haze.radius = Mathf.Lerp(seepRadius * 1.8f, puffSize.y * 0.9f, t);
+            haze.shells = 3;
+            haze.dotsPerShell = Mathf.RoundToInt(Mathf.Lerp(700f, 1600f, t));
+            haze.cycle = Mathf.Lerp(2.6f, 6f, t) + Random.Range(-0.3f, 0.3f);
+            haze.fold = Mathf.Lerp(0.08f, 0.13f, t);
+            haze.opacity = Mathf.Lerp(0.5f, 0.28f, t);
+            haze.heatColor = Color.Lerp(new Color(1f, 0.42f, 0.08f), new Color(1f, 0.78f, 0.55f), t);
+            haze.troughColor = Color.Lerp(new Color(0.6f, 0.05f, 0.03f), new Color(0.55f, 0.38f, 0.3f), t);
+        }
     }
 
     private void FixedUpdate()
