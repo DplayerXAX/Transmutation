@@ -43,6 +43,26 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
         !(c is SeaAngelCreature || c is DimensionStone || c is LeashBubble || c is BirdCreature || c is ErosiveFluidDroplet || c is ProjectileCreature || c is BlastCore ||
           c is GlowBee || c is SquirrelFood || c is GlowHoney);
 
+    // Scene_World is not edited by hand, so it gets its sleeper at run time (like WorldStreaming): without one,
+    // every creature on the map runs its full logic at any distance.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot()
+    {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneLoaded;
+        AddToWorld(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+    }
+    static void SceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => AddToWorld(scene);
+    static void AddToWorld(UnityEngine.SceneManagement.Scene scene)
+    {
+        if (WorldStreaming.FindRoot(scene) == null) return;
+        foreach (var existing in FindObjectsByType<CreatureSleep>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (existing.gameObject.scene == scene) return;
+        var host = new GameObject("Creature sleep (runtime)");
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(host, scene);
+        host.AddComponent<CreatureSleep>();
+    }
+
     void OnEnable()
     {
         if(!Application.isPlaying)return;

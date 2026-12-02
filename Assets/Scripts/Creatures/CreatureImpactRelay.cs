@@ -11,16 +11,75 @@ public sealed class CreatureImpactRelay : MonoBehaviour
     private float reportedStep = float.NegativeInfinity;
     private readonly HashSet<int> reportedBodies = new HashSet<int>();
 
+    private float nextBodyLookup;
+    private int listIndex = -1;
+
+    // One shared FixedUpdate samples every relay (hundreds of them) instead of one script call each per physics step.
+    private static readonly List<CreatureImpactRelay> active = new List<CreatureImpactRelay>();
+    private static Sampler sampler;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { active.Clear(); sampler = null; }
+
     internal void Initialize(Creature creature)
     {
         owner = creature;
         body = GetComponent<Rigidbody>();
     }
 
-    private void FixedUpdate()
+    private void OnEnable()
     {
-        if (body == null) body = GetComponent<Rigidbody>();
-        velocityBeforeStep = body != null && !body.isKinematic ? body.linearVelocity : Vector3.zero;
+        if (listIndex >= 0) return;
+        listIndex = active.Count;
+        active.Add(this);
+        if (sampler == null && Application.isPlaying)
+        {
+            var host = new GameObject("Creature impact sampler") { hideFlags = HideFlags.HideInHierarchy };
+            DontDestroyOnLoad(host);
+            sampler = host.AddComponent<Sampler>();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (listIndex < 0) return;
+        int last = active.Count - 1;
+        if (listIndex < last && listIndex < active.Count)
+        {
+            active[listIndex] = active[last];
+            active[listIndex].listIndex = listIndex;
+        }
+        if (last >= 0) active.RemoveAt(last);
+        listIndex = -1;
+    }
+
+    private void SampleVelocity()
+    {
+        if (body == null)
+        {
+            // A body may be added after the relay; look again now and then, not every physics step.
+            if (Time.fixedTime < nextBodyLookup) { velocityBeforeStep = Vector3.zero; return; }
+            nextBodyLookup = Time.fixedTime + 1f;
+            body = GetComponent<Rigidbody>();
+            if (body == null) { velocityBeforeStep = Vector3.zero; return; }
+        }
+        velocityBeforeStep = !body.isKinematic ? body.linearVelocity : Vector3.zero;
+    }
+
+    [DefaultExecutionOrder(1000)]
+    private sealed class Sampler : MonoBehaviour
+    {
+        private void FixedUpdate()
+        {
+            // Runs after other scripts' FixedUpdate, so velocities they set this step are included, as the physics step sees them.
+            for (int i = 0; i < active.Count; i++)
+            {
+                var relay = active[i];
+                if (relay != null) relay.SampleVelocity();
+            }
+        }
+
+        private void OnDestroy() { if (sampler == this) sampler = null; }
     }
 
     private void OnCollisionEnter(Collision collision)

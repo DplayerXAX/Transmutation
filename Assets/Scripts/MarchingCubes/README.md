@@ -103,6 +103,9 @@ decay toward 0 → registered overlays inject density → dirty chunks rebuild.
 - Grid: `numPointsPerAxis`, `spacing`, `chunkSizeCubes`. Mesh: `chunkMaterial`, `generateChunkColliders`.
 - Simulation: `decaySpeed`, `densityEpsilon`, `forceBoundaryEmpty` (keeps the surface off the grid edge).
 - `MarchingCubesChunk` owns one chunk's mesh and collider; density stays on the volume.
+- Distance: beyond 35 m / 70 m from the camera it ticks 2.5x / 6x less often; beyond `pauseBeyond` (default 120 m from
+  the grid's edge, 0 = never) it stops, keeping its mesh and colliders. Brush edits still apply while paused. Meshing
+  reuses its buffers, so a rebuild allocates nothing per cube (it was about 4.6 MB of garbage per frame in Scene_World).
 
 **DensityShapeOverlay** — a Sphere, Capsule or Cylinder that injects density into a volume with a smooth
 falloff (`injectRate`, `maxDensity`, or `stampDensity`). Sizes are world units; transform scale is ignored.
