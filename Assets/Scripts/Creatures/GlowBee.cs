@@ -17,6 +17,10 @@ public sealed class GlowBee : Creature
     [Min(0.5f)] [SerializeField] private float playerInterestRange = 5f;
     [Min(0.5f)] [SerializeField] private float orbitSeconds = 3f;
     private Vector3 destination;
+    private const int AvoidProbeEvery = 3;
+    private int avoidStep = -1;
+    private bool avoiding;
+    private Vector3 avoidNormal;
     private Transform leftWing, rightWing;
     public Activity State { get; private set; }
     public float CarriedNectar => nectar;
@@ -29,6 +33,8 @@ public sealed class GlowBee : Creature
         SetCreatureName("Glow Bee");
         SetFoodAndDiet(FoodTag.Meat, FoodTag.None);
         if (Luminosity <= 0f) SetLuminosity(50f);
+        // The first probe lands on step 1, 2 or 3 depending on the bee, which spreads the probes across steps.
+        avoidStep = AvoidProbeEvery - 1 - Mathf.Abs(GetInstanceID()) % AvoidProbeEvery;
         body = GetComponent<Rigidbody>();
         body.useGravity = false;
         body.isKinematic = false;
@@ -143,9 +149,19 @@ public sealed class GlowBee : Creature
         Vector3 offset = destination - body.position;
         Vector3 desired = Vector3.ClampMagnitude(offset * 3f, flightSpeed * (State == Activity.Fleeing ? 1.5f : 1f));
         // Steer around physical scenery. Silk remains catchable, including while fleeing.
-        if (desired.sqrMagnitude > 0.1f && ReflectionPhysics.SphereCast(body.position, 0.16f, desired.normalized,
-                out RaycastHit hit, 0.75f, colony.SceneryLayers, QueryTriggerInteraction.Ignore))
-            desired = Vector3.ProjectOnPlane(desired, hit.normal) + hit.normal * 0.6f + Vector3.up * 0.8f;
+        // The probe runs every third physics step (staggered per bee); the steps between reuse its answer.
+        if (desired.sqrMagnitude > 0.1f)
+        {
+            if (++avoidStep >= AvoidProbeEvery)
+            {
+                avoidStep = 0;
+                avoiding = ReflectionPhysics.SphereCast(body.position, 0.16f, desired.normalized,
+                    out RaycastHit hit, 0.75f, colony.SceneryLayers, QueryTriggerInteraction.Ignore);
+                if (avoiding) avoidNormal = hit.normal;
+            }
+            if (avoiding) desired = Vector3.ProjectOnPlane(desired, avoidNormal) + avoidNormal * 0.6f + Vector3.up * 0.8f;
+        }
+        else avoiding = false;
         SetLocomotionVelocity(Vector3.MoveTowards(body.linearVelocity, desired, 10f * Time.fixedDeltaTime));
         if (desired.sqrMagnitude > 0.05f)
             body.MoveRotation(Quaternion.Slerp(body.rotation, Quaternion.LookRotation(desired), Time.fixedDeltaTime * 6f));

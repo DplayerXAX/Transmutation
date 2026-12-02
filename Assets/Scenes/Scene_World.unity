@@ -115628,6 +115628,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -215407,6 +215408,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -216160,6 +216162,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -822086,6 +822089,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1125765,6 +1125769,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1290865,6 +1290870,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1465906,6 +1465912,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1636847,6 +1636854,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1929891,6 +1929899,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000
@@ -1992873,6 +1992882,7 @@ MonoBehaviour:
   resetOnValidate: 1
   decaySpeed: 1
   simulationInterval: 0.05
+  pauseBeyond: 120
   densityEpsilon: 0.0001
   forceBoundaryEmpty: 1
   boundaryDensity: -1000000

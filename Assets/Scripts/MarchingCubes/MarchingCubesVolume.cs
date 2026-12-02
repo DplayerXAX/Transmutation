@@ -38,6 +38,10 @@ public class MarchingCubesVolume : MonoBehaviour
 	[Tooltip("Seconds between decay+inject simulation ticks.")]
 	[SerializeField] float simulationInterval = 0.05f;
 
+	[Tooltip("The simulation pauses while the camera is further than this from the edge of the grid (metres). The shape and its colliders stay as they are; brush edits still apply. 0 = never pause.")]
+	[Min(0f)]
+	[SerializeField] float pauseBeyond = 120f;
+
 	[Tooltip("Densities with |d| <= this are treated as 0 and skipped during decay.")]
 	[SerializeField] float densityEpsilon = 0.0001f;
 
@@ -158,16 +162,23 @@ public class MarchingCubesVolume : MonoBehaviour
 			return;
 		}
 
-		simulationTimer += Time.deltaTime;
-		// Further from the camera, it simulates less often (the shape is the same, it just updates less smoothly).
+		// Further from the camera, it simulates less often (the shape is the same, it just updates less smoothly),
+		// and beyond pauseBeyond it stops: rebuilding meshes and colliders nobody can see is the costliest part.
 		float interval = simulationInterval;
 		Camera view = Camera.main;
 		if (view != null)
 		{
 			float distance = Vector3.Distance(view.transform.position, transform.position);
+			float edgeDistance = distance - GridHalfExtent * 1.7320508f * MaxScale();
+			if (pauseBeyond > 0f && edgeDistance > pauseBeyond)
+			{
+				simulationTimer = 0f;
+				return;
+			}
 			if (distance > 70f) interval *= 6f;
 			else if (distance > 35f) interval *= 2.5f;
 		}
+		simulationTimer += Time.deltaTime;
 		if (simulationTimer < interval)
 		{
 			return;
@@ -195,11 +206,13 @@ public class MarchingCubesVolume : MonoBehaviour
 			tickStart = new float[numPointsPerAxis, numPointsPerAxis, numPointsPerAxis];
 		}
 		System.Array.Copy(densities, tickStart, densities.Length);
-		var dirtyBefore = dirtyChunks.Count > 0 ? new List<MarchingCubesChunk>(dirtyChunks) : null;
+		rebuildQueue.Clear();
+		rebuildQueue.AddRange(dirtyChunks);
 		DecayDensities(dt);
 		InjectFromOverlays(dt);
 		dirtyChunks.Clear();
-		if (dirtyBefore != null) dirtyChunks.UnionWith(dirtyBefore);
+		dirtyChunks.UnionWith(rebuildQueue);
+		rebuildQueue.Clear();
 		MarkChangedSince(tickStart);
 		idle = shapesStill && dirtyChunks.Count == 0;
 		RebuildDirtyChunks();
@@ -228,6 +241,21 @@ public class MarchingCubesVolume : MonoBehaviour
 	}
 
 	float[,,] tickStart;
+
+	float MaxScale()
+	{
+		Vector3 s = transform.lossyScale;
+		return Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+	}
+
+	// Reused by every chunk rebuild, so meshing allocates nothing per cube or per chunk.
+	readonly List<MarchingCubesChunk> rebuildQueue = new List<MarchingCubesChunk>();
+	readonly List<Vector3> meshVertices = new List<Vector3>();
+	readonly List<int> meshTriangles = new List<int>();
+	readonly Dictionary<Vector3, int> meshVertexLookup = new Dictionary<Vector3, int>();
+	readonly Vector3[] cubeCornerPositions = new Vector3[8];
+	readonly float[] cubeCornerDensities = new float[8];
+	readonly Vector3[] cubeEdgeVertices = new Vector3[12];
 
 	/// <summary>Marks dirty the chunks round every sample that differs from the given copy of the field.</summary>
 	void MarkChangedSince(float[,,] previous)
@@ -850,12 +878,13 @@ public class MarchingCubesVolume : MonoBehaviour
 			return;
 		}
 
-		var toRebuild = new List<MarchingCubesChunk>(dirtyChunks);
+		rebuildQueue.Clear();
+		rebuildQueue.AddRange(dirtyChunks);
 		dirtyChunks.Clear();
 
-		for (int i = 0; i < toRebuild.Count; i++)
+		for (int i = 0; i < rebuildQueue.Count; i++)
 		{
-			MarchingCubesChunk chunk = toRebuild[i];
+			MarchingCubesChunk chunk = rebuildQueue[i];
 			if (chunk == null)
 			{
 				continue;
@@ -863,6 +892,7 @@ public class MarchingCubesVolume : MonoBehaviour
 
 			RebuildChunk(chunk);
 		}
+		rebuildQueue.Clear();
 	}
 
 	void RebuildChunk(MarchingCubesChunk chunk)
@@ -875,9 +905,12 @@ public class MarchingCubesVolume : MonoBehaviour
 		int cubeEndY = Mathf.Min(cubeStartY + chunkSizeCubes, cubesPerAxis);
 		int cubeEndZ = Mathf.Min(cubeStartZ + chunkSizeCubes, cubesPerAxis);
 
-		var vertices = new List<Vector3>();
-		var triangles = new List<int>();
-		var vertexLookup = new Dictionary<Vector3, int>();
+		var vertices = meshVertices;
+		var triangles = meshTriangles;
+		var vertexLookup = meshVertexLookup;
+		vertices.Clear();
+		triangles.Clear();
+		vertexLookup.Clear();
 
 		for (int x = cubeStartX; x < cubeEndX; x++)
 		{
@@ -899,8 +932,8 @@ public class MarchingCubesVolume : MonoBehaviour
 		List<int> triangles,
 		Dictionary<Vector3, int> vertexLookup)
 	{
-		var cornerPositions = new Vector3[8];
-		var cornerDensities = new float[8];
+		var cornerPositions = cubeCornerPositions;
+		var cornerDensities = cubeCornerDensities;
 
 		for (int i = 0; i < 8; i++)
 		{
@@ -916,7 +949,7 @@ public class MarchingCubesVolume : MonoBehaviour
 			return;
 		}
 
-		var edgeVertices = new Vector3[12];
+		var edgeVertices = cubeEdgeVertices;
 		for (int edgeIndex = 0; edgeIndex < 12; edgeIndex++)
 		{
 			int cornerA = EdgeConnections[edgeIndex, 0];

@@ -25,9 +25,19 @@ public sealed class CursorRelock : MonoBehaviour
         go.AddComponent<CursorRelock>();
     }
 
+    private void OnEnable() => UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneLoaded;
+    private void OnDisable() => UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneLoaded;
+    private void SceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        player = null;
+        nextLook = 0f;
+    }
+
     private void Update()
     {
-        if (Time.unscaledTime >= nextLook || player == null)
+        // Look the scene up only when it changed or the player is missing (at most once a second): each lookup
+        // searches every object in the scene, which costs milliseconds in a big world.
+        if (player == null && Time.unscaledTime >= nextLook)
         {
             nextLook = Time.unscaledTime + 1f;
             player = FindFirstObjectByType<SmoothFirstPersonController>();

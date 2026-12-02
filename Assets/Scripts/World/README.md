@@ -104,6 +104,12 @@ review shots to ArtCaptures/Flora).
 
 Scene_World's decoration groups (region decor, placeholder forest and ruins, Cistern decor) are switched off just before Play copies the open scene (and back on when Play ends), and in built scenes, so they cost nothing while it loads. The scene file is unchanged, though the open scene shows as modified after Play. `WorldStreaming` wakes each object when the player comes within its group's radius (150 to 220 m), nearest first, inside a per-frame time budget; `LoadingVeil` waits for the objects around the start. Add only groups that gameplay code does not look up: an object still asleep has not run Awake and is not found by Find calls. To check it, write `run` to `Temp/StreamCheck.request` with Scene_World open (`Editor/WorldStreamingCheck`): it visits surface spots in Play, reports near objects still off in `Temp/StreamCheck.status`, and saves shots to `ArtCaptures/Streaming`.
 
+Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
+(`Creature sleep (runtime)`, any scene with the `World — combined map` root). Tentacles pause beyond 75 m and the other
+quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
+2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
+33 ms; with those three off at the same spot, 92 ms.
+
 Water follows the player too: `FluidNearPlayer` runs the water only within the fluid system's visual distance (+10 m) of its springs, stops springs and rain and clears droplets while the player is in the caves (below y -30, back on above -22), and pauses water for 30 s if frames stay above 120 ms while it flows.
 
 ## Graphics quality presets (`GraphicsQuality`, `Editor/GraphicsQualityBench`)

@@ -174,7 +174,8 @@ Boots itself in every scene. While the first-person player is walking (its contr
 mouse locked: on regaining window focus, and on any click into the game while the mouse is loose (alt-tab, Escape in
 the editor), it locks and hides it again (letting go first, so the editor really takes it back). The reflection space
 turns the walking controller off and the main menu has no player, so their free mouse is left alone; showcase scenes
-with their own mouse menus are skipped.
+with their own mouse menus are skipped. It looks the player and showcases up only after a scene loads or while the player is
+missing (at most once a second), since each lookup searches the whole scene.
 
 ## Carry and interaction
 

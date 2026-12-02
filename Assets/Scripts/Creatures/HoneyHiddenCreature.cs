@@ -25,7 +25,7 @@ public sealed class HoneyHiddenCreature : MonoBehaviour
     {
         for (Transform current = child; current != null; current = current.parent)
         {
-            if (current.tag == "transparent") return true;
+            if (current.CompareTag("transparent")) return true;
             if (current == root) break;
         }
         return false;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -11,7 +12,7 @@ public sealed class PlayerHoneyEffects : MonoBehaviour
     [Tooltip("Luminosity added by the temporary honey effect. Refreshing honey does not stack it.")]
     [Min(0f)] [SerializeField] private float coatingLuminosity = 50f;
     [Min(1f)] [SerializeField] private float nestReadDistance = 5f;
-    private float sightRemaining, nextScan;
+    private float sightRemaining, nextScan, nextColonySearch;
     private HoneyLuminosityEffect coating;
     private PlayerCreatureCarrier carrier;
     private PlayerCreatureStats stats;
@@ -95,9 +96,49 @@ public sealed class PlayerHoneyEffects : MonoBehaviour
         if (Time.time >= nextScan)
         {
             nextScan = Time.time + 0.5f;
-            RefreshTargets();
+            RefreshHiddenCreatures();
         }
+        DiscoverHiddenCreatures();
         RefreshNearbyNest();
+    }
+
+    // Creatures already known to have hidden ("transparent") visuals are refreshed every half second, as before.
+    // Finding new ones walks the registry a few creatures per frame instead of searching the whole scene.
+    private const int DiscoveriesPerFrame = 24;
+    private readonly List<HoneyHiddenCreature> hidden = new List<HoneyHiddenCreature>();
+    private int discoveryCursor;
+
+    private void RefreshHiddenCreatures()
+    {
+        bool sight = HasHoneySight;
+        for (int i = hidden.Count - 1; i >= 0; i--)
+        {
+            if (hidden[i] == null) { hidden.RemoveAt(i); continue; }
+            hidden[i].SetSight(sight);
+        }
+    }
+
+    private void DiscoverHiddenCreatures()
+    {
+        IReadOnlyList<Creature> all = CreatureRegistry.All;
+        int visits = Mathf.Min(DiscoveriesPerFrame, all.Count);
+        for (int i = 0; i < visits; i++)
+        {
+            if (discoveryCursor >= all.Count) discoveryCursor = 0;
+            Track(all[discoveryCursor++]);
+        }
+    }
+
+    private void Track(Creature creature)
+    {
+        if (creature == null || creature is SeaAngelCreature || creature.gameObject.scene != gameObject.scene) return;
+        if (!creature.TryGetComponent(out HoneyHiddenCreature visibility))
+        {
+            if (!HoneyHiddenCreature.HasTaggedVisual(creature)) return;
+            visibility = creature.gameObject.AddComponent<HoneyHiddenCreature>();
+            visibility.SetSight(HasHoneySight);
+        }
+        if (!hidden.Contains(visibility)) hidden.Add(visibility);
     }
 
     internal void AdvanceTime(float seconds)
@@ -114,23 +155,23 @@ public sealed class PlayerHoneyEffects : MonoBehaviour
         if (hadSight != HasHoneySight) RefreshTargets();
     }
 
+    /// <summary>Full pass, used when sight starts or ends so every hidden creature changes at once.</summary>
     private void RefreshTargets()
     {
-        foreach (Creature creature in FindObjectsByType<Creature>(FindObjectsSortMode.None))
-        {
-            if (creature is SeaAngelCreature || creature.gameObject.scene != gameObject.scene) continue;
-            var visibility = creature.GetComponent<HoneyHiddenCreature>();
-            bool tagged = HoneyHiddenCreature.HasTaggedVisual(creature);
-            if (visibility == null && tagged) visibility = creature.gameObject.AddComponent<HoneyHiddenCreature>();
-            if (visibility != null) visibility.SetSight(HasHoneySight);
-        }
+        IReadOnlyList<Creature> all = CreatureRegistry.All;
+        for (int i = 0; i < all.Count; i++) Track(all[i]);
+        RefreshHiddenCreatures();
     }
 
     private void RefreshNearbyNest()
     {
-        if (colony == null)
+        if (colony == null && Time.unscaledTime >= nextColonySearch)
+        {
+            // Scenes without bees would otherwise search the whole scene every frame.
+            nextColonySearch = Time.unscaledTime + 1f;
             foreach (GlowBeeColony candidate in FindObjectsByType<GlowBeeColony>(FindObjectsSortMode.None))
                 if (candidate.gameObject.scene == gameObject.scene) { colony = candidate; break; }
+        }
         nearbyNest = null;
         if (colony == null) return;
         float nearest = nestReadDistance * nestReadDistance;
