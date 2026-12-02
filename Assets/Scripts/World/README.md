@@ -352,6 +352,35 @@ materials (that is the backup); set `StylizedLook.UseByDefault = false` to start
 - Batch before/after captures: `Editor/StylizedRimPreview.Batch` with `-stylizedPreview` (run in a project copy)
   -> `ArtCaptures/StylizedRim/*.png` (left old, right new), log `Logs/StylizedRimPreview.txt`.
 
+## Black Flow Contours density
+
+`Shaders/World/BlackFlowContours.shader` exposes **Contour Density** (`_LineDensity`) over **0.1-40**. Lower values space the contour lines farther apart; try 0.5-2 for sparse lines. The shader's internal minimum is also 0.1, so values below 1 remain effective. Existing material values and the default of 18 are preserved. **Pattern Scale** independently controls the world-space size of the flow pattern.
+
+Density also decreases with world-space elevation. **Low Area Top (World Y)** (`_LowAreaTop`, default 8) sets the upper boundary of the full-density low area; raising it expands that area. **High Area Starts (World Y)** (`_HighAreaStart`, default 24) is where the smooth transition finishes. **High Area Density Multiplier** (`_HighDensityRatio`, default 0.25) scales the base density at and above that elevation. Set it to 1 for uniform density. Both height fields accept negative coordinates and should be ordered low < high; the shader guards a collapsed/reversed interval with a minimum 0.01 m transition. The absolute density minimum remains 0.1. These settings belong to each material, so different objects can use different height bands.
+
+## Main forest oyster trees
+
+Four standalone drag-and-drop versions are saved in `Assets/Prefabs/WorldDecor/OysterTrees/`: 3.4 m / 1 layer, 7.6 m / 2 layers, 10.3 m / 3 layers, and 16 m / 4 layers. See the [prefab guide](../../Prefabs/WorldDecor/OysterTrees/README.md) for placement, independent materials, LODs, static stalk collision, rebuild/validation menus and limits. These baked Prefabs do not need the main forest generator and do not change scenes. Their independent `Assets/Materials/World/OysterTrees/` materials preserve user shader edits when rebuilt.
+
+`Editor/WorldForestOysterTrees.cs` and `World/OysterForestGeometry.cs` reshape only Scene_World's `02 Placeholder forest` into closed round-to-oval oyster caps with rounded fleshy lips, a narrow rear joined into the stalk, and decurrent underside gills. Every cap has a complete perimeter, upper skin, underside and curved edge wall. Both LODs keep the oval silhouette and rolled edge; the near LOD has finer gills. Adjacent cap bearings differ by 123-147 degrees. `Shaders/World/OysterForest.shader` fades from pale mint nearby to deep green over 8-70 m from the rendering camera.
+
+Open Scene_World outside Play mode and run **Tools > Capstone > World Map > Reshape Main Forest As Oyster Mushrooms (Assets Only)** to rebuild. The command updates existing `WorldForestUnified`/`WorldForestFinish` mesh sub-assets, two plant materials and the thin green outline material in place, retaining GUIDs, file IDs and existing references. It does not save scenes or rebuild the world. It rejects destination meshes/materials shared by loaded objects outside the main forest. Other scenes referencing these same generated assets also see the revised geometry.
+
+`OysterForestVisuals` bootstraps only this main forest, including inactive streamed trees. Original height ordering is redistributed from one fifth of the original maximum through that maximum (currently 3.198-15.988 m): 15% occupy the short band (20-40% of maximum), 75% the medium band (40-72%), and 10% the upper band (72-100%). World heights below 5.5/9/12.5 m have 1/2/3 layers; taller trees have 4. Each upper cap is larger than the preceding one (bottom-to-top radius factor 0.35-1). The upper skin is a low, full convex dome (profile coefficient 0.36, previously 0.65), with no flat plateau; the underside follows that same dome with a fleshy thickness, and its gill ridges follow the curved underside exactly. The base crown radius is 21% of tree height (previously 17%), with a deterministic per-layer minor/major axis ratio of 0.64-1, mixing elongated ovals and near-circles in both LODs. The rolled lip retains volume.
+
+Every tree generates its stalk and both crown LODs from the same height, bearing and curvature, avoiding mismatched shared-mesh junctions. Crown width also follows the actual world height rather than stretching only Y. Before generating, the pass reserves conservative canopy volumes, tallest first: it rotates the whole layer arrangement to avoid neighbouring stems and crowns, then reduces crown width if needed. Internal cap bearings remain 123-147 degrees apart. Reservations include fleshy lip/curvature margins; `ClearanceFailures` and the final `ClearanceConflicts` report unresolved neighbouring-tree envelopes. This clearance does not test unrelated rocks, terrain or creatures.
+
+The tree root and ecological anchors stay fixed; the trunk collider height, centre and radius follow the new body. Outlines and both LOD bounds use the matching generated geometry. Runtime meshes are released when the forest unloads. Edit mode shows the shared asset defaults; Play mode resolves individual heights, sizes and clearance.
+
+Verification: compile and rebuild; inspect top/side views and the dense grove; in Play mode check all 795 trees' layer counts, approximately 3.2-16 m heights, and zero final canopy/stem reservation conflicts. Captures/results are in `ArtCaptures/OysterForest/`. Crowns remain decorative, without new platform colliders. Rerun this pass after older forest art tools. The body shader is `Capstone/World/Midnight Bubble Oyster` (`OysterForest.shader`): transparent blue glass caps with pale edges, Fresnel reflection, bubble highlights, a solid bright rolled lip, deep-blue underside and white gill lines. Stalks are opaque deep blue without Fresnel or extruded outlines. Vertex alpha remains the surface contract: stalk 0, top .25, underside .65, ridge .78, lip 1. Angular coordinates interpolate directions to avoid a false UV-seam stripe.
+
+`OysterGlowOutline.shader` draws only the rolled lip, without depth writes, so it cannot fill the transparent cap with an opaque inverted hull. Cap Center Opacity, Cap Edge Opacity, Underside Opacity and Glass Reflection Strength control clarity. Color controls remain in the material Inspector. Caps use premultiplied transparency with no depth writes; stalk materials use geometry queue and depth writes. Overlapping transparent caps retain Unity renderer-sorting limitations. No scene lighting or Bloom settings are changed.
+
+`OysterTreeMaterialSync` mirrors Shader and material settings bidirectionally between the three original standalone materials (`Assets/Materials/World/OysterTrees/`) and their main-grove equivalents (`ForestCrown_OrganicInk`, `ForestVines_OrganicInk`, `TreeDarkBrownOutline`). It polls Inspector edits, supports Undo and saves material assets after edits settle; it never saves scenes. Duplicate materials are excluded for independent styling. Geometry rebuilds preserve authored materials. The explicit Apply Midnight Bubble Look menu resets colors and glass defaults.
+
+The main forest retains its three materials under `Assets/Generated/WorldForestFinish/`; standalone prefabs retain independent materials under `Assets/Materials/World/OysterTrees/`. **Tools > Capstone > World Map > Apply Midnight Bubble Look To Oyster Materials** (`Editor/OysterTreeMaterialSetup.cs`) explicitly restores the authored default shaders/colors on all six materials. It does not touch scenes or meshes. Main-forest geometry rebuild also restores defaults on its three materials; standalone Prefab rebuild preserves the user-edited standalone materials. Inspect `CapTop.png`, `CapDetail.png`, `Forest.png` and `Prefabs.png` under `ArtCaptures/OysterForest/` for current appearance.
+
+
 ## Sky island underside (SkyIslandUnderside)
 
 `World/SkyIslandUnderside.cs` (2026-11-30): when Play starts, Scene_World's "Giant ore gem" (group "08b Giant ore
@@ -363,3 +392,6 @@ prisms (hexagonal, pointed, a few tall and many small, `Resources/SkyIslandQuart
 
 `SettleWhenGroundReady` now sets an object down on the ground-layer surface nearest to where it was placed, not the
 first one hit from 20 m above (field bubble flowers were landing on silk tree crowns and floating).
+
+
+??????? `Capstone/World/Oyster Opaque Stalk` Shader?`OysterStalk.shader`?????????????????????????????????? `Stalk Deep Blue` ????????????????

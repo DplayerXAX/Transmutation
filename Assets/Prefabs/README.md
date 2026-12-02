@@ -51,3 +51,8 @@
 - 保留已有 Prefab 的 `.meta`，避免破坏场景引用。
 - 更新相关 Setup 工具中的路径；按名字选择生物的编辑器工具使用 `CreaturePrefabPaths.Resolve`。
 - 补建蜂蜜和滑板鞋资产的菜单：`Tools > Capstone > Prefabs > Create Missing Honey And Skate Shoes Assets`。该工具保留已存在的 Prefab，不覆盖手工调整。
+
+
+## Standalone oyster trees
+
+Four placeable mushroom-tree forms are in [WorldDecor/OysterTrees](WorldDecor/OysterTrees/README.md): 1-4 cap layers, 3.4-16 m height, saved meshes, two LODs and static stalk collision. Materials for shader replacement are in `Assets/Materials/World/OysterTrees/`.

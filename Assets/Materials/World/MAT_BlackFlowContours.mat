@@ -25,15 +25,16 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _DotDensity: 0.164
+    - _DotDensity: 0.092
     - _DotRadius: 0.005
-    - _DotsPerLoop: 8.8
-    - _FlowSpeed: -0.112
-    - _LineDensity: 4
+    - _DotsPerLoop: 2.41
+    - _FacetStrength: 0
+    - _FlowSpeed: -0.106
+    - _LineDensity: 2.1
     - _LineWidth: 0.002
     - _PatternScale: 0.22
     - _Seed: 37
-    - _WarpStrength: 1.17
+    - _WarpStrength: 1.323
     m_Colors:
     - _BackgroundColor: {r: 0.001, g: 0.001, b: 0.001, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
