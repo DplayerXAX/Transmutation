@@ -40,6 +40,8 @@ public sealed class AerialPerspective : MonoBehaviour
     [Min(1f)] [SerializeField] private float innerHazeDepth = 50f;
     [Tooltip("Metres over which the fog changes when passing between the two worlds.")]
     [Min(0.1f)] [SerializeField] private float blendDistance = 6f;
+    [Tooltip("Rock must be this close overhead (metres) for the inner-world fog; open pits below the crust stay surface-lit.")]
+    [Min(1f)] [SerializeField] private float roofReach = 45f;
 
     [Header("Line Detail")]
     [Tooltip("Lines, hatching and dots start to fade where the haze reaches this strength...")]
@@ -67,6 +69,8 @@ public sealed class AerialPerspective : MonoBehaviour
     private FogMode savedMode;
     private Color savedColor;
     private float savedStart, savedEnd, savedDensity;
+    private float nextRoofCheck;
+    private bool roofed = true;
 
     /// <summary>Puts the haze back to the recommended settings.</summary>
     public void UseRecommendedDistances()
@@ -119,6 +123,17 @@ public sealed class AerialPerspective : MonoBehaviour
             world.ColumnHeights(eye, out float surface, out float ceiling, out _);
             float crustMiddle = (surface + ceiling) * 0.5f;
             target = Mathf.Clamp01((crustMiddle - eye.y) / blendDistance + 0.5f);
+            // Deep open hollows (the mushroom basin) sit below the crust middle but still see the sky: only count
+            // as the inner world when there is rock overhead within reach.
+            if (target > 0f)
+            {
+                if (Time.time >= nextRoofCheck)
+                {
+                    nextRoofCheck = Time.time + 0.2f;
+                    roofed = world.TryFindSurfaceAbove(eye, out float roof) && roof - eye.y < roofReach;
+                }
+                if (!roofed) target = 0f;
+            }
             if (float.IsNaN(groundY))
             {
                 world.ColumnHeights(world.transform.position, out float spawnSurface, out _, out _);

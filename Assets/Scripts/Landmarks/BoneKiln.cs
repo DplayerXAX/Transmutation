@@ -38,6 +38,13 @@ public sealed class BoneKiln : MonoBehaviour
     [SerializeField] private bool placeAtThisObject;
     [Tooltip("0 = off. Otherwise her ground is looked for below this world height, so terrain floating above her (a sky island over the crack) is ignored.")]
     [SerializeField] private float groundBelow = 0f;
+    [Tooltip("Optional pose wedged in a crack (world points, skull end first). Empty: she dives into her sinkhole as usual " +
+             "(in Scene_World the pose of WorldMapTerrain.MotherPose is used). Each point above her neck is centred between the rock walls.")]
+    [SerializeField] private Vector3[] crackPose = new Vector3[0];
+    /// <summary>Off: Scene_World's mother also dives into her sinkhole, as before 2026-12-02.</summary>
+    public static bool UseCrackPose = true;
+    private float launchBase;
+    private bool wedged;
 
     [Header("Shape")]
     [SerializeField] private int seed = 5;
@@ -375,8 +382,14 @@ public sealed class BoneKiln : MonoBehaviour
         if (rimY == float.MaxValue) rimY = surfaceAtCentre;
         mouth = world.SinkholeCentre(sinkholeIndex, rimY, out _);
         float R = holeRadius + 0.5f;
+        launchBase = mouth.y;
+        // Wedged in a crack: the mouth is where her neck goes down, she faces along her own body.
+        Vector3[] pose = CrackPose();
+        bool inCrack = wedged = pose != null;
+        if (inCrack) { rimY = pose[2].y; mouth = pose[2]; launchBase = Mathf.Max(mouth.y, WorldMapTerrain.MotherCrackRim); }
         // With a carved scar she keeps the heading she had when it was carved.
-        Vector3 heading = BoneScar.TryHeading(sinkholeIndex, out Vector3 scarHeading) ? scarHeading : PickHeading(mouth, R);
+        Vector3 heading = inCrack ? Vector3.ProjectOnPlane(pose[pose.Length - 1] - mouth, Vector3.up).normalized
+            : BoneScar.TryHeading(sinkholeIndex, out Vector3 scarHeading) ? scarHeading : PickHeading(mouth, R);
 
         root = new GameObject("Bone Kiln (runtime)").transform;
         root.SetParent(transform, false);
@@ -393,7 +406,8 @@ public sealed class BoneKiln : MonoBehaviour
         }
         float ceiling = ceilingAtCentre - rimY;
         float innerGround = innerGroundAtCentre - rimY;
-        float Ground(float z) => Mathf.Abs(z) < R ? 0f : LocalGround(new Vector3(0f, 0f, z));
+        // In a crack her ground is the crack floor (the fissure below it is open down to the inner world).
+        float Ground(float z) => inCrack || Mathf.Abs(z) < R ? 0f : LocalGround(new Vector3(0f, 0f, z));
         var keys = new List<Vector3>
         {
             Shaft(ceiling - 6f) + Vector3.back * (R * 0.25f),
@@ -407,6 +421,11 @@ public sealed class BoneKiln : MonoBehaviour
             new Vector3(0f, Ground(R + 19f) + 1f, R + 19f),
             new Vector3(0f, Ground(R + 26f) - 4f, R + 26f),
         };
+        if (inCrack)
+        {
+            keys.Clear();
+            foreach (Vector3 point in pose) keys.Add(root.InverseTransformPoint(point));
+        }
         path = CatmullRom(keys, 0.5f);
         var lengths = new float[path.Count];
         for (int i = 1; i < path.Count; i++) lengths[i] = lengths[i - 1] + Vector3.Distance(path[i - 1], path[i]);
@@ -425,13 +444,18 @@ public sealed class BoneKiln : MonoBehaviour
         // Thick over the mouth, thinner down the neck and out to the tail.
         float sMid = 0f;
         { float best = float.MaxValue; for (int i = 0; i < path.Count; i++) { float d = Mathf.Abs(path[i].z); if (path[i].y > 3f && d < best) { best = d; sMid = lengths[i]; } } }
+        if (inCrack) { float highest = float.MinValue; for (int i = 0; i < path.Count; i++) if (path[i].y > highest) { highest = path[i].y; sMid = lengths[i]; } }
         float Radius(float s) => s < sMid ? Mathf.Lerp(1.3f, 2.3f, Mathf.SmoothStep(0f, 1f, s / Mathf.Max(1f, sMid))) : Mathf.Lerp(2.3f, 0.5f, (s - sMid) / Mathf.Max(1f, total - sMid));
 
         // Where the ribs go: from the far rim of the mouth to where the tail sinks.
         var ribStations = new List<float>();
-        for (float s = sMid - R * 1.2f; s < total; s += ribSpacing)
+        float firstRib = sMid - R * 1.2f;
+        // Wedged: ribs brace against the walls on the rising half of the body too, from well above the floor.
+        if (inCrack) for (firstRib = 0f; firstRib < sMid && At(firstRib).y < 9f;) firstRib += 0.5f;
+        for (float s = firstRib; s < total; s += ribSpacing)
         {
             Vector3 c = At(s);
+            if (inCrack && s > sMid && c.y < 9f) break;
             if (c.z < -R * 0.8f) continue;
             if (c.y - Ground(c.z) < 2.2f) { if (c.z > R) break; continue; }
             ribStations.Add(s);
@@ -451,7 +475,8 @@ public sealed class BoneKiln : MonoBehaviour
                     continue;
                 }
                 spineStations.Add(s);
-                s += Radius(s) * 1.65f;
+                // Wedged, her neck and tail hang in the open and bend hard: vertebrae sit closer so no gap shows.
+                s += Radius(s) * (inCrack ? 1.3f : 1.65f);
             }
         }
 
@@ -484,7 +509,10 @@ public sealed class BoneKiln : MonoBehaviour
 
             if (!ribbed) continue;
             for (int side = -1; side <= 1; side += 2)
-                ribs.Add(MakeRib(vertebra.transform, At(s), frame, r, side, order++, At(s).z, R, Ground(At(s).z), random));
+            {
+                BoneRib rib = MakeRib(vertebra.transform, At(s), frame, r, side, order++, At(s).z, R, Ground(At(s).z), random);
+                if (rib != null) ribs.Add(rib);
+            }
         }
 
         // ---- Skull: hanging head down from the ceiling of the inner world ----
@@ -514,7 +542,7 @@ public sealed class BoneKiln : MonoBehaviour
 
         // The old heart used exactly the same bone bowl as the emitters. Make it an actual,
         // visually distinct fire source too; its delayed placement cannot bury it in a cliff.
-        Vector3 heartLocal = new Vector3(10f, 0f, R + 14f);
+        Vector3 heartLocal = inCrack ? new Vector3(17f, 0f, R + 14f) : new Vector3(10f, 0f, R + 14f);
         heartLocal.y = LocalGround(heartLocal);
         heartPoint = root.TransformPoint(heartLocal + Vector3.up * 0.8f);
         Vector3 heartGather = mouth - heading * (R + 9f);
@@ -525,7 +553,7 @@ public sealed class BoneKiln : MonoBehaviour
         // ---- Rewards: the glyph inside the cage at the lip of the hole, the seed below the skull ----
         if (!string.IsNullOrEmpty(glyphId))
         {
-            Vector3 glyphLocal = new Vector3(0f, 0f, R + 2.5f);
+            Vector3 glyphLocal = new Vector3(0f, 0f, inCrack ? -R : R + 2.5f);
             glyphLocal.y = LocalGround(glyphLocal) + 1.4f;
             LandmarkPickup inscription = Pickup("Inscription", root.TransformPoint(glyphLocal), LandmarkPickup.Kind.Inscription);
             inscription.glyphId = glyphId;
@@ -550,6 +578,7 @@ public sealed class BoneKiln : MonoBehaviour
         {
             Vector3 top = world.SinkholeCentre(sinkholeIndex, rimY - 1f, out _);
             Vector3 bottom = world.SinkholeCentre(sinkholeIndex, innerGroundAtCentre + 1f, out _);
+            if (inCrack) { top = mouth; bottom = new Vector3(mouth.x, innerGroundAtCentre + 1f, mouth.z); }
             var draft = new GameObject("Shaft Draft") { layer = 2 };
             draft.transform.SetParent(root, true);
             draft.transform.SetPositionAndRotation((top + bottom) * 0.5f, Quaternion.FromToRotation(Vector3.up, (top - bottom).normalized));
@@ -561,7 +590,8 @@ public sealed class BoneKiln : MonoBehaviour
         }
 
         // Bone shards, loose vertebrae, glassy rib tips and flora scattered round the mouth.
-        LandmarkDecor.Kiln(root, mouth, holeRadius, GroundHeight, boneMaterial, ribMaterial, floraMaterial, seed);
+        // (not when wedged: on crack walls the scraps read as her own broken bones)
+        if (!inCrack) LandmarkDecor.Kiln(root, mouth, holeRadius, GroundHeight, boneMaterial, ribMaterial, floraMaterial, seed);
 
         // Her young, curled up round the mouth, away from where her tail lies. They roam, so the edit mode preview leaves them out.
         for (int c = 0; Application.isPlaying && c < children; c++)
@@ -629,6 +659,22 @@ public sealed class BoneKiln : MonoBehaviour
         return Quaternion.AngleAxis(Twist(s), tangent) * PlainUp(tangent, Vector3.forward);
     }
 
+    /// <summary>True when the resting rib comes within half a metre of the rock.</summary>
+    private bool RibInRock(Vector3 attach, Quaternion frame, Vector3[] joints)
+    {
+        for (int k = 0; k < 3; k++)
+            for (float t = 0.25f; t <= 1f; t += 0.25f)
+            {
+                Vector3 p = root.TransformPoint(attach + frame * Vector3.Lerp(joints[k], joints[k + 1], t));
+                for (int a = 0; a < 6; a++)
+                {
+                    Vector3 off = a == 0 ? Vector3.right : a == 1 ? Vector3.left : a == 2 ? Vector3.up : a == 3 ? Vector3.down : a == 4 ? Vector3.forward : Vector3.back;
+                    if (world.SampleDensity(p + off * 0.5f, false) > 0f) return true;
+                }
+            }
+        return false;
+    }
+
     /// <summary>
     /// A rib on a vertebra (frame: z along the spine, y its twisted "up"): a flat curved band that leaves the
     /// vertebra sideways, rounds its shoulder, sweeps back towards the tail and goes down into the ground
@@ -642,10 +688,20 @@ public sealed class BoneKiln : MonoBehaviour
         // sweeping towards the tail. Bigger on bigger vertebrae.
         float length = 3.2f * spineRadius + 3f;
         var joints = new Vector3[4];
-        joints[0] = Vector3.zero;
-        joints[1] = new Vector3(side * length * 0.45f, 0.3f, -0.3f);
-        joints[2] = new Vector3(side * length * 0.8f, -length * 0.35f, -0.8f);
-        joints[3] = new Vector3(side * length * 0.62f, -length * 0.78f, -1.3f);
+        void SetJoints()
+        {
+            joints[0] = Vector3.zero;
+            joints[1] = new Vector3(side * length * 0.45f, 0.3f, -0.3f);
+            joints[2] = new Vector3(side * length * 0.8f, -length * 0.35f, -0.8f);
+            joints[3] = new Vector3(side * length * 0.62f, -length * 0.78f, -1.3f);
+        }
+        SetJoints();
+        if (wedged)
+        {
+            // Between crack walls a rib grows only as long as there is room, so no piece ends inside the rock.
+            while (length > 2f && RibInRock(attach, frame, joints)) { length *= 0.9f; SetJoints(); }
+            if (RibInRock(attach, frame, joints)) return null;
+        }
         // A smooth curve through the joints, cut into the three moving pieces.
         var keys = new List<Vector3>(joints);
         List<Vector3> SegmentCurve(int k)
@@ -667,6 +723,7 @@ public sealed class BoneKiln : MonoBehaviour
         ribObject.transform.localRotation = Quaternion.identity;
         BoneRib rib = ribObject.AddComponent<BoneRib>();
         rib.side = side;
+        rib.fitted = wedged;
         rib.phase = order / 2;
         rib.segments = new Transform[3];
         Transform parent = ribObject.transform;
@@ -881,7 +938,7 @@ public sealed class BoneKiln : MonoBehaviour
         launchElapsed += Mathf.Max(0f, deltaTime);
         if (launchElapsed < 1.2f) return;
         float speed = launchSpeed * Mathf.SmoothStep(0.15f, 1f, (launchElapsed - 1.2f) / 1.5f);
-        float top = mouth.y + launchHeight;
+        float top = launchBase + launchHeight;
         Vector3 away = ExitDirection;
         away.y = 0f;
         away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
@@ -1108,6 +1165,36 @@ public sealed class BoneKiln : MonoBehaviour
             if (score < bestScore) { bestScore = score; best = dir; }
         }
         return best;
+    }
+
+    /// <summary>The wedged pose with each point moved to the middle between the rock walls at its height; null when unused.</summary>
+    private Vector3[] CrackPose()
+    {
+        Vector3[] source = crackPose != null && crackPose.Length > 4 ? crackPose
+            : UseCrackPose && gameObject.scene.name == "Scene_World" ? WorldMapTerrain.MotherPose : null;
+        if (source == null) return null;
+        var pose = (Vector3[])source.Clone();
+        for (int i = 2; i < pose.Length - 1; i++)
+        {
+            Vector3 along = Vector3.ProjectOnPlane(source[i + 1] - source[i - 1], Vector3.up);
+            if (along.sqrMagnitude < 0.5f) along = Vector3.ProjectOnPlane(source[source.Length - 1] - source[2], Vector3.up);
+            Vector3 side = Vector3.Cross(Vector3.up, along.normalized);
+            float left = WallGap(source[i], -side), right = WallGap(source[i], side);
+            if (left <= 0f || right <= 0f) continue;
+            pose[i] += side * ((right - left) * 0.5f);
+            // Her wedged body leans on one wall, then on the other, where the crack leaves her room.
+            float spare = Mathf.Clamp((left + right) * 0.5f - 5f, 0f, 1.5f);
+            if (i > 3) pose[i] += side * (i % 2 == 0 ? spare : -spare);
+        }
+        return pose;
+    }
+
+    /// <summary>Distance to rock along a direction: 0 inside rock, or when there is no wall near.</summary>
+    private float WallGap(Vector3 from, Vector3 direction)
+    {
+        for (float d = 0f; d <= 16f; d += 0.25f)
+            if (world.SampleDensity(from + direction * d, false) > 0f) return d;
+        return 0f;
     }
 
     private bool NearOtherSinkhole(Vector3 point, float clearance)

@@ -2,55 +2,39 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Scene_World's crystal sky island underside (Daniel 2026-11-30): rock in the world's own ground material with
+/// Scene_World's crystal sky island underside (Daniel 2026-11-30): rock in the underground (inner world) material with
 /// clusters of clear quartz prisms growing out of it, instead of the big faceted gem plates.
-/// When Play starts: the "Giant ore gem" (group "08b Giant ore gem", built by Editor/WorldMapIslandCrystals) keeps
-/// its shape but is drawn entirely in the ProceduralWorld's inner (underground) material; its loose shards and coloured glow
-/// lights are hidden; quartz clusters (hexagonal prisms with pointed tips, a few tall ones and many small ones at
-/// different angles) are grown on the faces that look sideways or down, in Resources/SkyIslandQuartz (refracting
-/// clear crystal, shader Capstone/ArtDirection/Crystal). The scene is not changed; UseRockAndQuartz = false shows
-/// the old gem.
+/// Baked into the scene by Editor/SkyIslandUndersideBake (batch, no menu): the "Giant ore gem" (group "08b Giant ore
+/// gem", built by Editor/WorldMapIslandCrystals) keeps its shape but uses MAT_World_Inner on all sub-meshes; its loose
+/// shards and coloured glow lights are switched off; "Quartz clusters" (mesh asset
+/// Assets/Generated/WorldMap/SkyIslandQuartz.asset, material Resources/SkyIslandQuartz = refracting clear crystal,
+/// shader Capstone/ArtDirection/Crystal) grow on the faces that look sideways or down. Nothing happens at runtime.
 /// </summary>
 public static class SkyIslandUnderside
 {
-    public static bool UseRockAndQuartz = true;
-    private const string GemName = "Giant ore gem";
-    private const string GroupName = "08b Giant ore gem";
+    public const string GemName = "Giant ore gem";
+    public const string GroupName = "08b Giant ore gem";
     private const int Clusters = 160;
-    /// <summary>Crystal size (1 = the 2026-11-30 version, which Daniel found too big).</summary>
+    /// <summary>Crystal size (1 = the first 2026-11-30 version, which Daniel found too big).</summary>
     public static float SizeScale = 0.55f;
     private const int Seed = 3011;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Apply()
+    /// <summary>Quartz cluster mesh for a gem, in world-aligned metres round the gem's position.</summary>
+    public static Mesh BuildQuartz(Transform gemTransform, Mesh gem)
     {
-        if (!UseRockAndQuartz) return;
-        var world = Object.FindFirstObjectByType<ProceduralWorld>();
-        if (world == null) return;
-        var field = typeof(ProceduralWorld).GetField("innerMaterial",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        var rock = field != null ? field.GetValue(world) as Material : null;
-        var quartz = Resources.Load<Material>("SkyIslandQuartz");
-        if (rock == null) return;
-        foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            if (r.name != GemName || r.transform.parent == null || !r.transform.parent.name.StartsWith(GroupName)) continue;
-            Transform group = r.transform.parent;
-            var mats = r.sharedMaterials;
-            for (int i = 0; i < mats.Length; i++) mats[i] = rock;
-            r.sharedMaterials = mats;
-            foreach (Transform child in group)
-            {
-                if (child.name.StartsWith("Loose gem shards")) child.gameObject.SetActive(false);
-                if (child.GetComponent<Light>() != null) child.gameObject.SetActive(false);
-            }
-            Mesh gem = r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null;
-            if (quartz != null && gem != null && gem.isReadable) GrowQuartz(group, r.transform, gem, quartz);
-        }
+        var verts = new List<Vector3>();
+        var tris = new List<int>();
+        GrowQuartz(gemTransform, gem, verts, tris);
+        var mesh = new Mesh { name = "Sky island quartz", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     // Quartz clusters on the gem's faces that look sideways or down.
-    private static void GrowQuartz(Transform group, Transform gemTransform, Mesh gem, Material quartz)
+    private static void GrowQuartz(Transform gemTransform, Mesh gem, List<Vector3> verts, List<int> tris)
     {
         Vector3[] v = gem.vertices;
         int[] t = gem.triangles;
@@ -72,8 +56,6 @@ public static class SkyIslandUnderside
 
         var random = new System.Random(Seed);
         float R() => (float)random.NextDouble();
-        var verts = new List<Vector3>();
-        var tris = new List<int>();
         Vector3 origin = gemTransform.position;
         for (int k = 0; k < Clusters; k++)
         {
@@ -89,18 +71,6 @@ public static class SkyIslandUnderside
             float size = Mathf.Lerp(1.1f, 2.4f, R() * R()) * (k < 12 ? 1.8f : 1f) * SizeScale;
             Cluster(verts, tris, at - origin, up, size, random);
         }
-        var mesh = new Mesh { name = "Sky island quartz", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-        mesh.SetVertices(verts);
-        mesh.SetTriangles(tris, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        var go = new GameObject("Quartz clusters (runtime)", typeof(MeshFilter), typeof(MeshRenderer));
-        go.transform.SetParent(group, false);
-        go.transform.position = origin;
-        go.GetComponent<MeshFilter>().sharedMesh = mesh;
-        var renderer = go.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = quartz;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     // One cluster: a few tall prisms near the axis and many small ones round them, at different angles.

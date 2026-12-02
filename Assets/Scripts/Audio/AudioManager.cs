@@ -174,6 +174,23 @@ public sealed class AudioManager : MonoBehaviour
             layer.forced = weight < 0f ? -1f : Mathf.Clamp01(weight);
     }
 
+    /// <summary>The music layer of a creature species (or its base class); null when it has none.</summary>
+    public static string LayerFor(System.Type species)
+    {
+        if (Instance == null || Instance.bank == null) return null;
+        for (System.Type t = species; t != null && t != typeof(MonoBehaviour); t = t.BaseType)
+        {
+            string layer = null;
+            foreach (CreatureChannel ch in Instance.bank.creatureChannels)
+                if (ch.creatureType == t.Name) { layer = ch.layerEvent; break; }
+            if (string.IsNullOrEmpty(layer))
+                foreach (CreatureSound s in Instance.bank.creatureSounds)
+                    if (s.creatureType == t.Name) { layer = s.layerEvent; break; }
+            if (!string.IsNullOrEmpty(layer) && Instance.layers.ContainsKey(layer)) return layer;
+        }
+        return null;
+    }
+
     /// <summary>Current audible weight of a music layer.</summary>
     public static float GetLayerWeight(string layerEvent)
     {
@@ -495,12 +512,15 @@ public sealed class AudioManager : MonoBehaviour
             bool playing = creatureSoundsPlaying.ContainsKey(e.creature);
             bool alive = e.creature.isActiveAndEnabled && !e.creature.IsDead;
             float d = Vector3.Distance(p, e.creature.transform.position);
-            if (!playing && alive && d < e.sound.radius)
+            // The same music already plays in sync as a layer: two copies would drift against each other.
+            bool asLayer = !string.IsNullOrEmpty(e.sound.layerEvent)
+                && layers.TryGetValue(e.sound.layerEvent, out Layer layer) && layer.forced > 0f;
+            if (!playing && alive && !asLayer && d < e.sound.radius)
             {
                 Post(e.sound.eventName, e.creature.gameObject);
                 creatureSoundsPlaying[e.creature] = e.sound;
             }
-            else if (playing && (!alive || d > e.sound.radius * 1.15f))
+            else if (playing && (!alive || asLayer || d > e.sound.radius * 1.15f))
             {
                 AudioEventDef def = bank.Find(e.sound.eventName);
                 Stop(e.sound.eventName, e.creature.gameObject, def != null ? def.fadeOut : 1f);

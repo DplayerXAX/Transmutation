@@ -84,7 +84,6 @@ public sealed class WaterLake : MonoBehaviour, IWaterVolume
         material.SetFloat("_Clarity", Body.clarity);
         material.SetColor("_TintColor", Body.tintColor);
         material.SetFloat("_TintDepth", Body.tintDepth);
-        material.SetFloat("_CausticStrength", Body.causticStrength);
     }
 
     // ---------------- Water volume (WaterSystem) ----------------

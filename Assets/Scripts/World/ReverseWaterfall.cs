@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The reverse waterfall over the west crack (World/WaterTerrain): a thin glowing column of time water rising from a
 /// pool in the dark caves, up a shaft it bored through the crack floor, out of the crack into the air, where it
-/// feeds the gravity water blobs. Drawn as a tube (shader Capstone/World/RisingWater) plus climbing drops (WaterDrops).
+/// feeds the gravity water blobs. Drawn as a ribbon (WaterStream.CreateVisual, 2026-12-02; before: a round RisingWater tube with climbing drops).
 /// Touching it:
 ///   - creatures get younger: their remaining lifespan fills back towards what it was when the level started
 ///     (the opposite of erosive water's contact ageing); a Rewind Coil's beads fill at once,
@@ -32,8 +32,7 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
 
     private WaterDrops drops;
     private ProceduralWorld world;
-    private Material material;
-    private float dropBudget, nextGrow, nextShove;
+    private float nextGrow, nextShove;
 
     // ---------------- Ledges ----------------
 
@@ -73,7 +72,7 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
         fall.world = world;
         fall.drops = drops;
         fall.Sample(controls, radius);
-        fall.BuildMesh();
+        fall.BuildLook();
         drops.StreamPoint = fall.StreamPoint;
         drops.StreamTangent = fall.TangentAt;
         drops.StreamLength = fall.Length;
@@ -84,7 +83,6 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
-        if (material != null) Destroy(material);
     }
 
     // Catmull-Rom through the control points, every ~0.6 m, with a frame carried along (no twisting).
@@ -128,51 +126,10 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
         bounds.Expand(baseRadius * 4f + 2f);
     }
 
-    private void BuildMesh()
-    {
-        const int Round = 16;
-        int rings = points.Count;
-        var vertices = new Vector3[rings * (Round + 1)];
-        var normalsOut = new Vector3[vertices.Length];
-        var tangentsOut = new Vector4[vertices.Length];
-        var uv = new Vector2[vertices.Length];
-        var uv2 = new Vector2[vertices.Length];
-        var triangles = new int[(rings - 1) * Round * 6];
-        Vector3 origin = transform.position;
-        for (int i = 0; i < rings; i++)
-            for (int j = 0; j <= Round; j++)
-            {
-                float a = j / (float)Round * Mathf.PI * 2f;
-                Vector3 dir = normals[i] * Mathf.Cos(a) + binormals[i] * Mathf.Sin(a);
-                int v = i * (Round + 1) + j;
-                vertices[v] = points[i] + dir * radii[i] - origin;
-                normalsOut[v] = dir;
-                tangentsOut[v] = new Vector4(tangents[i].x, tangents[i].y, tangents[i].z, 1f);
-                uv[v] = new Vector2(j / (float)Round, lengths[i]);
-                uv2[v] = new Vector2(radii[i], 0f);
-            }
-        int k = 0;
-        for (int i = 0; i < rings - 1; i++)
-            for (int j = 0; j < Round; j++)
-            {
-                int a = i * (Round + 1) + j, b = a + Round + 1;
-                triangles[k++] = a; triangles[k++] = b; triangles[k++] = a + 1;
-                triangles[k++] = a + 1; triangles[k++] = b; triangles[k++] = b + 1;
-            }
-        var mesh = new Mesh { name = "Reverse Waterfall", hideFlags = HideFlags.DontSave };
-        mesh.indexFormat = vertices.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-        mesh.vertices = vertices; mesh.normals = normalsOut; mesh.tangents = tangentsOut; mesh.uv = uv; mesh.uv2 = uv2;
-        mesh.triangles = triangles;
-        mesh.RecalculateBounds();
-        mesh.bounds = new Bounds(mesh.bounds.center, mesh.bounds.size + Vector3.one * 2f);
-        Shader shader = Shader.Find("Capstone/World/RisingWater");
-        if (shader != null) material = new Material(shader) { name = "Rising Water (runtime)" };
-        gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var r = gameObject.AddComponent<MeshRenderer>();
-        r.sharedMaterial = material;
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        r.receiveShadows = false;
-    }
+    // Drawn by a ribbon like every other stream (joined to the pool and the head blob); the physics stay on this curve.
+    private void BuildLook() => WaterStream.CreateVisual(transform, "Reverse Waterfall (look)", points.ToArray(), LookRadius, flowSpeed);
+
+    private const float LookRadius = 0.85f;
 
     // ---------------- The curve ----------------
 
@@ -419,15 +376,8 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
     private void Update()
     {
         if (drops == null) return;
-        // Climbing drops round the column, and spray where it leaves the pool.
-        dropBudget += Time.deltaTime * 34f;
-        while (dropBudget >= 1f)
-        {
-            dropBudget -= 1f;
-            float s = Random.Range(0f, Length * 0.92f);
-            drops.AddStream(s, flowSpeed * Random.Range(0.8f, 1.35f), Random.Range(0f, 6.283f), RadiusAt(s) * Random.Range(1.05f, 1.7f), Random.Range(0.05f, 0.12f));
-        }
-        if (Random.value < Time.deltaTime * 6f)
+        // A little spray where it leaves the pool.
+        if (Random.value < Time.deltaTime * 3f)
             drops.Add(Bottom + Random.insideUnitSphere * 1.2f, Vector3.up * Random.Range(2f, 4f) + Random.insideUnitSphere, Vector3.up * 0.5f, 1.6f, 0.07f);
     }
 }

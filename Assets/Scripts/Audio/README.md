@@ -131,6 +131,9 @@ clips on the bank entries; those are only used by the Unity backend.
 | `Play_Drop` | `drop_RMB` | `PlayerCreatureCarrier.Drop` and throws |
 | `Play_BubblePop` | `bubble_pop` (3D) | `TrappingBubble.Pop` |
 
+`BGM_tentacle` (track `tentacle` in `basic_test`) is the same music as a synced layer. It plays while a tentacle follows
+the player's song, and `Play_TentacleNear` is silent meanwhile (`layerEvent` of the `creatureSounds` entry).
+
 `creatureSounds` in the bank maps a Creature class name to a looping sound that plays on the creature while the
 listener is near (fades in, fades out past 1.15 × radius); like music channels, creatures need no audio code.
 

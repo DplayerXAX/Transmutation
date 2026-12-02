@@ -443,6 +443,75 @@ public static class WorldMapDress
         log.Add("Column under the fissure at " + mid + ": " + string.Join(" ", below));
     }
 
+    /// <summary>
+    /// Batch (isolated copy): fills the part of the canyon fissure that cut below the underground floor, by putting the
+    /// saved edits there back to what they were before CrackToUnderground (Assets/CrackBefore.asset, a copy of the
+    /// backup). The way down from the canyon stays open. Touches only the terrain asset and the chunk cache.
+    /// </summary>
+    public static void FillFissureFloor()
+    {
+        if (!Application.isBatchMode) return;
+        var log = new List<string>();
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(WorldMapBuild.ScenePath, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().Select(r => r.GetComponent<ProceduralWorld>()).First(w => w != null);
+            var before = AssetDatabase.LoadAssetAtPath<TerrainSculptData>("Assets/CrackBefore.asset");
+            const System.Reflection.BindingFlags P = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            void Load()
+            {
+                typeof(ProceduralWorld).GetMethod("UseSavedLayout", P).Invoke(world, null);
+                typeof(ProceduralWorld).GetMethod("PrepareGrid", P).Invoke(world, new object[] { world.SculptData.Headroom });
+                typeof(ProceduralWorld).GetMethod("LoadSculpt", P).Invoke(world, null);
+            }
+            Load();
+            var line = new List<Vector3>();
+            for (int i = 1; i < CanyonMain.Length; i++)
+                for (float t = 0f; t < 1f; t += 0.02f)
+                {
+                    Vector2 d = Vector2.Lerp(CanyonMain[i - 1], CanyonMain[i], t);
+                    if (d.y < -60f || d.y > 70f) continue;
+                    line.Add(WorldMapTerrain.FromCanyon(new Vector3(d.x, 0f, d.y)));
+                }
+            void Columns(string title)
+            {
+                log.Add(title);
+                for (int i = 0; i < line.Count; i += 16)
+                {
+                    string row = line[i].ToString("0") + ":"; bool was = false;
+                    for (float y = -28f; y >= -74f; y -= 1f)
+                    {
+                        bool rock = world.SampleDensity(new Vector3(line[i].x, y, line[i].z), false) > 0f;
+                        if (y == -28f || rock != was) row += "  " + y + (rock ? " rock" : " air");
+                        was = rock;
+                    }
+                    log.Add(row);
+                }
+            }
+            Columns("before");
+            float cell = world.CellSize; Vector3 min = world.GridMinimum;
+            var keys = new HashSet<Vector3Int>(world.SculptData.Edits.Keys); keys.UnionWith(before.Edits.Keys);
+            int changed = 0;
+            foreach (Vector3Int key in keys)
+            {
+                Vector3 p = min + (Vector3)key * cell;
+                if (p.y > -56f || p.x < -92f || DistanceToLine(line, p) > 8f) continue;
+                world.SculptData.Edits.TryGetValue(key, out float now); before.Edits.TryGetValue(key, out float old);
+                if (Mathf.Abs(now - old) < 1e-4f) continue;
+                world.SculptData.SetEdit(key, old); changed++;
+            }
+            EditorUtility.SetDirty(world.SculptData);
+            AssetDatabase.SaveAssetIfDirty(world.SculptData);
+            Load();
+            Columns("after, " + changed + " samples put back");
+            BakeChunks(world, log);
+            AssetDatabase.SaveAssets();
+        }
+        catch (System.Exception e) { log.Add("FAIL " + e); }
+        Directory.CreateDirectory("ArtCaptures/WorldMap");
+        File.WriteAllText("ArtCaptures/WorldMap/FillFissure.txt", string.Join("\n", log));
+    }
+
     private static float DistanceToLine(List<Vector3> line, Vector3 p)
     {
         float best = float.MaxValue;

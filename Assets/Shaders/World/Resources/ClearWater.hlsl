@@ -5,6 +5,32 @@
 // and the light source: the sun above ground, the glow creatures' reveal lights in the dark caves.
 // Needs Lighting.hlsl included before it (GetMainLight).
 
+// Regional colour (World/Water/WaterRegionTint sets these; count 0 = none). rgb = tint, a = how much.
+float4 _CwRegionAt[8];     // centre, radius
+float4 _CwRegionTint[8];   // tint, strength
+float _CwRegionCount;
+
+half4 CwRegion(float3 p)
+{
+    half3 sum = 0; half total = 0, strength = 0;
+    for (int k = 0; k < (int)_CwRegionCount; k++)
+    {
+        half w = 1 - smoothstep(0.6, 1.15, length((p - _CwRegionAt[k].xyz) * float3(1, 1.4, 1)) / _CwRegionAt[k].w);
+        sum += _CwRegionTint[k].rgb * w; strength += _CwRegionTint[k].a * w; total += w;
+    }
+    return total > 0.001 ? half4(sum / total, strength / max(total, 1)) : half4(1, 1, 1, 0);
+}
+
+// A water colour pulled towards the region's tint, keeping its brightness.
+half3 CwTint(half3 c, half4 region)
+{
+    half lum = dot(c, half3(0.3, 0.55, 0.15)), tl = max(dot(region.rgb, half3(0.3, 0.55, 0.15)), 0.05);
+    return lerp(c, region.rgb * (lum / tl), region.a);
+}
+
+// What shallow water multiplies the ground by: wet and a little darker, with a hint of the region.
+half3 CwWet(half4 region) { return lerp(half3(0.78, 0.92, 0.92), region.rgb * 0.95, region.a * 0.5); }
+
 float2 CwHash2(float2 p)
 {
     p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
@@ -113,13 +139,13 @@ half3 CwLightAt(float3 p, out float3 toLight)
     return lerp(half3(1, 1, 1), saturate(caveLight * 1.5), _CaveDarkness);
 }
 
-// Colour of the caustic light at a point: gold in daylight; in the caves soft cyan-gold, only near glowing lights.
+// Colour of the cave water's webs of light at a point: the given colour in daylight; in the caves soft cyan, only near glowing lights.
 half3 CwCausticLight(float3 p, half3 gold)
 {
     if (_CaveDarkness < 0.001) return gold;
     float3 dir;
     half3 cave = CwCaveLights(p, dir);
-    half3 caveCaustic = cave * lerp(half3(0.45, 1.0, 1.0), half3(1.0, 0.85, 0.45), 0.4) * 1.6;
+    half3 caveCaustic = cave * half3(0.45, 1.0, 1.0) * 1.4;
     return lerp(gold, caveCaustic, _CaveDarkness);
 }
 

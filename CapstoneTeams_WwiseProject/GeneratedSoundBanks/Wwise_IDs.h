@@ -54,6 +54,7 @@ namespace AK
         static const AkUniqueID BGM_ISLAND = 1241966871U;
         static const AkUniqueID BGM_LANDMARK = 4101327976U;
         static const AkUniqueID BGM_MAW = 1858147165U;
+        static const AkUniqueID BGM_TENTACLE = 1422782066U;
         static const AkUniqueID BGM_TIMESPIDER = 1599936364U;
         static const AkUniqueID TUTORIAL_1 = 4230282115U;
         static const AkUniqueID TUTORIAL_2 = 4230282112U;

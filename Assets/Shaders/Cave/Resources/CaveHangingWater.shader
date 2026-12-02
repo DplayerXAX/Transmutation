@@ -13,7 +13,7 @@ Shader "Capstone/Cave/HangingWater"
     {
         _Tint("Clear Tint", Color) = (0.78, 0.95, 1, 1)
         _Deep("Depth Colour", Color) = (0.08, 0.24, 0.2, 1)
-        [HDR] _Caustic("Light", Color) = (1.5, 1.15, 0.5, 1)
+        [HDR] _Caustic("Light", Color) = (0.3, 1.1, 1.25, 1)
         _Absorb("Absorption", Range(0, 3)) = 0.3
         _WebScale("Webs Per Metre", Float) = 0.2
         _Speed("Speed", Float) = 0.3

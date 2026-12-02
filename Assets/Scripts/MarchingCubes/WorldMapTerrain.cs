@@ -54,6 +54,17 @@ public static class WorldMapTerrain
     /// </summary>
     public static readonly Vector2 MotherHole = new Vector2(-63f, 186f);
     public const float MotherHoleRadius = 5.5f;
+    /// <summary>
+    /// How the bone mother lies wedged in the crack (world points, skull end first): her neck hangs down the fissure in
+    /// the canyon floor, her body arches up between the walls of the canyon's east limb and her tail slips back down
+    /// the fissure. BoneKiln centres each point between the rock walls at its height.
+    /// </summary>
+    public static readonly Vector3[] MotherPose = {
+        new Vector3(-55.5f, -48.5f, 185.9f), new Vector3(-55.5f, -42f, 185.9f), new Vector3(-55.2f, -35f, 185.8f),
+        new Vector3(-51.5f, -21f, 183.9f), new Vector3(-46f, -11.5f, 181.2f), new Vector3(-40f, -9f, 177.3f), new Vector3(-34f, -13.5f, 173.2f),
+        new Vector3(-28.5f, -15f, 169.6f), new Vector3(-24.2f, -21f, 166.7f), new Vector3(-22f, -33f, 164.9f), new Vector3(-21.2f, -41f, 164.2f) };
+    /// <summary>Height of the ground round the crack where she lies (the launch is measured from here).</summary>
+    public const float MotherCrackRim = 13f;
     public const float InnerGround = -65f;
     public static readonly Vector2 WorldSize = new Vector2(560f, 640f);
     public const float GridBottom = -84f, GridTop = 134f;

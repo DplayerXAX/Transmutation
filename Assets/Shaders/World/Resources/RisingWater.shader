@@ -139,6 +139,8 @@ Shader "Capstone/World/RisingWater"
                 float3 nFlat = n;
                 if (!inside && !simple) n = CwRipple(hit * 2.0, n, t * 1.6, 0.03);
                 half style = saturate(_Style);
+                half4 region = CwRegion(hit);
+                half3 shallow = CwTint(_Shallow.rgb, region), deep = CwTint(_Deep.rgb, region), glow = CwTint(_Glow.rgb, region);
                 float3 nView = mul((float3x3)UNITY_MATRIX_V, n);
                 half3 behind = SampleSceneColor(screen - nView.xy * _Refraction * lerp(1.0, 1.6, style) * saturate(thickness));
                 // Body: clear (most of the frame behind shows through) or toon (flat teal, two-tone bands, covering
@@ -146,9 +148,9 @@ Shader "Capstone/World/RisingWater"
                 half clearCover;
                 half3 clearBody = CwClearBody(behind, thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
                 float band = floor(saturate(thickness / (i.uv.z * 2.2)) * _Bands) / max(_Bands, 1);
-                half3 body = lerp(clearBody, lerp(behind * _Shallow.rgb, _Deep.rgb, band * 0.8), style);
+                half3 body = lerp(clearBody, lerp(behind * shallow, deep, band * 0.8), style);
                 half bodyCover = lerp(clearCover, 0.75 + 0.2 * band, style);
-                half3 streakColour = lerp(half3(1, 1, 1), _Glow.rgb * 0.6, style);
+                half3 streakColour = lerp(half3(1, 1, 1), glow * 0.6, style);
                 half3 light = streakColour * (streak * 0.45 + spray * 0.9) * _Streaks * (0.5 + 0.5 * swell);
                 // Soft white foam on the fast crests (fast flow churns).
                 if (!simple) light += smoothstep(0.6, 1.0, swell) * (0.5 + 0.5 * Noise(float2(round * 6, flow * 0.5))) * 0.25 * _FoamAmount;
@@ -159,7 +161,7 @@ Shader "Capstone/World/RisingWater"
                     half3 lightColour = CwLightAt(hit, toLight);
                     light += _Sky.rgb * fresnel * 0.15 * (CwInCave() ? 0.3 : 1) * (1 - style * 0.5);
                     float rim = pow(1 - facing, 3);
-                    light += lerp(0.05 * rim, _Glow.rgb * (step(0.5, rim) * 0.4 + rim * 0.2), style);
+                    light += lerp(0.05 * rim, glow * (step(0.5, rim) * 0.4 + rim * 0.2), style);
                     if (!simple) light += lightColour * CwSoftHighlight(n, nFlat, -rd, toLight, _HighlightSoftness) * (1 - style);
                 }
                 half fade = inside ? 1 : saturate((sceneT - tNear) / 0.4) * saturate(thickness / 0.1);

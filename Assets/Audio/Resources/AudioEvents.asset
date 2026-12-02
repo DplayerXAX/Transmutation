@@ -295,6 +295,18 @@ MonoBehaviour:
     fadeOut: 1.5
     replacesBase: 0
     placeholderVoice: 1
+  - name: BGM_tentacle
+    kind: 1
+    clips: []
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatialBlend: 0
+    maxDistance: 30
+    fadeIn: 1.5
+    fadeOut: 3
+    replacesBase: 0
+    placeholderVoice: -1
   creatureChannels:
   - creatureType: FuzzCreature
     layerEvent: BGM_fuzzy
@@ -308,7 +320,7 @@ MonoBehaviour:
     layerEvent: BGM_timespider
     innerRadius: 2
     outerRadius: 10
-  - creatureType: Bird
+  - creatureType: BirdCreature
     layerEvent: BGM_bird
     innerRadius: 2
     outerRadius: 10
@@ -328,3 +340,4 @@ MonoBehaviour:
   - creatureType: TentacleCreature
     eventName: Play_TentacleNear
     radius: 14
+    layerEvent: BGM_tentacle

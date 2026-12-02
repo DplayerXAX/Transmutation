@@ -158,7 +158,7 @@ public static class AudioSetup
         Sound("Play_BubblePop", new[] { "bubble_pop" }, 0.9f, 0.8f, 30f, false, Vector2.one);
 
         if (!bank.creatureSounds.Exists(s => s.creatureType == "TentacleCreature"))
-            bank.creatureSounds.Add(new CreatureSound { creatureType = "TentacleCreature", eventName = "Play_TentacleNear", radius = 14f });
+            bank.creatureSounds.Add(new CreatureSound { creatureType = "TentacleCreature", eventName = "Play_TentacleNear", radius = 14f, layerEvent = "BGM_tentacle" });
 
         EditorUtility.SetDirty(bank);
         AssetDatabase.SaveAssets();
