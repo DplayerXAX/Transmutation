@@ -158,6 +158,14 @@ public static class TutorialCaveSetup
     {
         var block = UnityEngine.Object.FindFirstObjectByType<TutorialCaveBlock>();
         if (block == null) throw new InvalidOperationException("No TutorialCaveBlock in the open scene.");
+        if (TutorialLevelConversion.IsConverted(block.gameObject.scene))
+        {
+            // The cave now lives in a level layer; old meshes would sit on top of it.
+            if (EditorUtility.DisplayDialog("Tutorial Cave", "This scene uses level layers now. Copy the block's current shape into the cave layer instead " +
+                    "(layers above it, with any hand edits, are kept)?", "Recapture Into Layer", "Cancel"))
+                TutorialLevelConversion.RecaptureMenu();
+            return;
+        }
         Generate(block);
         EditorSceneManager.MarkSceneDirty(block.gameObject.scene);
     }

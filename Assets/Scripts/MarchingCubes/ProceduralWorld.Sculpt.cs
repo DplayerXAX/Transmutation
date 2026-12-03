@@ -11,6 +11,12 @@ public enum TerrainSculptTool
     Flatten,
     Add,
     Carve,
+    /// <summary>Roughens the ground with rocky noise.</summary>
+    Noise,
+    /// <summary>Pulls the ground into flat steps.</summary>
+    Terrace,
+    /// <summary>Removes the target's own sculpt (a layer's edits, or the legacy edits), showing what is below.</summary>
+    Erase,
 }
 
 /// <summary>
@@ -205,7 +211,8 @@ public sealed partial class ProceduralWorld
             for (int y = 0; y < 2; y++)
             {
                 var key = new Vector3Int(lo.x + x, lo.y + y, lo.z + z);
-                float d = field.Density(gridMin + (Vector3)key * cell, h, ceiling, floor);
+                Vector3 at = gridMin + (Vector3)key * cell;
+                float d = ApplyLayers(at, key, field.Density(at, h, ceiling, floor));
                 if (sculpt.TryGetValue(key, out float carved)) d += carved;
                 value += d * across * (y == 0 ? 1f - f.y : f.y);
             }
@@ -251,9 +258,29 @@ public sealed partial class ProceduralWorld
     public bool Sculpt(TerrainSculptTool tool, Vector3 worldPoint, float radius, float amount, float flattenHeight)
     {
         if (!CanSculpt || radius <= 0f || amount <= 0f) return false;
+        bool changed = SculptCore(tool, worldPoint, radius, amount, flattenHeight, 2f,
+            key => sculpt.TryGetValue(key, out float old) ? old : 0f,
+            (key, delta) =>
+            {
+                if (Mathf.Abs(delta) < 1e-4f) sculpt.Remove(key);
+                else sculpt[key] = delta;
+                sculptData.SetEdit(key, delta);
+                IndexSculptSample(key);
+            });
+        appliedRevision = sculptData.Revision;
+        return changed;
+    }
+
+    /// <summary>
+    /// The brush itself, shared by the saved base terrain (legacy sculpt) and level layers. own(key) is the target's
+    /// current change at a world grid sample, store(key, delta) writes its new one. Rebuilds the touched chunks.
+    /// </summary>
+    private bool SculptCore(TerrainSculptTool tool, Vector3 worldPoint, float radius, float amount, float flattenHeight, float terraceStep,
+        System.Func<Vector3Int, float> own, System.Action<Vector3Int, float> store)
+    {
         float cell = CellSize;
         Vector3 centre = transform.InverseTransformPoint(worldPoint);
-        bool cylinder = tool == TerrainSculptTool.Raise || tool == TerrainSculptTool.Lower || tool == TerrainSculptTool.Flatten;
+        bool cylinder = tool == TerrainSculptTool.Raise || tool == TerrainSculptTool.Lower || tool == TerrainSculptTool.Flatten || tool == TerrainSculptTool.Terrace;
         float middleY = tool == TerrainSculptTool.Flatten ? flattenHeight - transform.position.y : centre.y;
         var middle = new Vector3(centre.x, middleY, centre.z);
         Vector3 extent = Vector3.one * radius;
@@ -261,7 +288,7 @@ public sealed partial class ProceduralWorld
         Vector3Int max = Vector3Int.Min(Vector3Int.CeilToInt((middle + extent - gridMin) / cell), chunkCount * GridChunkCells);
         if (min.x > max.x || min.y > max.y || min.z > max.z) return false;
 
-        // Current densities with a one-sample border, so Smooth can read neighbours.
+        // Current densities (base, every layer, legacy sculpt) with a one-sample border, so Smooth can read neighbours.
         Vector3Int size = max - min + Vector3Int.one * 3;
         var current = new float[size.x * size.y * size.z];
         int Index(int x, int y, int z) => ((y - min.y + 1) * size.z + (z - min.z + 1)) * size.x + (x - min.x + 1);
@@ -273,7 +300,8 @@ public sealed partial class ProceduralWorld
             for (int y = min.y - 1; y <= max.y + 1; y++)
             {
                 var key = new Vector3Int(x, y, z);
-                float d = field.Density(gridMin + (Vector3)key * cell, h, ceiling, floor);
+                Vector3 p = gridMin + (Vector3)key * cell;
+                float d = ApplyLayers(p, key, field.Density(p, h, ceiling, floor));
                 if (sculpt.TryGetValue(key, out float carved)) d += carved;
                 current[Index(x, y, z)] = d;
             }
@@ -281,6 +309,7 @@ public sealed partial class ProceduralWorld
 
         // Brushes never push a sample further than this from zero, so repeated dabs do not pile up hidden rock.
         float limit = Mathf.Max(radius, cell * 4f);
+        float step = Mathf.Max(0.25f, terraceStep);
         var changed = new List<Vector3Int>();
         for (int y = min.y; y <= max.y; y++) for (int z = min.z; z <= max.z; z++) for (int x = min.x; x <= max.x; x++)
         {
@@ -312,20 +341,29 @@ public sealed partial class ProceduralWorld
                 case TerrainSculptTool.Flatten:
                     next = Mathf.Lerp(now, middleY - p.y, Mathf.Clamp01(amount * weight));
                     break;
+                case TerrainSculptTool.Noise:
+                    next = now + TerrainNoise(p * 0.35f + new Vector3(3.1f, 7.7f, 1.9f)) * amount * weight;
+                    break;
+                case TerrainSculptTool.Terrace:
+                    // Near a surface the density is about the height of the ground above this sample.
+                    if (Mathf.Abs(now) > step * 1.5f) break;
+                    float ground = p.y + now;
+                    float level = Mathf.Floor(ground / step) * step;
+                    next = Mathf.Lerp(now, level - p.y, Mathf.Clamp01(amount * weight));
+                    break;
+                case TerrainSculptTool.Erase:
+                    next = now - own(key) * Mathf.Clamp01(amount * weight);
+                    break;
             }
-            if (next > limit && next > now) next = Mathf.Max(now, limit);
-            if (next < -limit && next < now) next = Mathf.Min(now, -limit);
+            if (tool != TerrainSculptTool.Erase)
+            {
+                if (next > limit && next > now) next = Mathf.Max(now, limit);
+                if (next < -limit && next < now) next = Mathf.Min(now, -limit);
+            }
             if (Mathf.Abs(next - now) < 1e-5f) continue;
-
-            sculpt.TryGetValue(key, out float old);
-            float delta = old + next - now;
-            if (Mathf.Abs(delta) < 1e-4f) sculpt.Remove(key);
-            else sculpt[key] = delta;
-            sculptData.SetEdit(key, delta);
-            IndexSculptSample(key);
+            store(key, own(key) + next - now);
             changed.Add(key);
         }
-        appliedRevision = sculptData.Revision;
         if (changed.Count == 0) return false;
 
         var coords = new HashSet<Vector3Int>();
@@ -383,10 +421,11 @@ public sealed partial class ProceduralWorld
         }
         var results = new ChunkResult[list.Count];
         DensityField frozen = field;
+        TerrainLayerStack layersNow = layerStack;
         Vector3 origin = gridMin;
         int generation = epoch;
         Parallel.For(0, list.Count, i =>
-            results[i] = BuildChunk(frozen, origin, list[i], generation, revisions[i], snapshots[i], CancellationToken.None, caches[i]));
+            results[i] = BuildChunk(frozen, origin, list[i], generation, revisions[i], snapshots[i], CancellationToken.None, caches[i], layersNow));
 
         foreach (ChunkResult result in results)
         {

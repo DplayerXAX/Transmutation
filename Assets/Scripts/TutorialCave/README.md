@@ -41,6 +41,26 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
   references them and does not embed them. Chunks are on layer 7 (Ground) and have MeshColliders.
 - Materials: `MAT_World_Inner` (cave and sides), `MAT_World_Surface` (block top).
 
+## Level layers (since 2026-12-02)
+
+Scene_Tutorial is the first scene on the [Level Editor](../MarchingCubes/Layers/README.md) layers
+(**Tools > Capstone > Tutorial Cave > Convert To Level Layers**):
+
+- `Level World (Tutorial)` is a `ProceduralWorld` with an `Empty` base, cell 0.75 m, and the block's materials
+  (upward faces above the block top use the top material). It has three layers, in
+  `Assets/Terrain/Layers/Scene_Tutorial/`:
+  1. **Tutorial Cave (from block)** holds one Volume stamp: an exact copy of `TutorialCaveBlock`'s shape on the
+     same sample grid. Floors and ceilings matched the old meshes at 435 checked points (largest difference 0.000 m).
+  2. **Tutorial AI Layout** is empty, for AI JSON passes.
+  3. **Tutorial Human Detail** is empty, for hand sculpting, stamps and placed objects.
+- Play loads `Scene_Tutorial_ChunkMeshes.bytes` (149 chunks in about 40 ms). Bake again from the Level Editor
+  after edits, or the world is generated at Play start.
+- Nothing old was deleted. `Tutorial Cave Block` and its inspector values stay; only its `Chunks` child (the old
+  meshes) is switched off. `Tutorial Contents` is unchanged and still placed from the block.
+- To change the cave: sculpt or stamp in the layers above it, or re-tune the block and run **Recapture Cave Into
+  Layer** (the old *Regenerate Cave Mesh* now offers this instead). Recapturing replaces only the bottom layer, so
+  work in the other layers is kept.
+
 ## Tuning
 
 The shape lives in inspector data on `TutorialCaveBlock`:
@@ -51,6 +71,10 @@ The shape lives in inspector data on `TutorialCaveBlock`:
   `exitPath`, `wallNoise`.
 
 ## Verification
+
+Layer conversion (2026-12-02, Editor): floors and ceilings match the old meshes. A Play run loaded the saved chunk
+meshes, the player stood at X and the console had no errors. Not re-tested after the conversion: walking the whole
+route and the contents' behaviour.
 
 Contents checked in Play mode (2026-12-01): signs in A and B write, scatter on leaving, and B's dismiss on pick-up and
 interact; Fuzz join the player; the resting creature seats the player (entering the reflection space was not run).

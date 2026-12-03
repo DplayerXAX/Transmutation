@@ -38,6 +38,7 @@
 | `Player/` | 1 | `PlayerObjects.prefab` |
 | `Systems/Squirrels/` | 2 | `SquirrelMuseumDisplay.prefab`, `SquirrelSystemManager.prefab` |
 | `WorldDecor/` | 132 | 132 个场景装饰变体，按 Decor_类型_序号命名。 |
+| `LevelKit/` | 11 | 平台跳跃结构件（`Kit_Slab_4x4`、`Kit_Slab_8x8`、`Kit_Beam_2x12`、`Kit_Pillar_8m`、`Kit_Pillar_16m`、`Kit_Steps_6`、`Kit_Ledge_3m`、`Kit_Ring_Platform`、`Kit_Gate`、`Kit_Rock_Platform`、`Kit_Stepping_Stone`）。带 `Model` 子物体（网格在 `Assets/Models/LevelKit/`）和 Ground 层碰撞体；由 `Tools > Capstone > Level Kit > Build Structure Kit Prefabs` 生成，见 [Level Editor README](../Scripts/MarchingCubes/Layers/README.md)。 |
 
 ## 历史原型
 

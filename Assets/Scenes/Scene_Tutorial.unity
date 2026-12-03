@@ -2580,7 +2580,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &186491086
 Transform:
   m_ObjectHideFlags: 0
@@ -16376,6 +16376,150 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1633593572}
   m_Mesh: {fileID: 47474820227019782, guid: 8d377aa5a454651458b1b8659a04e2ba, type: 2}
+--- !u!1 &1640180572
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1640180574}
+  - component: {fileID: 1640180573}
+  m_Layer: 0
+  m_Name: Level World (Tutorial)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1640180573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640180572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f73b2046c3a4e118694b3775aa8720f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProceduralWorld
+  chunkCache: {fileID: 4900000, guid: b939b68ce0e78e447acffc475a2580fb, type: 3}
+  worldSize: {x: 154.5, y: 180}
+  cellSize: 0.75
+  chunkCells: 32
+  seed: 1
+  leafMap: 0
+  leafScale: 1
+  worldMap: 0
+  generationRecipe:
+    kind: 5
+    version: 1
+    mountainHeight: 310
+    mountainFrequency: 0.0035
+    overhangStrength: 80
+    cavernWidth: 0.085
+    islandCount: 24
+    islandElevation: {x: 340, y: 490}
+    islandRadius: {x: 40, y: 85}
+    verticalBounds: {x: -32.25, y: 36.75}
+    baseSampleSpacing: 9
+    safeSpawn: {x: 0, y: 148, z: -360}
+  surfaceAmplitude: 32
+  surfaceFrequency: 0.013
+  ridges: 0.7
+  overhangAmplitude: 5
+  overhangFrequency: 0.06
+  spawnFlatRadius: 18
+  spawnBlend: 30
+  rimHeight: 30
+  basin: 0
+  basinFloor: 0.62
+  basinSlope: 0.3
+  crustThickness: 9
+  innerGap: 20
+  ceilingMirror: 0.8
+  innerInvert: 1
+  innerDetail: 5
+  caveFrequency: 0.025
+  caveWidth: 0.12
+  caveDepth: 14
+  sinkholeCount: 6
+  sinkholeRadius: {x: 4, y: 7}
+  firstSinkholeDistance: 45
+  surfaceMaterial: {fileID: 2100000, guid: 0dfa071372f549cbb11a55723431ef48, type: 2}
+  innerMaterial: {fileID: 2100000, guid: a4748f8408104d80b37495e628e6681f, type: 2}
+  innerMaterialZones: []
+  chunkLayer: 7
+  blockingRadius: 400
+  meshesPerFrame: 6
+  placePlayerOnSurface: 0
+  respawnFallingPlayer: 1
+  erosionTestCourse: 0
+  erodibility: 1
+  densityBudgetPerSecond: 8
+  erosionInterval: 0.1
+  erosionMeshesPerFrame: 2
+  workerCount: 2
+  erosionFalloff:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  layers:
+  - layer: {fileID: 11400000, guid: d4d10b8efb77e004a98687f02e0a4d57, type: 2}
+    enabled: 1
+    offset: {x: 0, y: 0, z: 0}
+    yaw: 0
+  - layer: {fileID: 11400000, guid: 041616dff2a47f64aaa3d029e5d8b0f8, type: 2}
+    enabled: 1
+    offset: {x: 0, y: 0, z: 0}
+    yaw: 0
+  - layer: {fileID: 11400000, guid: 1a8bfdbd29be41747a8c5cc3a23c36e0, type: 2}
+    enabled: 1
+    offset: {x: 0, y: 0, z: 0}
+    yaw: 0
+  splitMaterialByFacing: 1
+  surfaceMaterialAbove: 27.3
+  showInEditMode: 1
+  chunksBuilt: 168
+  chunksTotal: 168
+  sculptData: {fileID: 0}
+--- !u!4 &1640180574
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640180572}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 25, y: 0, z: -37.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1640629430
 GameObject:
   m_ObjectHideFlags: 0
@@ -20525,3 +20669,4 @@ SceneRoots:
   - {fileID: 1558850932}
   - {fileID: 1855943178}
   - {fileID: 1694659900}
+  - {fileID: 1640180574}

@@ -237,6 +237,38 @@ public sealed class TutorialCaveBlock : MonoBehaviour
         return Mathf.Min(box, air);
     }
 
+    /// <summary>
+    /// The block's density (positive = rock) at a point in this object's local space, exactly as the mesh is built
+    /// from. Used to capture the cave into a level layer (Tutorial Cave > Convert To Level Layers).
+    /// </summary>
+    public float SampleDensity(Vector3 local)
+    {
+        PrepareNoise();
+        return Density(local, ColumnAt(local.x, local.z), TopHeight(local.x, local.z));
+    }
+
+    /// <summary>Densities up one local column (x, z) from yStart in steps; the column shape is worked out once.</summary>
+    public void SampleColumn(float x, float z, float yStart, float step, float[] into)
+    {
+        PrepareNoise();
+        Column column = ColumnAt(x, z);
+        float top = TopHeight(x, z);
+        for (int i = 0; i < into.Length; i++) into[i] = Density(new Vector3(x, yStart + i * step, z), column, top);
+    }
+
+    /// <summary>Highest point of the block's top (local), for picking the surface material split.</summary>
+    public float TopLine => blockTop - topNoise - 1.5f;
+
+    private int preparedSeed = int.MinValue;
+
+    private void PrepareNoise()
+    {
+        if (preparedSeed == seed) return;
+        preparedSeed = seed;
+        var random = new System.Random(seed);
+        noiseOffset = new Vector2((float)random.NextDouble() * 500f, (float)random.NextDouble() * 500f);
+    }
+
     // ---------------------------------------------------------------- meshing
 
     private static readonly Vector3Int[] CornerOffsets =

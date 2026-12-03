@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7492dc8ad1f2ea64199c7a9a40ea8c38, type: 3}
+  m_Name: Tutorial Cave (from block)
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainLayer
+  author: 2
+  notes: 
+  stamps:
+  - id: a08e12f1
+    name: Tutorial cave
+    enabled: 1
+    shape: 13
+    operation: 2
+    position: {x: 0, y: 2.25, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 6, y: 6, z: 6}
+    blend: 0
+    rounding: 0
+    noise: 0
+    noiseScale: 0.12
+    seed: 0
+    path: []
+    volume: {fileID: 11400000, guid: 0a5c59c49e8274f49bfd6df7f4e057f6, type: 2}
+  placements: []
+  sculptCellSize: 1.25
+  sculptOrigin: {x: 0, y: 0, z: 0}
+  sculptSamples: 0
+  packedSculpt: 
+  revision: 2

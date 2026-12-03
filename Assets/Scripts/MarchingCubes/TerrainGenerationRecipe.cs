@@ -1,7 +1,11 @@
 using System;
 using UnityEngine;
 
-public enum TerrainRecipeKind { Original = 0, AmplifiedMountains = 1, GoldenMeadow = 2, Basilt = 3, BasiltVines = 4 }
+/// <summary>
+/// Base shape of a ProceduralWorld. Empty is all air inside <see cref="TerrainGenerationRecipe.verticalBounds"/>: the
+/// whole level comes from its terrain layers (stamps, sculpt and captured volumes).
+/// </summary>
+public enum TerrainRecipeKind { Original = 0, AmplifiedMountains = 1, GoldenMeadow = 2, Basilt = 3, BasiltVines = 4, Empty = 5 }
 
 /// <summary>Serializable shape recipe, frozen with TerrainSculptData. Tools and meshing belong to ProceduralWorld.</summary>
 [Serializable]

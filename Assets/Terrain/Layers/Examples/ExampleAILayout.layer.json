@@ -1,0 +1,45 @@
+{
+    "layer": "Example AI Sky Route",
+    "author": "AI",
+    "notes": "Example of an AI-written rough layout: a floating island over the tutorial block reached by kit steps and stepping stones, plus a small crater on the block top. Positions are metres in the world's local space (the world's transform is the origin). Import with Level Editor > Layers > Import JSON As Layer, or LevelLayerTools.ImportJsonIntoOpenScene(path).",
+    "stamps": [
+        {
+            "id": "sky_island",
+            "name": "Sky island",
+            "shape": "FloatingIsland",
+            "op": "Add",
+            "position": { "x": -20.0, "y": 52.0, "z": 30.0 },
+            "size": { "x": 16.0, "y": 18.0, "z": 13.0 },
+            "noise": 1.4,
+            "seed": 7
+        },
+        {
+            "id": "island_arch",
+            "name": "Arch on the island",
+            "shape": "Arch",
+            "op": "Add",
+            "position": { "x": -20.0, "y": 52.0, "z": 34.0 },
+            "rotation": { "x": 0.0, "y": 90.0, "z": 0.0 },
+            "size": { "x": 5.0, "y": 1.4, "z": 1.6 },
+            "rounding": 0.4,
+            "blend": 0.6
+        },
+        {
+            "id": "top_crater",
+            "name": "Crater on the block top",
+            "shape": "Crater",
+            "position": { "x": 10.0, "y": 30.0, "z": 20.0 },
+            "size": { "x": 7.0, "y": 3.0, "z": 1.5 },
+            "noise": 0.6
+        }
+    ],
+    "placements": [
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Steps_6.prefab", "position": { "x": -2.0, "y": 30.0, "z": 6.0 }, "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Slab_4x4.prefab", "position": { "x": -2.0, "y": 33.0, "z": 12.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Stepping_Stone.prefab", "position": { "x": -6.0, "y": 37.0, "z": 16.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Stepping_Stone.prefab", "position": { "x": -10.0, "y": 41.0, "z": 19.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Rock_Platform.prefab", "position": { "x": -14.0, "y": 45.5, "z": 22.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Pillar_8m.prefab", "position": { "x": -24.0, "y": 52.0, "z": 26.0 }, "scale": 1.0 },
+        { "prefab": "Assets/Prefabs/LevelKit/Kit_Ring_Platform.prefab", "position": { "x": -36.0, "y": 50.0, "z": 30.0 }, "rotation": { "x": 0.0, "y": 15.0, "z": 0.0 }, "scale": 1.0 }
+    ]
+}

@@ -6,12 +6,15 @@ using UnityEngine;
 public sealed partial class ProceduralWorld
 {
     private static ChunkResult BuildChunk(DensityField field, Vector3 minimum, Vector3Int coord, int epoch, int revision,
-        Dictionary<Vector3Int, float> edits, CancellationToken token, BaseCache cache = null)
+        Dictionary<Vector3Int, float> edits, CancellationToken token, BaseCache cache = null, TerrainLayerStack stack = null)
     {
         int cells = field.chunkCells, n = cells + 1, halo = n + 2;
         float spacing = field.cellSize;
         Vector3Int first = coord * cells;
         Vector3 origin = minimum + (Vector3)first * spacing;
+        // Level layers that reach this chunk (with its one-sample halo); null when none do.
+        TerrainLayerStack.View layers = stack == null || stack.IsEmpty ? null
+            : stack.ViewFor(new Bounds(origin + Vector3.one * (cells * spacing * 0.5f), Vector3.one * ((cells + 4) * spacing)));
         var result = new ChunkResult { coord = coord, epoch = epoch, revision = revision,
             vertices = Array.Empty<Vector3>(), normals = Array.Empty<Vector3>(), surfaceTriangles = Array.Empty<int>(), innerTriangles = Array.Empty<int>() };
         var heights = new float[halo * halo];
@@ -28,7 +31,8 @@ public sealed partial class ProceduralWorld
         }
         float band = field.overhangAmplitude * 2.5f + 2f;
         // Preserve the original generation fast paths, but never skip edited solid chunks.
-        if (!field.IsVolumeRecipe && !field.erosionTestCourse && edits.Count == 0 &&
+        if (field.IsEmptyRecipe && edits.Count == 0 && layers == null) return result;
+        if (!field.IsVolumeRecipe && !field.erosionTestCourse && edits.Count == 0 && layers == null &&
             (origin.y > maxTop + band || origin.y + cells * spacing < minFloor - field.caveDepth - band)) return result;
         var values = new float[halo * halo * halo];
         // Sculpting rebuilds the same chunks many times; the generated part is computed once and reused.
@@ -51,6 +55,8 @@ public sealed partial class ProceduralWorld
                 int index = ((y + 1) * halo + z + 1) * halo + x + 1;
                 float generated = cached != null ? cached[index] : field.Density(p, h, ceiling, floor);
                 if (fill != null) fill[index] = generated;
+                // Base (cached) -> level layers in order -> saved legacy sculpt and runtime erosion.
+                if (layers != null) generated = layers.Apply(p, key, generated);
                 values[index] = generated + delta;
             }
         }
@@ -117,6 +123,12 @@ public sealed partial class ProceduralWorld
                 {
                     Vector3 p = origin + centre;
                     triangles = p.y > BasiltDensity.GroundHeight(p.x, p.z) + 0.5f ? inner : surface;
+                }
+                // Layered worlds can split by facing: upward faces above a height use the surface material.
+                if (stack != null && stack.splitByFacing)
+                {
+                    Vector3 up = normals[a] + normals[b] + normals[c];
+                    triangles = origin.y + centre.y > stack.surfaceAbove && up.y > 0.6f * up.magnitude ? surface : inner;
                 }
                 triangles.Add(a); triangles.Add(b); triangles.Add(c);
             }

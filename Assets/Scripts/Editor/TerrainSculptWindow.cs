@@ -11,9 +11,9 @@ using UnityEngine.SceneManagement;
 ///   Spawners: switch the runtime spawners (procedural decor, flora, creatures) on or off.
 /// Edits are stored in the TerrainSculptData asset on the ProceduralWorld and can be undone.
 /// </summary>
-public sealed class TerrainSculptWindow : EditorWindow
+public sealed partial class TerrainSculptWindow : EditorWindow
 {
-    private enum Tab { Sculpt, Place, Spawners }
+    private enum Tab { Layers, Stamps, Sculpt, Place, Transfer, Spawners }
 
     public const string PlacedRootName = "Placed World Objects";
     private const string PalettePrefsKey = "Capstone.TerrainSculpt.Palette";
@@ -64,7 +64,10 @@ public sealed class TerrainSculptWindow : EditorWindow
     private readonly Dictionary<Transform, float> groundOffsets = new Dictionary<Transform, float>();
 
     [MenuItem("Tools/Capstone/Terrain/Sculpt And Place Window")]
-    public static void Open() => GetWindow<TerrainSculptWindow>("Terrain Sculpt");
+    public static void Open() => GetWindow<TerrainSculptWindow>("Level Editor");
+
+    [MenuItem("Tools/Capstone/Terrain/Level Editor")]
+    private static void OpenLevelEditor() => Open();
 
     private static bool AutoPreview
     {
@@ -107,7 +110,7 @@ public sealed class TerrainSculptWindow : EditorWindow
     {
         if (this == null || Application.isPlaying || !AutoPreview) return;
         FindWorld();
-        if (world != null && world.UsingSculptedTerrain && !world.LayoutReady) ShowTerrain(world);
+        if (world != null && (world.UsingSculptedTerrain || world.HasLayers) && !world.LayoutReady) ShowTerrain(world);
     }
 
     private void FindWorld()
@@ -143,33 +146,50 @@ public sealed class TerrainSculptWindow : EditorWindow
             return;
         }
 
-        tab = (Tab)GUILayout.Toolbar((int)tab, new[] { "Sculpt", "Place", "Spawners" });
+        tab = (Tab)GUILayout.Toolbar((int)tab, new[] { "Layers", "Stamps", "Sculpt", "Place", "Transfer", "Spawners" });
         scroll = EditorGUILayout.BeginScrollView(scroll);
         if (tab != Tab.Spawners)
         {
             active = EditorGUILayout.Toggle(new GUIContent("Use In Scene View", "Left click in the Scene view uses this tool. Alt still orbits."), active);
             TerrainStatus();
+            ActiveLayerGUI();
         }
-        if (tab == Tab.Sculpt) SculptGUI();
-        else if (tab == Tab.Place) PlaceGUI();
-        else SpawnersGUI();
+        switch (tab)
+        {
+            case Tab.Layers: LayersGUI(); break;
+            case Tab.Stamps: StampsGUI(); break;
+            case Tab.Sculpt: SculptGUI(); break;
+            case Tab.Place: PlaceGUI(); break;
+            case Tab.Transfer: TransferGUI(); break;
+            default: SpawnersGUI(); break;
+        }
         EditorGUILayout.EndScrollView();
     }
 
     private void TerrainStatus()
     {
         TerrainSculptData data = world.SculptData;
-        if (data == null || !data.HasLayout)
+        if ((data == null || !data.HasLayout) && !world.HasLayers)
         {
-            EditorGUILayout.HelpBox("This world is still fully procedural. Bake it to a saved terrain first; the current layout is kept as the start.", MessageType.Warning);
-            if (GUILayout.Button("Bake Current World To Sculpted Terrain")) TerrainSculptSetup.Bake(world);
+            EditorGUILayout.HelpBox("This world is still fully procedural. Either freeze its base into a saved terrain (it then stays the same " +
+                "even if the generator code changes), or start adding layers on top of the live recipe.", MessageType.Warning);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Bake Base To Saved Terrain")) TerrainSculptSetup.Bake(world);
+                if (GUILayout.Button("Start Layers On This Base"))
+                {
+                    if (!world.LayoutReady) ShowTerrain(world);
+                    activeLayer = LevelLayerTools.CreateLayer(world, "Human Detail", TerrainLayerAuthor.Human);
+                }
+            }
+            if (!world.LayoutReady && GUILayout.Button("Show Terrain In Scene")) ShowTerrain(world);
             return;
         }
-        EditorGUILayout.ObjectField("Saved Terrain", data, typeof(TerrainSculptData), false);
+        if (data != null && data.HasLayout) EditorGUILayout.ObjectField("Saved Base Terrain", data, typeof(TerrainSculptData), false);
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button(world.LayoutReady ? "Rebuild Preview" : "Show Terrain In Scene")) ShowTerrain(world);
-            if (GUILayout.Button("Save")) AssetDatabase.SaveAssetIfDirty(data);
+            if (GUILayout.Button("Save Assets")) SaveLevelAssets();
         }
         AutoPreview = EditorGUILayout.Toggle(new GUIContent("Auto Show Terrain", "Rebuild the preview after opening the scene, leaving Play Mode or reloading scripts while this window is open."), AutoPreview);
         if (!world.LayoutReady) EditorGUILayout.HelpBox("The terrain is not built in the Scene view yet.", MessageType.Info);
@@ -177,9 +197,32 @@ public sealed class TerrainSculptWindow : EditorWindow
 
     private void SculptGUI()
     {
-        if (!world.UsingSculptedTerrain) return;
         EditorGUILayout.Space();
-        tool = (TerrainSculptTool)GUILayout.Toolbar((int)tool, System.Enum.GetNames(typeof(TerrainSculptTool)));
+        // Where brush strokes go: the active layer, or the saved base terrain's old (legacy) edits.
+        if (activeLayer != null)
+        {
+            if (!world.CanSculptLayer(activeLayer, out string reason))
+            {
+                EditorGUILayout.HelpBox("Cannot sculpt into '" + activeLayer.name + "': " + reason, MessageType.Warning);
+                if (world.LayoutReady && world.TryGetSlot(activeLayer, out _) && GUILayout.Button("Resample To This World (Makes A Copy)"))
+                    activeLayer = LevelLayerTools.ResampleToWorld(world, activeLayer);
+                return;
+            }
+            EditorGUILayout.HelpBox("Strokes go into layer '" + activeLayer.name + "' (" + activeLayer.SculptSampleCount.ToString("N0") +
+                " samples). Erase removes this layer's own sculpt only.", MessageType.None);
+        }
+        else if (world.UsingSculptedTerrain)
+        {
+            EditorGUILayout.HelpBox("No active layer: strokes go into the saved base terrain's legacy edits (" + world.SculptedSampleCount.ToString("N0") +
+                " samples), which rebaking the base drops. Pick or make a layer above to keep edits safe.", MessageType.Warning);
+        }
+        else
+        {
+            EditorGUILayout.HelpBox("Pick an active layer above to sculpt into.", MessageType.Info);
+            return;
+        }
+
+        tool = (TerrainSculptTool)GUILayout.SelectionGrid((int)tool, System.Enum.GetNames(typeof(TerrainSculptTool)), 5);
         EditorGUILayout.HelpBox(ToolHelp(tool), MessageType.None);
         radius = EditorGUILayout.Slider("Radius (m)", radius, 1f, 30f);
         strength = EditorGUILayout.Slider("Strength", strength, 0.02f, 1f);
@@ -188,18 +231,28 @@ public sealed class TerrainSculptWindow : EditorWindow
             fixedFlattenHeight = EditorGUILayout.Toggle(new GUIContent("Fixed Height", "Off: flatten to the height where the stroke started."), fixedFlattenHeight);
             if (fixedFlattenHeight) flattenHeight = EditorGUILayout.FloatField("Height (world y)", flattenHeight);
         }
+        if (tool == TerrainSculptTool.Terrace) terraceStep = EditorGUILayout.Slider("Step Height (m)", terraceStep, 0.5f, 8f);
         keepPlacedOnGround = EditorGUILayout.Toggle(new GUIContent("Keep Placed Objects On Ground",
-            "Objects under '" + PlacedRootName + "' move up or down with the ground after each stroke."), keepPlacedOnGround);
-        EditorGUILayout.LabelField("Sculpted samples", world.SculptedSampleCount.ToString("N0"));
+            "Placed objects (legacy root and layer roots) move up or down with the ground after each stroke."), keepPlacedOnGround);
 
         EditorGUILayout.Space();
-        if (GUILayout.Button("Clear All Sculpting (Back To The Baked Layout)") &&
-            EditorUtility.DisplayDialog("Terrain", "Remove every sculpt edit? This can be undone.", "Clear", "Cancel"))
+        string clearLabel = activeLayer != null ? "Clear This Layer's Sculpt" : "Clear All Legacy Sculpting (Back To The Baked Layout)";
+        if (GUILayout.Button(clearLabel) && EditorUtility.DisplayDialog("Terrain", "Remove every sculpt edit of this target? This can be undone.", "Clear", "Cancel"))
         {
-            Undo.RegisterCompleteObjectUndo(world.SculptData, "Clear Sculpting");
-            world.SculptData.ClearEdits();
-            EditorUtility.SetDirty(world.SculptData);
-            world.SyncSculptFromData();
+            if (activeLayer != null)
+            {
+                Undo.RegisterCompleteObjectUndo(activeLayer, "Clear Layer Sculpt");
+                activeLayer.ClearSculpt();
+                EditorUtility.SetDirty(activeLayer);
+                world.RefreshLayers();
+            }
+            else
+            {
+                Undo.RegisterCompleteObjectUndo(world.SculptData, "Clear Sculpting");
+                world.SculptData.ClearEdits();
+                EditorUtility.SetDirty(world.SculptData);
+                world.SyncSculptFromData();
+            }
         }
     }
 
@@ -212,6 +265,9 @@ public sealed class TerrainSculptWindow : EditorWindow
             case TerrainSculptTool.Smooth: return "Evens out bumps, ridges and sharp edges.";
             case TerrainSculptTool.Flatten: return "Pulls the ground to one height: where the stroke started, or a fixed height.";
             case TerrainSculptTool.Add: return "Adds rock in a ball where you click: ledges, overhangs, arches.";
+            case TerrainSculptTool.Noise: return "Roughens the ground with rocky lumps.";
+            case TerrainSculptTool.Terrace: return "Pulls the ground into flat steps (Step Height apart).";
+            case TerrainSculptTool.Erase: return "Wipes this target's own sculpt under the brush, showing the layers below unchanged.";
             default: return "Removes rock in a ball: tunnels, caves, holes in walls.";
         }
     }
@@ -237,6 +293,11 @@ public sealed class TerrainSculptWindow : EditorWindow
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button("Add Decor Prefabs")) changed |= AddFolder(TerrainSculptSetup.DecorFolder);
+            if (GUILayout.Button("Add Kit"))
+            {
+                if (!AssetDatabase.IsValidFolder(LevelKitBuilder.PrefabFolder)) LevelKitBuilder.Build();
+                changed |= AddFolder(LevelKitBuilder.PrefabFolder);
+            }
             if (GUILayout.Button("Add Creature Prefabs")) changed |= AddFolder("Assets/Prefabs/Creatures");
             if (GUILayout.Button("Clear")) { palette.Clear(); changed = true; }
         }
@@ -293,7 +354,10 @@ public sealed class TerrainSculptWindow : EditorWindow
     private void OnSceneGUI(SceneView view)
     {
         if (!active || tab == Tab.Spawners || world == null || Application.isPlaying || !world.LayoutReady) return;
-        if (tab == Tab.Sculpt && !world.CanSculpt) return;
+        if (tab == Tab.Layers) return;
+        if (tab == Tab.Stamps) { StampsSceneGUI(view); return; }
+        if (tab == Tab.Transfer) { TransferSceneGUI(view); return; }
+        if (tab == Tab.Sculpt && !CanSculptTarget()) return;
         Event e = Event.current;
         int control = GUIUtility.GetControlID(FocusType.Passive);
         if (e.type == EventType.Layout) HandleUtility.AddDefaultControl(control);
@@ -362,21 +426,17 @@ public sealed class TerrainSculptWindow : EditorWindow
 
     private void BeginStroke(Ray ray, RaycastHit ground)
     {
-        TerrainSculptData data = world.SculptData;
         Undo.IncrementCurrentGroup();
-        Undo.RegisterCompleteObjectUndo(data, "Sculpt Terrain");
+        Undo.RegisterCompleteObjectUndo(SculptTarget, "Sculpt Terrain");
         if (!fixedFlattenHeight) flattenHeight = ground.point.y;
         stroking = true;
         lastRay = ray;
         strokeArea = new Bounds(ground.point, Vector3.zero);
         groundOffsets.Clear();
         if (keepPlacedOnGround)
-        {
-            GameObject root = FindPlacedRoot(false);
-            if (root != null)
-                foreach (Transform child in root.transform)
+            foreach (Transform root in AllPlacedRoots())
+                foreach (Transform child in root)
                     if (GroundBelow(child.position, 2f, out RaycastHit below)) groundOffsets[child] = child.position.y - below.point.y;
-        }
         world.BeginSculptStroke();
         lastDab = 0;
         Dab();
@@ -390,17 +450,19 @@ public sealed class TerrainSculptWindow : EditorWindow
 
     private void Dab()
     {
-        if (world == null || !world.CanSculpt) { if (stroking) EndStroke(); return; }
+        if (world == null || !CanSculptTarget()) { if (stroking) EndStroke(); return; }
         if (!TerrainHit(lastRay, out RaycastHit ground)) return;
         double now = EditorApplication.timeSinceStartup;
         float dt = lastDab <= 0 ? 0.03f : Mathf.Clamp((float)(now - lastDab), 0.01f, 0.1f);
         lastDab = now;
-        float amount = tool == TerrainSculptTool.Smooth || tool == TerrainSculptTool.Flatten
-            ? 1f - Mathf.Exp(-strength * 10f * dt)
-            : strength * 8f * dt;
-        if (world.Sculpt(tool, ground.point, radius, amount, flattenHeight))
+        bool blendTool = tool == TerrainSculptTool.Smooth || tool == TerrainSculptTool.Flatten || tool == TerrainSculptTool.Terrace || tool == TerrainSculptTool.Erase;
+        float amount = blendTool ? 1f - Mathf.Exp(-strength * 10f * dt) : strength * 8f * dt;
+        bool changed = activeLayer != null
+            ? world.SculptLayer(activeLayer, tool, ground.point, radius, amount, flattenHeight, terraceStep)
+            : world.Sculpt(tool, ground.point, radius, amount, flattenHeight);
+        if (changed)
         {
-            EditorUtility.SetDirty(world.SculptData);
+            EditorUtility.SetDirty(SculptTarget);
             strokeArea.Encapsulate(new Bounds(ground.point, Vector3.one * radius * 2f));
         }
         SceneView.RepaintAll();
@@ -433,6 +495,12 @@ public sealed class TerrainSculptWindow : EditorWindow
 
     private GameObject FindPlacedRoot(bool create)
     {
+        // With an active layer, placed things belong to that layer (and travel with it).
+        if (activeLayer != null && world.TryGetSlot(activeLayer, out _))
+        {
+            LevelLayerObjects layerRoot = LevelLayerTools.FindRoot(world, activeLayer, create);
+            return layerRoot != null ? layerRoot.gameObject : null;
+        }
         Scene scene = world.gameObject.scene;
         foreach (GameObject root in scene.GetRootGameObjects())
             if (root.name == PlacedRootName) return root;
@@ -549,7 +617,11 @@ internal static class TerrainSculptUndo
         {
             if (Application.isPlaying) return;
             foreach (ProceduralWorld world in Object.FindObjectsByType<ProceduralWorld>(FindObjectsSortMode.None))
+            {
                 if (world.CanSculpt) world.SyncSculptFromData();
+                // Layer stamps, sculpt, slots: rebuild only where something differs.
+                if (world.LayoutReady) world.RefreshLayers();
+            }
         };
     }
 }

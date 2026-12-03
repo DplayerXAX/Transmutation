@@ -48,10 +48,19 @@ Sinkholes and worm tunnels connect the two. Gravity is normal everywhere.
 Materials and decorations are set up by **Tools > Capstone > Apply World Look And Camera Guard To Open Scene**
 (see `Scripts/World/README.md`).
 
+## Level layers (the Level Editor)
+
+New level work goes into **level layers**: `TerrainLayer` assets stacked on top of the base. They hold movable
+stamps, sculpt stored in the layer's own space, and the placed objects. They survive rebaking, can be moved or used
+in other scenes, and can be written by AI tools as JSON. **Tools > Capstone > Terrain > Level Editor.**
+See [Layers/README.md](Layers/README.md). Worlds without layers build exactly as before; the `Empty` recipe
+(`TerrainRecipeKind.Empty`) is a base of air for levels made only from layers (Scene_Tutorial).
+
 ## Sculpted terrain (saved, hand edited)
 
 The procedural world can be frozen into an asset and then sculpted by hand in the editor. The current layout is
-the starting point; nothing changes until you sculpt.
+the starting point; nothing changes until you sculpt. This saved asset is now the **base** of the layer stack; its
+brush edits are the *legacy sculpt*. Prefer sculpting into a layer (pick an Active Layer in the Level Editor).
 
 **Steps**
 
@@ -67,6 +76,7 @@ the starting point; nothing changes until you sculpt.
 | Smooth | Evens out bumps and sharp edges |
 | Flatten | Pulls the ground to the height where the stroke started (or a fixed height) |
 | Add / Carve | Adds or removes rock in a ball: overhangs, arches, tunnels, caves |
+| Noise / Terrace / Erase | Rocky roughness; flat steps; wipes the target's own sculpt (shows the layers below) |
 
 Every stroke is one undo step. The asset is saved with the scene (Ctrl+S) or the window's **Save** button.
 
@@ -75,8 +85,9 @@ Every stroke is one undo step. The asset is saved with the scene (Ctrl+S) or the
 - `TerrainSculptData` holds the frozen layout (all generation settings, noise offset and sinkholes as JSON)
   and the brush edits: a density change per grid sample, packed (gzip + base64) when Unity saves it.
 - With the asset assigned, `Generate` builds from the frozen layout, so the **inspector's Size / Surface /
-  Inner World / Caves settings are ignored** (the inspector says so). Baking again freezes new settings but
-  drops all sculpting. `headroom` on the asset adds empty space above the hills so tall sculpts are not cut off.
+  Inner World / Caves settings are ignored** (the inspector says so). Baking again freezes new settings and keeps
+  every level layer; it first offers to convert the legacy sculpt into a layer (with a backup of the asset),
+  otherwise the legacy sculpt is dropped as before. `headroom` on the asset adds empty space above the hills so tall sculpts are not cut off.
 - Edits are added in the same place as erosion (`CopyModifications`), so only chunks that contain edits do any
   extra work; all other chunks build exactly as before, at the same speed.
 - `ColumnHeights()` (used to stand things on the ground: spire, kiln, flora, creatures, cave music) walks

@@ -24,7 +24,7 @@ public sealed partial class ProceduralWorld
     /// <summary>True when the last Generate used the saved chunk meshes.</summary>
     public bool UsedChunkCache { get; private set; }
 
-    private string CacheKey => JsonUtility.ToJson(field) + "|" + (UsingSculptedTerrain ? sculptData.Revision + "/" + sculptData.Edits.Count : "none");
+    private string CacheKey => JsonUtility.ToJson(field) + "|" + (UsingSculptedTerrain ? sculptData.Revision + "/" + sculptData.Edits.Count : "none") + LayerCacheKey;
 
     /// <summary>Builds every chunk of the current layout (with sculpt edits) and returns them packed for chunkCache.</summary>
     public byte[] BuildChunkCache()
@@ -33,6 +33,8 @@ public sealed partial class ProceduralWorld
         if (!UseSavedLayout()) { PrepareLayout(); field = new DensityField(this); ApplyLeafScale(); }
         PrepareGrid(SculptHeadroom);
         LoadSculpt();
+        CompileLayers();
+        TerrainLayerStack stack = layerStack;
         var coords = new List<Vector3Int>();
         for (int y = 0; y < chunkCount.y; y++) for (int z = 0; z < chunkCount.z; z++) for (int x = 0; x < chunkCount.x; x++) coords.Add(new Vector3Int(x, y, z));
         var results = new ChunkResult[coords.Count];
@@ -41,7 +43,7 @@ public sealed partial class ProceduralWorld
         var token = CancellationToken.None;
         var f = field; Vector3 origin = gridMin;
         Parallel.For(0, coords.Count, new ParallelOptions { MaxDegreeOfParallelism = Mathf.Max(1, SystemInfo.processorCount - 1) },
-            i => results[i] = BuildChunk(f, origin, coords[i], 0, 0, snapshots[i], token));
+            i => results[i] = BuildChunk(f, origin, coords[i], 0, 0, snapshots[i], token, null, stack));
         using var memory = new MemoryStream();
         using (var gzip = new GZipStream(memory, System.IO.Compression.CompressionLevel.Optimal, true))
         using (var w = new BinaryWriter(gzip))

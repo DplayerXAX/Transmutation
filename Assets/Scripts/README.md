@@ -11,6 +11,7 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Player | [Movement/README.md](Movement/README.md) | Movement, camera, wall guard, hand climbing, procedural body, carrying, four-slot hotbar inventory (mouse wheel, `BodyMounts`), interaction, prompt HUD, conductor baton (`ConductorBaton`), mouse relock (`CursorRelock`), external gravity hook (`ExternalMotion`), worn creatures and player influence (`PlayerInfluence`) |
 | Creatures | [Creatures/README.md](Creatures/README.md) | `Creature` base, fire cycle (Source, Flower, Bubble, Eater), Fuzz (and the grown pack beast), Tentacle, Rewind Coil (time save point), Ore Colossus and Geode Larva, Droplet Choir (water beads that write glyphs; test scene `Scene_Droplets`), cave glow creatures (Glim Lantern, Lure Maw, Bell Snail, Tone Crate) |
 | World generation | [MarchingCubes/README.md](MarchingCubes/README.md) | `ProceduralWorld` (surface, caves, inner world), `MarchingCubesVolume`, density shapes |
+| Level editor | [MarchingCubes/Layers/README.md](MarchingCubes/Layers/README.md) | Non-destructive terrain layers on `ProceduralWorld`: movable stamps (islands, arches, tunnels, mesas...), sculpt stored per layer, capture / paste terrain between scenes, AI JSON layers, structure kit prefabs (`Assets/Prefabs/LevelKit/`) |
 | World look and sky | [World/README.md](World/README.md) | `WorldDecorator`, `CaveHarvest`, `TerrainLinesLit` and decor shaders, skyboxes, dark caves under the crack and strange water (`DarkTunnels`, `StrangeWater`), water terrain over the west crack: reverse waterfall and gravity water blobs (`WaterTerrain`, `ReverseWaterfall`, `GravityWell`), graphics quality presets Low/Medium/High on F5 (`GraphicsQuality`) |
 | Meditation | [Meditation/README.md](Meditation/README.md) | M key meditation, reflection space, drawing on steles, creature journal and casts |
 | Landmarks | [Landmarks/README.md](Landmarks/README.md) | Hanging Spire, seeds, inscriptions, glyphs on steles |
@@ -52,8 +53,11 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Audio > Set Up Adaptive Music In Open Scene | Event bank, AudioManager, landmark / cave channels, footsteps |
 | Audio > Add Music Zone At Scene View | Box zone with a `MusicChannel` |
 | Audio > Relink Clips By File Name | Fills Unity clips in the bank from `Assets/Audio` |
-| Terrain > Bake Open Scene World To Sculpted Terrain | Freezes the ProceduralWorld layout into `Assets/Terrain/Sculpted/<Scene>_Terrain.asset` and assigns it |
-| Terrain > Sculpt And Place Window | Sculpt brushes, hand placing prefabs on the ground, runtime spawner switches |
+| Terrain > Bake Open Scene World To Sculpted Terrain | Freezes the ProceduralWorld layout into `Assets/Terrain/Sculpted/<Scene>_Terrain.asset` and assigns it; rebaking keeps level layers and offers to convert old sculpt into one |
+| Terrain > Level Editor (also Sculpt And Place Window) | Layer stack, stamps, sculpt brushes into a layer, placing prefabs, capture / paste terrain, JSON import / export, runtime spawner switches |
+| Terrain > Validate Level Layers | Temporary-scene check of stamps, layer sculpt, JSON, capture / paste, legacy conversion and rebake |
+| Level Kit > Build Structure Kit Prefabs | Real-model platforming pieces in `Assets/Prefabs/LevelKit/` (overwritten in place) |
+| Tutorial Cave > Convert To Level Layers / Recapture Cave Into Layer (Open Scene) | Scene_Tutorial: the cave as a layer on a layered ProceduralWorld (done 2026-12-02); recapture after re-tuning the block |
 | Terrain > Show Terrain In Scene View | Builds the world in Edit Mode (to sculpt or place on it) |
 | Terrain > Make Decor Prefabs (From World Decorator) | Saves the decorator's shapes as prefabs in `Assets/Prefabs/WorldDecor/` |
 | Terrain > Make Scene Editable (Terrain, Landmarks, Decor) | Saved terrain, landmark handles on their current spots (Scene view preview), decor baked to prefabs |

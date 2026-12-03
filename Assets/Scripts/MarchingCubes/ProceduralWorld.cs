@@ -165,6 +165,9 @@ public sealed partial class ProceduralWorld : MonoBehaviour
         if (f.erosionTestCourse) { yMin = -14f; yMax = 14f; }
         if (f.worldMap) { yMin = WorldMapTerrain.GridBottom; yMax = WorldMapTerrain.GridTop + headroom; }
         if (f.IsVolumeRecipe) { yMin = f.recipe.verticalBounds.x; yMax = f.recipe.verticalBounds.y + headroom; }
+        // Level layers can reach higher than the base (islands, towers): only the top grows, so saved sample indices stay put.
+        float layersTop = LayersTop();
+        if (layersTop > yMax) yMax = layersTop + f.cellSize * 2f;
         float chunkSize = f.chunkCells * f.cellSize;
         chunkCount = new Vector3Int(
             Mathf.CeilToInt(f.worldSize.x / chunkSize),
@@ -216,9 +219,12 @@ public sealed partial class ProceduralWorld : MonoBehaviour
         [System.NonSerialized] private GoldenMeadowDensity meadow;
         [System.NonSerialized] private BasiltDensity basilt;
         public bool IsVolumeRecipe => recipe != null && recipe.kind != TerrainRecipeKind.Original;
+        public bool IsEmptyRecipe => recipe != null && recipe.kind == TerrainRecipeKind.Empty;
+        /// <summary>Density of the Empty base (air, a few metres below zero so stamps blend smoothly into it).</summary>
+        public const float EmptyAir = -6f;
         public void InitializeRecipe()
         {
-            if (!IsVolumeRecipe) return;
+            if (!IsVolumeRecipe || recipe.kind == TerrainRecipeKind.Empty) return;
             if (recipe.kind == TerrainRecipeKind.Basilt || recipe.kind == TerrainRecipeKind.BasiltVines)
             { basilt = new BasiltDensity(seed, recipe.kind == TerrainRecipeKind.BasiltVines); return; }
             if (recipe.kind == TerrainRecipeKind.GoldenMeadow) { meadow = new GoldenMeadowDensity(seed, worldSize); return; }
@@ -276,6 +282,7 @@ public sealed partial class ProceduralWorld : MonoBehaviour
     public float SurfaceHeight(float x, float z)
     {
         if (basilt == null && recipe != null && (recipe.kind == TerrainRecipeKind.Basilt || recipe.kind == TerrainRecipeKind.BasiltVines)) InitializeRecipe();
+        if (IsEmptyRecipe) return recipe.verticalBounds.x;
         if (IsVolumeRecipe) return basilt != null ? basilt.Height(x,z) : meadow != null ? meadow.Height(x,z) : volume.Height(x,z);
         if (leafMap) return LeafMapTerrain.Height(x, z);
         if (worldMap) return WorldMapTerrain.Height(x, z);
@@ -326,6 +333,7 @@ public sealed partial class ProceduralWorld : MonoBehaviour
     public float Density(Vector3 p, float h, float ceiling, float floor)
     {
         if (basilt == null && recipe != null && (recipe.kind == TerrainRecipeKind.Basilt || recipe.kind == TerrainRecipeKind.BasiltVines)) InitializeRecipe();
+        if (IsEmptyRecipe) return EmptyAir;
         if (IsVolumeRecipe) return basilt != null ? basilt.Sample(p) : meadow != null ? meadow.Sample(p) : volume.Sample(p);
         if (erosionTestCourse)
         {

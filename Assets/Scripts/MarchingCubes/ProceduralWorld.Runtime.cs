@@ -118,6 +118,7 @@ public sealed partial class ProceduralWorld
         float h = SurfaceHeight(local.x, local.z);
         float c = CeilingHeight(h), g = InnerGroundHeight(local.x, local.z, h);
         if (sculptColumns.Count > 0) SculptedColumn(local, ref h, ref c, ref g);
+        if (layerStack != null && !layerStack.IsEmpty && layerStack.CoversColumn(local.x, local.z)) LayeredColumn(local, ref h, ref c, ref g);
         surface = transform.position.y + h;
         ceiling = transform.position.y + c;
         innerGround = transform.position.y + g;
@@ -174,7 +175,7 @@ public sealed partial class ProceduralWorld
             Vector3Int key = lo + new Vector3Int(x, y, z);
             Vector3 p = gridMin + (Vector3)key * CellSize;
             float h = field.IsVolumeRecipe ? 0f : field.SurfaceHeight(p.x, p.z);
-            float d = field.Density(p, h, field.CeilingHeight(h), field.InnerGroundHeight(p.x, p.z, h));
+            float d = ApplyLayers(p, key, field.Density(p, h, field.CeilingHeight(h), field.InnerGroundHeight(p.x, p.z, h)));
             if (includeErosion && modifications.TryGetValue(key, out float delta)) d += delta;
             if (sculpt.TryGetValue(key, out float carved)) d += carved;
             value += d * (x == 0 ? 1f - f.x : f.x) * (y == 0 ? 1f - f.y : f.y) * (z == 0 ? 1f - f.z : f.z);
@@ -367,11 +368,12 @@ public sealed partial class ProceduralWorld
             if (!snapshotPool.TryTake(out var snapshot)) snapshot = new Dictionary<Vector3Int, float>();
             CopyModifications(coord, snapshot);
             var immutableField = field;
+            TerrainLayerStack layersNow = layerStack;
             Vector3 origin = gridMin;
             CancellationToken token = cancellation.Token;
             workers.Add(Task.Run(() =>
             {
-                try { finished.Enqueue(BuildChunk(immutableField, origin, coord, generation, version, snapshot, token)); }
+                try { finished.Enqueue(BuildChunk(immutableField, origin, coord, generation, version, snapshot, token, null, layersNow)); }
                 catch (OperationCanceledException) { }
                 catch (Exception error) { finished.Enqueue(new ChunkResult { coord = coord, epoch = generation, revision = version, error = error }); }
                 finally { snapshot.Clear(); snapshotPool.Add(snapshot); }
@@ -500,6 +502,7 @@ public sealed partial class ProceduralWorld
         if (!UseSavedLayout()) { PrepareLayout(); field = new DensityField(this); ApplyLeafScale(); }
         PrepareGrid(SculptHeadroom);
         LoadSculpt();
+        CompileLayers();
         string currentFingerprint = JsonUtility.ToJson(field);
         if (fingerprint != null && fingerprint != currentFingerprint) { modifications.Clear(); TotalDensityRemoved = 0f; }
         fingerprint = currentFingerprint;
@@ -525,7 +528,7 @@ public sealed partial class ProceduralWorld
         // applies to the chunks streamed in afterwards). With only the budget, large maps took many seconds.
         int parallel = Mathf.Max(workerCount, SystemInfo.processorCount - 1);
         Parallel.ForEach(near, new ParallelOptions { MaxDegreeOfParallelism = Mathf.Max(1, parallel) },
-            coord => finished.Enqueue(BuildChunk(field, gridMin, coord, epoch, 0, snapshots[coord], cancellation.Token)));
+            coord => finished.Enqueue(BuildChunk(field, gridMin, coord, epoch, 0, snapshots[coord], cancellation.Token, null, layerStack)));
         var built = new List<ChunkResult>();
         var meshes = new List<Mesh>();
         while (finished.TryDequeue(out ChunkResult result))

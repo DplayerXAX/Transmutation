@@ -40,10 +40,22 @@ public static class TerrainSculptSetup
     {
         if (Application.isPlaying) return;
         TerrainSculptData data = world.SculptData;
-        if (data != null && data.HasLayout && !EditorUtility.DisplayDialog("Terrain",
-                "This world already uses the saved terrain '" + data.name + "'.\n\nBaking again freezes the current inspector " +
-                "settings into it and removes every sculpt edit.", "Bake Again", "Cancel"))
-            return;
+        if (data != null && data.HasLayout)
+        {
+            int legacy = data.Edits.Count;
+            string layers = world.HasLayers ? "\n\nLevel layers (stamps, layer sculpt, placements) are kept and applied on top of the new base." : "";
+            if (legacy > 0)
+            {
+                int choice = EditorUtility.DisplayDialogComplex("Terrain",
+                    "Baking again freezes the current inspector settings as the new base of '" + data.name + "'.\n\nIt has " + legacy.ToString("N0") +
+                    " legacy sculpt samples stored on the old grid. Convert them into a layer first so they are kept (a backup of the asset is made)?" + layers,
+                    "Convert To Layer, Then Bake", "Cancel", "Bake And Drop Them");
+                if (choice == 1) return;
+                if (choice == 0 && LevelLayerTools.ConvertLegacySculpt(world) == null) return;
+            }
+            else if (!EditorUtility.DisplayDialog("Terrain", "Freeze the current inspector settings as the new base of '" + data.name + "'?" + layers, "Bake Again", "Cancel"))
+                return;
+        }
 
         if (data == null)
         {
@@ -228,11 +240,11 @@ public sealed class ProceduralWorldEditor : Editor
         var world = (ProceduralWorld)target;
         if (world.UsingSculptedTerrain)
             EditorGUILayout.HelpBox("Built from the saved terrain '" + world.SculptData.name + "'. The Size, Surface, Inner World " +
-                "and Caves settings were frozen into it and are ignored here. To use new settings, bake again (this drops the sculpting).",
+                "and Caves settings were frozen into it and are ignored here. To use new settings, bake again (level layers are kept).",
                 MessageType.Info);
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button("Sculpt And Place Window")) TerrainSculptWindow.Open();
+            if (GUILayout.Button("Level Editor")) TerrainSculptWindow.Open();
             if (!Application.isPlaying && GUILayout.Button("Show In Scene View")) TerrainSculptWindow.ShowTerrain(world);
         }
         DrawDefaultInspector();
