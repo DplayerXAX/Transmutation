@@ -5,8 +5,9 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Keeps layered worlds visible and their saved data in step:
-///   - opening a scene, reloading scripts or leaving Play Mode builds every ProceduralWorld that has level layers and Show In Edit
-///     Mode on, so the terrain is there to look at and edit without pressing Play (worlds without layers behave as before);
+///   - opening a scene, reloading scripts or leaving Play Mode builds every ProceduralWorld that has level layers or a
+///     saved (sculpted) terrain and Show In Edit Mode on, so the terrain is there to look at and edit without pressing
+///     Play, even with the Level Editor window closed (purely procedural worlds behave as before);
 ///   - saving a scene stores each layer's placed objects into its layer asset and saves the layer assets.
 /// </summary>
 [InitializeOnLoad]
@@ -35,7 +36,9 @@ internal static class LevelEditorHooks
         foreach (GameObject root in scene.GetRootGameObjects())
             foreach (ProceduralWorld world in root.GetComponentsInChildren<ProceduralWorld>(true))
             {
-                if (world == null || !world.isActiveAndEnabled || !world.HasLayers || !world.ShowInEditMode || world.LayoutReady) continue;
+                if (world == null || !world.isActiveAndEnabled || !world.ShowInEditMode || world.LayoutReady) continue;
+                // Saved terrains (Scene_World) are built too; before this they only showed with the Level Editor open.
+                if (!world.HasLayers && !world.UsingSculptedTerrain) continue;
                 try { TerrainSculptWindow.ShowTerrain(world); }
                 catch (System.Exception error) { Debug.LogException(error, world); }
             }
