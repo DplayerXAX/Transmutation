@@ -6,7 +6,7 @@
 #ifndef CAVE_REVEAL_INCLUDED
 #define CAVE_REVEAL_INCLUDED
 
-#define CAVE_REVEAL_MAX 16
+#define CAVE_REVEAL_MAX 24
 float4 _CaveReveal[CAVE_REVEAL_MAX];      // xyz centre, w radius
 float4 _CaveRevealTint[CAVE_REVEAL_MAX];  // rgb tint, a strength 0..1 (how much it reveals now)
 float _CaveRevealCount;
@@ -43,5 +43,25 @@ void CaveReveal(float3 positionWS, float3 normalWS, out half reveal, out half3 t
     float soft = 1 - exp(-total * 1.5);
     reveal = lerp(hardest, soft, _CaveRevealSoft);
     if (total > 0.0001) tint = lerp(1, sum / total, saturate(total * 2));
+}
+
+float4 _CaveEyeLight;                     // xyz the player's eye, w how far their sight shows objects (0 = off)
+float _CaveObjectStrength;                // 0 above ground .. 1 in full darkness
+
+// For objects that are not terrain (World/CaveObjectLight): the reveal lights, and the player's own sight.
+void CaveObjectReveal(float3 positionWS, float3 normalWS, out half amount, out half3 tint)
+{
+    CaveReveal(positionWS, normalWS, amount, tint);
+    if (_CaveEyeLight.w > 0.01)
+    {
+        float3 d = _CaveEyeLight.xyz - positionWS;
+        float dist = length(d);
+        float u = saturate(dist / _CaveEyeLight.w);
+        float window = 1 - u * u;
+        float eye = window * window * smoothstep(-0.4, 0.8, dot(normalWS, d / max(dist, 0.001))) * 0.7;
+        tint = lerp(tint, 1, eye / max(eye + amount, 0.001));
+        amount = saturate(amount + eye);
+    }
+    amount *= _CaveObjectStrength;
 }
 #endif

@@ -49,6 +49,8 @@ public sealed class DarkTunnels : MonoBehaviour
     public ConductorBaton Baton { get; private set; }
 
     private ProceduralWorld world;
+    private float nextRoofCheck;
+    private bool roofed = true;
     private PlayerCreatureCarrier carrier;
     private float shownSight, shownDark;
     private bool overriding, warned, snapDark;
@@ -315,6 +317,17 @@ public sealed class DarkTunnels : MonoBehaviour
         if (cam == null) return;
         Vector3 eye = cam.transform.position;
         float dark = DebugBright ? 0f : DarkTunnelShape.Darkness(eye);
+        // Depth alone is not darkness: open pits under the sky (the mushroom basin floor is below y -30) stay lit.
+        // Only darken when there is rock overhead within reach.
+        if (dark > 0f && world != null && world.LayoutReady)
+        {
+            if (Time.time >= nextRoofCheck)
+            {
+                nextRoofCheck = Time.time + 0.2f;
+                roofed = world.TryFindSurfaceAbove(eye, out float roof) && roof - eye.y < 45f;
+            }
+            if (!roofed) dark = 0f;
+        }
         if (carrier == null) carrier = FindFirstObjectByType<PlayerCreatureCarrier>();
         bool lantern = carrier != null && carrier.CarriedCreature is GlimLantern;
         float want = Mathf.Lerp(sight, deepSight, DarkTunnelShape.Deep(eye)) + (lantern ? lanternSight : 0f);

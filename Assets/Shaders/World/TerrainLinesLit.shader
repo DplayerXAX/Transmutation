@@ -116,7 +116,8 @@ Shader "Capstone/World/TerrainLinesLit"
         Pass
         {
             Name "ForwardLit"
-            Tags { "LightMode" = "UniversalForward" }
+            // Not "UniversalForward": CaveObjectLight lights everything with that tag, and the terrain reveals itself.
+            Tags { "LightMode" = "UniversalForwardOnly" }
 
             HLSLPROGRAM
             #pragma target 3.0

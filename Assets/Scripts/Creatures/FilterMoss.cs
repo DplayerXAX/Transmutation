@@ -6,7 +6,8 @@ using UnityEngine;
 /// reaches it THROUGH water (a lake it lines, a gravity blob hanging over it, a fall in front of it): the light picks up
 /// the water's tint, and more water on the way means a deeper, stronger glow. With no water between it and the sun
 /// (the water drained, the blob drifted off, carried somewhere dry) it fades back to black. Lit patches carry a soft
-/// unfogged halo and a small lamp, so they read as landmarks from far away.
+/// unfogged halo and a small lamp, so they read as landmarks from far away. Under rock in the dark caves there is no halo
+/// or lamp: the tips glow and uncover the ground round them like the other cave creatures (CaveReveal).
 /// Carry it (RMB) to move a light: set it down under water somewhere else and that spot lights up.
 /// Water is read through WaterSystem.Sample; the sun is the scene's main directional light.
 /// </summary>
@@ -36,6 +37,10 @@ public sealed class FilterMoss : Creature
     private Color tint = new Color(0.45f, 1f, 0.85f), shownTint;
     private Material tipMaterial, haloMaterial;
     private Light lamp;
+    // Under rock it lights like the other cave creatures: small lit tips that uncover the ground (CaveReveal), no halo.
+    private CaveReveal.Light reveal;
+    private bool underground, roofed;
+    private static readonly Color CaveTint = new Color(0.45f, 1f, 0.85f);
     private Transform halo;
     private static Mesh sphereMesh, quadMesh;
     private static Light sun;
@@ -67,6 +72,7 @@ public sealed class FilterMoss : Creature
 
     private void OnDestroy()
     {
+        if (reveal != null) CaveReveal.Remove(reveal);
         if (halo != null) Destroy(halo.gameObject);
         if (tipMaterial != null) Destroy(tipMaterial);
         if (haloMaterial != null) Destroy(haloMaterial);
@@ -127,6 +133,7 @@ public sealed class FilterMoss : Creature
         lamp.type = LightType.Point;
         lamp.shadows = LightShadows.None;
         lamp.enabled = false;
+        reveal = CaveReveal.Add(lamp.transform, size * 3.4f, CaveTint, () => underground ? glow * 0.8f : 0f);
         Apply();
     }
 
@@ -171,6 +178,7 @@ public sealed class FilterMoss : Creature
     private float Measure()
     {
         Vector3 from = transform.position + transform.up * size * 0.3f;
+        roofed = DarkTunnelShape.Darkness(from) > 0.3f && UnderRock(from);
         Vector3 toSun = SunDirection();
         float day = Mathf.Clamp01(toSun.y * 3f + 0.25f);
         // Rock between the moss and the sun stops the light, unless the water is on this side of the rock.
@@ -201,6 +209,18 @@ public sealed class FilterMoss : Creature
         return Mathf.Clamp01(water / fullWater) * Mathf.Lerp(0.35f, 1f, day);
     }
 
+    // Straight up alone is not enough: under a shaft (the reverse fall's) that ray reaches the sky.
+    private static bool UnderRock(Vector3 from)
+    {
+        int hits = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.PI / 3f;
+            if (Physics.Raycast(from + Vector3.up * 0.3f, new Vector3(Mathf.Cos(a) * 0.6f, 1f, Mathf.Sin(a) * 0.6f).normalized, 60f, 1 << 7, QueryTriggerInteraction.Ignore)) hits++;
+        }
+        return hits >= 3;
+    }
+
     private static Vector3 SunDirection()
     {
         if (sun == null || !sun.isActiveAndEnabled)
@@ -215,12 +235,14 @@ public sealed class FilterMoss : Creature
 
     private void Apply()
     {
+        // In the dark view of the caves never a halo, whatever is overhead.
+        underground = roofed || DarkTunnels.Darkness > 0.1f;
         Color c = shownTint;
-        if (tipMaterial != null) { tipMaterial.SetColor(ColorId, c * (0.03f + glow * 3.2f)); tipMaterial.SetFloat(GlowId, 1f); }
+        if (tipMaterial != null) { tipMaterial.SetColor(ColorId, c * (0.03f + glow * (underground ? 1.1f : 3.2f))); tipMaterial.SetFloat(GlowId, 1f); }
         if (halo != null)
         {
             halo.position = transform.position + Vector3.up * size * 0.6f;
-            halo.gameObject.SetActive(glow > 0.03f);
+            halo.gameObject.SetActive(glow > 0.03f && !underground);
             haloMaterial.SetColor(ColorId, c);
             haloMaterial.SetFloat(GlowId, glow * 1.6f);
         }
@@ -228,7 +250,7 @@ public sealed class FilterMoss : Creature
         {
             Camera cam = Camera.main;
             bool near = cam == null || (cam.transform.position - transform.position).sqrMagnitude < lampRange * lampRange;
-            lamp.enabled = glow > 0.1f && near;
+            lamp.enabled = glow > 0.1f && near && !underground;
             lamp.color = c;
             lamp.intensity = glow * 2.4f;
             lamp.range = 5f + glow * 9f;

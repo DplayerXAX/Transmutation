@@ -207,7 +207,7 @@ It only reads heat; it never changes it.
 `FilterMoss` (World/`FilterMossGrowth` plants it): a dark moss cushion with glassy tips that glows only when sunlight
 reaches it through water (it marches the sun ray through `WaterSystem.Sample`; terrain blocks it). More water on the
 way = brighter; the colour is the water's `tintColor`; within 3 m of water it is wet and glows at half strength.
-With no water it fades to black. Lit moss shows an unfogged halo and, within 140 m, a small lamp (distant landmark).
+With no water it fades to black. Lit moss shows an unfogged halo and, within 140 m, a small lamp (distant landmark). Under rock in the dark caves: no halo or lamp, its tips glow and uncover the ground (CaveReveal) like the other cave creatures. Check: `Temp/MossPlay.request` (`Editor/MossPlayCheck`).
 RMB carries it like any creature; set it down under water to light a new spot. In Scene_World `FilterMossGrowth`
 boots itself, waits for the terrain and water, and plants up to 60 cushions at water edges and under hanging blobs;
 the Console reports how many are lit. Known limit: shore moss away from the sun's path through water stays at half

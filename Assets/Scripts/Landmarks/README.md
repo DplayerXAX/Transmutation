@@ -70,6 +70,15 @@ Settings:
 - **Meditation:** learned glyphs appear on the steles.
 - **Audio:** the audio setup menu adds a `MusicChannel` (`BGM_landmark`, 15–70 m) to the spire.
 
+## Bone mother wedged in a crack (Scene_World)
+
+In Scene_World she does not lie on the ground round her sinkhole: `WorldMapTerrain.MotherPose` (or `BoneKiln.crackPose`
+when filled in) gives her spine as world points, skull end first. At build each point is moved to the middle between the
+rock walls at its height and leaned a little on one wall, then the other; ribs brace along both halves of the body, the
+neck and tail go down the canyon floor fissure. `BoneKiln.UseCrackPose = false` restores the sinkhole dive. Check:
+`-executeMethod MotherCrackProbe.Run -motherOut name` in an isolated copy (gaps, buried bones, pictures in
+ArtCaptures/MotherCrack). Ribs are shortened to the room they have (or left out) and no bone scraps are scattered. Known limits: a few rib pieces sway into rock; the awakening launch from the crack is not tested.
+
 ## Bone mother's ground scar (BoneScar)
 
 Tools > Capstone > Landmarks > Bone Mother > Carve Ground Scar carves a long torn trench through her hole into the

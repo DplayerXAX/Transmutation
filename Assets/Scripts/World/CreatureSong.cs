@@ -78,7 +78,9 @@ public sealed class CreatureSong : MonoBehaviour
     private readonly List<Renderer>[] hudSeeds = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
     private Material glowLine, seedDot;
 
+    // Music of each role for species without a layer of their own.
     private static readonly string[] Layers = { "BGM_glim", "BGM_bell", "BGM_maw" };
+    private readonly HashSet<string> wantedLayers = new HashSet<string>(), playingLayers = new HashSet<string>();
     private static readonly string[] Notes = { "E", "G", "B", "D" };
     private static readonly Color[] RoleColors = { new Color(0.45f, 0.95f, 1f), new Color(1f, 0.78f, 0.25f), new Color(1f, 0.35f, 0.6f) };
     public static Color RoleColor(SongRole r) => RoleColors[(int)r];
@@ -93,7 +95,7 @@ public sealed class CreatureSong : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
-        foreach (string layer in Layers) AudioManager.SetLayerWeight(layer, -1f);
+        foreach (string layer in playingLayers) AudioManager.SetLayerWeight(layer, -1f);
     }
 
     // ---------------- Phrases ----------------
@@ -329,6 +331,7 @@ public sealed class CreatureSong : MonoBehaviour
     private void UpdateFollowers()
     {
         for (int i = 0; i < 3; i++) roleCount[i] = 0;
+        wantedLayers.Clear();
         Vector3 p = player.position;
         Vector3 forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
         Vector3 right = Vector3.Cross(Vector3.up, forward);
@@ -348,6 +351,7 @@ public sealed class CreatureSong : MonoBehaviour
             {
                 if (distance > SingRange) continue;
                 roleCount[role]++;
+                wantedLayers.Add(LayerOf(c));
                 if (Time.time >= f.nextPop)
                 {
                     f.nextPop = Time.time + 2.5f;
@@ -356,6 +360,7 @@ public sealed class CreatureSong : MonoBehaviour
                 continue;
             }
             f.slot = roleCount[role]++;
+            wantedLayers.Add(LayerOf(c));
             f.goal = FollowPoint(f, (SongRole)role, p, forward, right);
             if (c.IsCarried) continue;
             if (f.glow != null)
@@ -364,8 +369,15 @@ public sealed class CreatureSong : MonoBehaviour
                 f.glow.SetGuide(f.goal);
             }
         }
-        for (int i = 0; i < 3; i++) AudioManager.SetLayerWeight(Layers[i], roleCount[i] > 0 ? 1f : -1f);
+        foreach (string layer in playingLayers)
+            if (!wantedLayers.Contains(layer)) AudioManager.SetLayerWeight(layer, -1f);
+        foreach (string layer in wantedLayers) AudioManager.SetLayerWeight(layer, 1f);
+        playingLayers.Clear();
+        playingLayers.UnionWith(wantedLayers);
     }
+
+    // Each species plays its own music.
+    private static string LayerOf(Creature c) => AudioManager.LayerFor(c.GetType()) ?? Layers[(int)RoleOf(c)];
 
     private static Vector3 FollowPoint(Follower f, SongRole role, Vector3 p, Vector3 forward, Vector3 right)
     {

@@ -68,6 +68,21 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
     private readonly List<Lobe> lobes = new List<Lobe>();
     private const float Blend = 1.6f;
 
+    // ---------------- Joins with streams (visual only) ----------------
+
+    // Where a stream meets the blob the surface flares out along it (a "neck" in the shader's field, not in Distance),
+    // and the stream fades in over the neck. WaterStream attaches itself; the meeting point is found again each frame
+    // because the blob breathes and fills.
+    public const int MaxNecks = 4;
+    private readonly List<WaterStream> joined = new List<WaterStream>();
+    private readonly Vector4[] neckA = new Vector4[MaxNecks], neckB = new Vector4[MaxNecks];
+    private int neckCount;
+    private static readonly int NeckAId = Shader.PropertyToID("_NeckA"), NeckBId = Shader.PropertyToID("_NeckB"),
+        NeckCountId = Shader.PropertyToID("_NeckCount");
+
+    public void Attach(WaterStream s) { if (s != null && !joined.Contains(s)) joined.Add(s); }
+    public void Detach(WaterStream s) => joined.Remove(s);
+
     private MeshRenderer box;
     private MaterialPropertyBlock block;
     private int lobeStart;
@@ -86,16 +101,15 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
     private static Material material;
     private static readonly int LobesId = Shader.PropertyToID("_WaterLobes"), StartId = Shader.PropertyToID("_LobeStart"),
         CountId = Shader.PropertyToID("_LobeCount"), DownId = Shader.PropertyToID("_BlobDown"),
-        LodId = Shader.PropertyToID("_Lod"), DepthScaleId = Shader.PropertyToID("_DepthScale"), ProjectId = Shader.PropertyToID("_Project"),
+        LodId = Shader.PropertyToID("_Lod"), DepthScaleId = Shader.PropertyToID("_DepthScale"),
         ClarityId = Shader.PropertyToID("_Clarity"), TintColorId = Shader.PropertyToID("_TintColor"),
-        TintDepthId = Shader.PropertyToID("_TintDepth"), CausticId = Shader.PropertyToID("_CausticStrength");
+        TintDepthId = Shader.PropertyToID("_TintDepth");
 
     /// <summary>Look of this blob (WaterBody sets these); off = the shader's defaults.</summary>
     public bool CustomLook { get; set; }
     public float Clarity { get; set; } = 0.8f;
     public Color TintColor { get; set; } = new Color(0.62f, 0.95f, 0.86f);
     public float TintDepth { get; set; } = 14f;
-    public float CausticStrength { get; set; } = 1.2f;
 
     // ---------------- Distance culling and cheap far shading ----------------
 
@@ -109,10 +123,6 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
     public static float ShedDistance = 140f;
     /// <summary>For the perf log: blobs drawn last frame, and how many of them used the cheap shading.</summary>
     public static int DrawnCount, CheapCount;
-    /// <summary>Golden caustics cast on the rock below near blobs (off on the Low graphics preset).</summary>
-    public static bool ProjectCaustics = true;
-    /// <summary>How far below a blob (along its own down) its caustics reach, metres. Matches the shader's _ProjectDepth.</summary>
-    public const float ProjectDepth = 20f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { All.Clear(); usedLobes = 0; PlayerWell = null; }
@@ -208,6 +218,21 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         return d;
     }
 
+    /// <summary>A place inside for a wandering light (WaterLights): out from the core to a lobe and back, lobe after lobe.</summary>
+    public Vector3 Wander(float turn, float seed)
+    {
+        if (lobes.Count == 0) return transform.position;
+        Vector3 core = lobes[0].world;
+        float size = lobes[0].size;
+        Vector3 swing = new Vector3(Mathf.Sin(turn * 4.1f + seed), Mathf.Sin(turn * 3.3f + seed * 2f), Mathf.Cos(turn * 3.7f + seed * 1.3f));
+        if (lobes.Count == 1) return core + swing * size * 0.45f;
+        int trip = Mathf.FloorToInt(turn);
+        Lobe to = lobes[1 + (int)Mathf.Repeat(trip * 3 + (int)seed, lobes.Count - 1)];
+        float s = Mathf.Sin((turn - trip) * Mathf.PI);
+        s *= s;
+        return Vector3.Lerp(core, to.world, s) + swing * Mathf.Lerp(size, to.size, s) * 0.3f;
+    }
+
     /// <summary>Outward direction of the surface near a point.</summary>
     public Vector3 Normal(Vector3 p)
     {
@@ -236,24 +261,29 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         float reach = 0f;
         for (int i = 0; i < lobes.Count; i++) reach = Mathf.Max(reach, Vector3.Distance(lobes[i].world, lobes[0].world) + lobes[i].size + Blend);
         BoundRadius = reach;
+        neckCount = 0;
+        for (int i = 0; i < joined.Count; i++)
+        {
+            if (neckCount >= MaxNecks) break;
+            if (joined[i] == null || !joined[i].FindNeck(this, out Vector4 from, out Vector4 to)) continue;
+            neckA[neckCount] = from;
+            neckB[neckCount++] = to;
+            b.Encapsulate(new Bounds(to, Vector3.one * (to.w * 2f + 2f)));
+        }
         if (box != null)
         {
             // Far away (measured from its nearest side): not drawn, or drawn cheaply.
             float away = Vector3.Distance(ViewPoint, b.center) - reach;
             bool drawn = away < CullDistance;
             bool cheap = away > LodDistance;
-            // Caustics on the rock below: the box reaches that far along the blob's own down.
-            bool project = ProjectCaustics && !cheap;
-            if (project)
-                for (int i = 0; i < lobes.Count; i++)
-                    b.Encapsulate(new Bounds(lobes[i].world + Down * ProjectDepth, Vector3.one * lobes[i].size * 2f));
             box.transform.position = b.center;
             box.transform.rotation = Quaternion.identity;
             box.transform.localScale = b.size + Vector3.one * 0.6f;
             block.SetFloat(StartId, lobeStart);
             block.SetFloat(CountId, Mathf.Min(lobes.Count, MaxLobes - lobeStart));
             block.SetVector(DownId, Down);
-            block.SetFloat(ProjectId, project ? 1f : 0f);
+            block.SetFloat(NeckCountId, neckCount);
+            if (neckCount > 0) { block.SetVectorArray(NeckAId, neckA); block.SetVectorArray(NeckBId, neckB); }
             box.enabled = drawn;
             if (drawn) { DrawnCount++; if (cheap) CheapCount++; }
             block.SetFloat(LodId, cheap ? 1f : 0f);
@@ -264,7 +294,6 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
                 block.SetFloat(ClarityId, Clarity);
                 block.SetColor(TintColorId, TintColor);
                 block.SetFloat(TintDepthId, TintDepth);
-                block.SetFloat(CausticId, CausticStrength);
             }
             box.SetPropertyBlock(block);
         }
@@ -403,7 +432,8 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         if (s.Well != null && s.depth > 0.15f) s.Well.Capture();
     }
 
-    private void Capture()
+    /// <summary>Takes the player into this blob (also the end of a stream ride).</summary>
+    public void Capture()
     {
         if (!player.TryClaimExternalMotion(Swim)) return;
         PlayerWell = this;
@@ -412,7 +442,7 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         playerBody.linearVelocity *= 0.55f;
     }
 
-    private void ReleasePlayer(bool launch)
+    public void ReleasePlayer(bool launch)
     {
         if (PlayerWell != this) return;
         PlayerWell = null;
@@ -432,6 +462,16 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         LastLaunchTime = Time.time;
     }
 
+    private bool AimsAtNext(Vector3 p)
+    {
+        Vector3? target = Next != null ? Next.Centre : Landing;
+        if (target == null) return false;
+        Vector3 to = (target.Value - p).normalized;
+        Camera view = player.PlayerCamera != null ? player.PlayerCamera : Camera.main;
+        Vector3 wish = SwimInput(GravityAt(p));
+        return wish.sqrMagnitude > 0.1f && Vector3.Dot(wish.normalized, to) > 0.35f || view != null && Vector3.Dot(view.transform.forward, to) > 0.7f;
+    }
+
     /// <summary>For tests: the velocity and time of the last launch.</summary>
     public static Vector3 LastLaunch { get; private set; }
     public static float LastLaunchTime { get; private set; } = -1f;
@@ -444,21 +484,22 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         if (d > 0.2f)
         {
             // Out through the side its gravity pulls to: thrown on to the next blob.
-            bool downSide = !TowardCentre && Vector3.Dot(Normal(p), Down) > 0.25f;
+            // Only when swimming or looking that way; drifting out elsewhere just lets go.
+            bool downSide = !TowardCentre && Vector3.Dot(Normal(p), Down) > 0.25f && AimsAtNext(p);
             ReleasePlayer(downSide);
             return false;
         }
         float dt = Time.fixedDeltaTime;
         Vector3 v = rb.linearVelocity;
         Vector3 g = GravityAt(p);
-        v += g * gravity * (1f - buoyancy) * dt;
         Vector3 wish = SwimInput(g);
-        if (wish.sqrMagnitude > 0.001f)
+        // With input the swim goes where it points; without, the body slows and hangs still (no drift out of the blob).
+        if (wish.sqrMagnitude > 0.001f) v = Vector3.MoveTowards(v, wish * swimSpeed, swimAcceleration * 1.6f * dt);
+        else
         {
-            float along = Vector3.Dot(v, wish);
-            if (along < swimSpeed) v += wish * swimAcceleration * dt;
+            if (IsPool) v += g * gravity * (1f - buoyancy) * dt;
+            v *= Mathf.Exp(-drag * 2f * dt);
         }
-        v *= Mathf.Exp(-drag * dt);
         rb.linearVelocity = v;
         return true;
     }

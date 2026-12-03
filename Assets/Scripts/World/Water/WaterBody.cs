@@ -63,7 +63,7 @@ public sealed class WaterBody : MonoBehaviour
     public Color tintColor = new Color(0.62f, 0.95f, 0.86f);
     [Tooltip("Metres of water for the tint to build up.")]
     public float tintDepth = 14f;
-    [Range(0f, 3f)] public float causticStrength = 1.2f;
+    [HideInInspector] public float causticStrength = 1.2f;
 
     public GravityWell Well { get; private set; }
     public WaterStream Stream { get; private set; }
@@ -173,7 +173,7 @@ public sealed class WaterBody : MonoBehaviour
             if (!Wrapped)
             {
                 Well.CustomLook = true;
-                Well.Clarity = clarity; Well.TintColor = tintColor; Well.TintDepth = tintDepth; Well.CausticStrength = causticStrength;
+                Well.Clarity = clarity; Well.TintColor = tintColor; Well.TintDepth = tintDepth;
             }
         }
         if (Lake != null) Lake.ApplyLook();

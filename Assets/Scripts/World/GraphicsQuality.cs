@@ -148,9 +148,11 @@ public sealed class GraphicsQuality : MonoBehaviour
         GravityWell.LodDistance = p.waterCheapBeyond;
         GravityWell.CullDistance = p.waterHideBeyond > 0f ? p.waterHideBeyond : 1e6f;
         // Low: no caustics thrown on the rock below the blobs (they are all cheap there anyway).
-        GravityWell.ProjectCaustics = p.waterCheapBeyond > 0f;
         // Low: the waterfall and the water columns between blobs drop ripples, spray and sparkle.
         Shader.SetGlobalFloat("_WaterSimple", p.waterCheapBeyond > 0f ? 0f : 1f);
+        // Light beads in the water, and the ceiling lakes' mirror (an extra render; off on Low).
+        WaterLights.MaxBeads = p.waterCheapBeyond >= 40f ? 16 : p.waterCheapBeyond > 0f ? 10 : 5;
+        MirrorPool.MirrorCeilings = p.waterCheapBeyond > 0f;
         // Light shafts in the water: full on High, short on Medium, off on Low.
         Shader.SetGlobalFloat("_WaterShaftSteps", p.waterCheapBeyond >= 40f ? 10f : p.waterCheapBeyond > 0f ? 5f : 0f);
         LilyField.DistanceScale = p.lilyScale;

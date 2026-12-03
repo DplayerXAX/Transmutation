@@ -74,6 +74,8 @@ Shader "Capstone/Landmarks/Flora"
                 return output;
             }
 
+            #include "Assets/Shaders/World/CaveReveal.hlsl"
+
             half4 Frag(Varyings input, bool frontFace : SV_IsFrontFace) : SV_Target
             {
                 half3 normalWS = normalize(input.normalWS) * (frontFace ? 1.0 : -1.0);
@@ -86,7 +88,11 @@ Shader "Capstone/Landmarks/Flora"
                 // Thin coloured fringe along the sides of each sheet (uv.y = 0 or 1 at the edges).
                 half edge = saturate(1.0 - min(input.uv.y, 1.0 - input.uv.y) * 12.0);
                 colour = lerp(colour, _FringeColor.rgb, edge * _FringeStrength);
-                colour = MixFog(colour, input.fog);
+                // Shown by the cave lights where the fog would hide it.
+                half caveLit;
+                half3 caveTint;
+                CaveObjectReveal(input.positionWS, normalWS, caveLit, caveTint);
+                colour = lerp(MixFog(colour, input.fog), colour * caveTint, caveLit);
                 return half4(colour, 1.0);
             }
             ENDHLSL

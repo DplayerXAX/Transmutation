@@ -72,7 +72,7 @@ Shader "Capstone/Landmarks/BoneMarble"
         Pass
         {
             Name "ForwardLit"
-            Tags { "LightMode" = "UniversalForward" }
+            Tags { "LightMode" = "UniversalForwardOnly" }
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -166,6 +166,8 @@ Shader "Capstone/Landmarks/BoneMarble"
                 return lerp(BandColour(index), BandColour(index + 1.0), blend);
             }
 
+            #include "Assets/Shaders/World/CaveReveal.hlsl"
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float t = _Time.y * _Flow;
@@ -200,7 +202,11 @@ Shader "Capstone/Landmarks/BoneMarble"
                 float seam = 1.0 - saturate(min(bandPos, 1.0 - bandPos) * _Sharpness * 0.5);
                 colour += _GlowColor.rgb * seam * _GlowStrength;
 
-                colour = MixFog(colour, input.fog);
+                // Shown by the cave lights where the fog would hide it (own pass tag, so CaveObjectLight leaves it alone).
+                half caveLit;
+                half3 caveTint;
+                CaveObjectReveal(input.positionWS, normalWS, caveLit, caveTint);
+                colour = lerp(MixFog(colour, input.fog), colour * caveTint, caveLit);
                 return half4(colour, 1.0);
             }
             ENDHLSL

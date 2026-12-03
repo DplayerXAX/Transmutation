@@ -57,7 +57,6 @@ public static class WaterClearLookTest
                 {
                     bool before = pass == 0;
                     int swapped = Swap(before);
-                    GravityWell.ProjectCaustics = !before;
                     string tag = before ? "before" : "after";
                     log($"--- {tag} ({swapped} materials on the {(before ? "old" : "new")} shaders)");
                     foreach (View v in views) Shot(cam, v, label + "_" + tag, log);
@@ -65,7 +64,6 @@ public static class WaterClearLookTest
                     foreach (View v in views)
                         if (v.name.StartsWith("01") || v.name.StartsWith("02") || v.name.StartsWith("03")) Time3(cam, v, log);
                 }
-                GravityWell.ProjectCaustics = GraphicsQuality.Active.waterCheapBeyond > 0f;
                 Place(body, controller, rim, new Vector3(-95f, 30f, 195f));
                 frameSum = 0; frames = 0;
                 wait(1);

@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5294736A-9C0E-45BF-B3B4-A66EA5C2B922}",
     "Language": "SFX",
-    "Hash": "{1E41620B-4917-8AAD-D6AB-CAAFD18A3436}",
+    "Hash": "{202BC453-6747-88DF-3E86-E9DCD4008576}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Transmutation",
     "ShortName": "Transmutation",
     "Path": "Transmutation.bnk",
@@ -725,6 +725,9 @@
        },
        {
         "Id": "773018024"
+       },
+       {
+        "Id": "849763107"
        }
       ]
      }
@@ -759,6 +762,12 @@
       "Name": "BGM_island",
       "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_island",
       "GUID": "{256E7AAE-5B28-45E1-904F-C2466B357AF7}"
+     },
+     {
+      "Id": "1422782066",
+      "Name": "BGM_tentacle",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_tentacle",
+      "GUID": "{16CC9158-B919-4F89-B793-F52122B95D17}"
      },
      {
       "Id": "1544215172",
@@ -841,6 +850,6 @@
     ]
    }
   ],
-  "FileHash": "{6170EBE0-AF13-BFE1-6AAD-FFB5B8DADDB3}"
+  "FileHash": "{BFAF4FC6-B913-B93A-F55D-C8D1CB959CAE}"
  }
 }

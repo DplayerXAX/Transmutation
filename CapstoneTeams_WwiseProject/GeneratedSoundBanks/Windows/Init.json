@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{701ECBBD-9C7B-4030-8CDB-749EE5D1C7B9}",
     "Language": "SFX",
-    "Hash": "{888E8F42-BC04-7D42-4D78-EA33CA1C55CF}",
+    "Hash": "{9C97776E-B25C-E89F-1BB6-A56D12686B53}",
     "ObjectPath": "Init",
     "ShortName": "Init",
     "Path": "Init.bnk",
@@ -84,6 +84,12 @@
       "Name": "BGM_island",
       "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_island",
       "GUID": "{256E7AAE-5B28-45E1-904F-C2466B357AF7}"
+     },
+     {
+      "Id": "1422782066",
+      "Name": "BGM_tentacle",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_tentacle",
+      "GUID": "{16CC9158-B919-4F89-B793-F52122B95D17}"
      },
      {
       "Id": "1544215172",
@@ -172,6 +178,6 @@
     ]
    }
   ],
-  "FileHash": "{47C0FE5B-D28D-7030-1057-316096358451}"
+  "FileHash": "{0307595F-D29B-DB5E-2FC9-30BF835F2923}"
  }
 }

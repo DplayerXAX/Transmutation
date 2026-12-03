@@ -147,10 +147,14 @@ public sealed class BoneRib : MonoBehaviour
         segments[k].localRotation = Quaternion.AngleAxis(side * angle, Vector3.forward) * Quaternion.AngleAxis(twistAngles[k] * sway[k], Vector3.up);
     }
 
+    /// <summary>Already sized to the room round it (mother wedged in a crack): its resting pose is kept as built.</summary>
+    [System.NonSerialized] public bool fitted;
+
     /// <summary>Once, at the start: turn the rib at its root until its resting pose is out of the ground.</summary>
     private void Place()
     {
         placed = true;
+        if (fitted) return;
         float[] tries = { 0f, 15f, -15f, 30f, -30f, 45f, -45f, 60f, -60f, 80f, -80f, 100f, -100f, 130f, -130f };
         foreach (float offset in tries)
         {

@@ -57,6 +57,8 @@ public class CreatureSound
     [Tooltip("Looping Sound event played on the creature while the listener is within the radius.")]
     public string eventName;
     [Min(0.5f)] public float radius = 14f;
+    [Tooltip("Music layer with the same music, played when this creature joins the song. The loop is silent meanwhile.")]
+    public string layerEvent;
 }
 
 /// <summary>

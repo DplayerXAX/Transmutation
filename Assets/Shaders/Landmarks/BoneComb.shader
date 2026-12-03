@@ -37,6 +37,7 @@ Shader "Capstone/Landmarks/BoneComb"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ShaderVariablesFunctions.hlsl"
+            #include "Assets/Shaders/World/CaveReveal.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Body;
@@ -110,6 +111,11 @@ Shader "Capstone/Landmarks/BoneComb"
                 colour += _GlowColor.rgb * _GlowStrength * rim;
                 // Premultiplied: fog fades what this adds, so far away in the dark it is simply gone.
                 float seen = ComputeFogIntensity(InitializeInputDataFog(float4(input.positionWS, 1.0), input.fogFactor));
+                // Shown by the cave lights where the fog would hide it.
+                half caveLit;
+                half3 caveTint;
+                CaveObjectReveal(input.positionWS, normalWS, caveLit, caveTint);
+                seen = max(seen, caveLit);
                 return half4(lerp(unity_FogColor.rgb * alpha, colour, seen), alpha * lerp(1.0, seen, 1.0 - saturate(dot(unity_FogColor.rgb, 1.0))));
             }
             ENDHLSL

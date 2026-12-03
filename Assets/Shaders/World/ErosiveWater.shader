@@ -61,7 +61,7 @@ Shader "Capstone/World/ErosiveWater"
                 half light=LineWorldLight(i.positionWS,normal,GetNormalizedScreenSpaceUV(i.positionCS),1,float3(.3,1,.2),.5,3,ao);
                 half3 color=lerp(_Color.rgb,_FlowColor.rgb,saturate(speed*.2))*(.45+.55*light);
                 float wave=dot(i.positionWS,direction)*9-_Time.y*speed*9;
-                half stripe=LineWorldStripe(wave+sin(dot(i.positionWS,float3(2,3,1)))*.25,1);
+                half stripe=LineWorldStripe(wave+sin(dot(i.positionWS,float3(2,3,1)))*.25,1)*saturate(speed*.15);
                 float3 contact=UNITY_ACCESS_INSTANCED_PROP(Fluid,_ContactPoint).xyz;
                 float3 contactNormal=UNITY_ACCESS_INSTANCED_PROP(Fluid,_ContactNormal).xyz;
                 float strength=UNITY_ACCESS_INSTANCED_PROP(Fluid,_ErosionStrength);
@@ -70,7 +70,11 @@ Shader "Capstone/World/ErosiveWater"
                 float distance=length(offset-contactNormal*plane);
                 half ripple=LineWorldStripe(distance*10-_Time.y*3,1)*saturate(1-abs(plane)*8)*length(contactNormal);
                 half rim=pow(1-saturate(dot(normal,view)),3);
-                color=lerp(color,_LineColor.rgb,saturate(stripe*.35+rim*.55+ripple*saturate(strength)));
+                // Same toon water as the blobs and streams: a crisp cyan rim, one clean highlight, faint flow lines.
+                half crisp=step(.45,rim)*.75+rim*.25;
+                color=lerp(color,half3(.35,.95,1),saturate(crisp));
+                color+=step(.97,dot(normal,normalize(view+normalize(float3(.2,1.1,.1)))))*.7;
+                color=lerp(color,_LineColor.rgb,saturate(stripe*.15+ripple*saturate(strength)));
                 // Touching a creature: amber rings travel from the creature into the droplet.
                 float drain=saturate(UNITY_ACCESS_INSTANCED_PROP(Fluid,_LifeDrain));
                 float reach=length(i.positionWS-UNITY_ACCESS_INSTANCED_PROP(Fluid,_DrainPoint).xyz);
