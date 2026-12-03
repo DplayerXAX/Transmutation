@@ -120,7 +120,11 @@ public sealed class WaterSystem : MonoBehaviour
 
     // ---------------- Running ----------------
 
-    private void Awake() { if (Instance == null) Instance = this; }
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        gameObject.AddComponent<WaterLights>();
+    }
 
     private void OnDestroy()
     {
@@ -169,6 +173,7 @@ public sealed class WaterSystem : MonoBehaviour
     {
         float dt = Time.fixedDeltaTime;
         if (Time.time >= nextNearScan) { nextNearScan = Time.time + NearRefresh; RefreshNearWater(); }
+        WaterRide.Step();
         if (GravityWell.All.Count > 0) GravityWell.StepAll(dt, Drops);
         StepGeneric(dt);
     }

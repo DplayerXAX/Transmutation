@@ -74,7 +74,7 @@ public static class SkyIslandUnderside
     }
 
     // One cluster: a few tall prisms near the axis and many small ones round them, at different angles.
-    private static void Cluster(List<Vector3> verts, List<int> tris, Vector3 at, Vector3 up, float size, System.Random random)
+    public static void Cluster(List<Vector3> verts, List<int> tris, Vector3 at, Vector3 up, float size, System.Random random)
     {
         float R() => (float)random.NextDouble();
         Vector3 side = Vector3.Cross(up, Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right).normalized;

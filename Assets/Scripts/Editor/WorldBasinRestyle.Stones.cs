@@ -272,9 +272,21 @@ public static partial class WorldBasinRestyle
 
     // ---------------- Capture ----------------
 
+    /// <summary>After a domain reload the terrain has no layout, so captures and ground probes would see nothing.</summary>
+    private static void EnsureTerrain(List<string> log)
+    {
+        var world = Object.FindFirstObjectByType<ProceduralWorld>();
+        if (world == null) { log.Add("no ProceduralWorld"); return; }
+        bool had = world.LayoutReady && world.transform.childCount > 0; // a reload can leave an empty layout that still says ready
+        if (!had) typeof(ProceduralWorld).GetMethod("PreviewInEditor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(world, null);
+        Physics.SyncTransforms();
+        log.Add("terrain chunks " + world.transform.childCount + " ready " + world.LayoutReady + " complete " + world.GenerationComplete + (had ? "" : " (generated now)"));
+    }
+
     private static void Capture(Scene scene, List<string> log)
     {
         Directory.CreateDirectory("ArtCaptures/WorldBasin");
+        EnsureTerrain(log);
         Vector3 c = new Vector3(Centre.x, -36f, Centre.y);
         var shots = new (string name, Vector3 from, Vector3 look, float fov)[]
         {
@@ -287,6 +299,19 @@ public static partial class WorldBasinRestyle
             ("07_rim_south", new Vector3(118f, 4f, -40f), new Vector3(125f, -12f, 30f), 62f),
             ("08_floor_lowest", c + new Vector3(-12f, -5f, -8f), c + new Vector3(20f, 2f, 20f), 62f),
         };
+        var list = shots.ToList();
+        foreach (string hero in new[] { "Hero Veil", "Hero Cage", "Hero Crown", "Hero Terrace" })
+        {
+            var t = Find(scene, hero);
+            if (t == null) continue;
+            float angle = 2.2f;
+            Vector3 toCentre = new Vector3(Centre.x - t.position.x, 0f, Centre.y - t.position.z).normalized;
+            Vector3 at = t.position + toCentre * 19f + Vector3.Cross(Vector3.up, toCentre) * angle;
+            at.y = WorldMapTerrain.Height(at.x, at.z) + 3f;
+            list.Add(("2_base_" + hero.Replace(' ', '_'), t.position + toCentre * 8f + Vector3.up * 3.5f, t.position + Vector3.up * 0.5f, 60f));
+            list.Add(("1_" + hero.Replace(' ', '_'), at, t.position + Vector3.up * 9f, 62f));
+        }
+        shots = list.ToArray();
         var go = new GameObject("Basin capture camera") { hideFlags = HideFlags.HideAndDontSave };
         var camera = go.AddComponent<Camera>();
         var main = Camera.main;

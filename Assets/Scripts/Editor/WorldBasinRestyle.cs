@@ -44,9 +44,13 @@ public static partial class WorldBasinRestyle
                 else if (c == "probe") Probe(scene, log);
                 else if (c == "overlap") Overlap(scene, log);
                 else if (c == "column") Column(scene, log);
+                else if (c == "alien") Alien(scene, log);
+                else if (c == "alien-restore") AlienRestore(scene, log);
+                else if (c == "ground") GroundCheck(scene, log);
                 else if (c == "bones") Bones(scene, log);
                 else if (c == "basin-restore") BasinRestore(scene, log);
                 else if (c == "stones-restore") StonesRestore(scene, log);
+                else if (c == "save-copy") { AssetDatabase.SaveAssets(); log.Add("copy " + EditorSceneManager.SaveScene(scene, "Assets/Scenes/Scene_World_AlienCopy.unity", true)); }
                 else if (c == "save") { AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); log.Add("saved"); }
                 else log.Add("unknown " + c);
             }

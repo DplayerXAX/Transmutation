@@ -218,6 +218,21 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         return d;
     }
 
+    /// <summary>A place inside for a wandering light (WaterLights): out from the core to a lobe and back, lobe after lobe.</summary>
+    public Vector3 Wander(float turn, float seed)
+    {
+        if (lobes.Count == 0) return transform.position;
+        Vector3 core = lobes[0].world;
+        float size = lobes[0].size;
+        Vector3 swing = new Vector3(Mathf.Sin(turn * 4.1f + seed), Mathf.Sin(turn * 3.3f + seed * 2f), Mathf.Cos(turn * 3.7f + seed * 1.3f));
+        if (lobes.Count == 1) return core + swing * size * 0.45f;
+        int trip = Mathf.FloorToInt(turn);
+        Lobe to = lobes[1 + (int)Mathf.Repeat(trip * 3 + (int)seed, lobes.Count - 1)];
+        float s = Mathf.Sin((turn - trip) * Mathf.PI);
+        s *= s;
+        return Vector3.Lerp(core, to.world, s) + swing * Mathf.Lerp(size, to.size, s) * 0.3f;
+    }
+
     /// <summary>Outward direction of the surface near a point.</summary>
     public Vector3 Normal(Vector3 p)
     {
@@ -417,7 +432,8 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         if (s.Well != null && s.depth > 0.15f) s.Well.Capture();
     }
 
-    private void Capture()
+    /// <summary>Takes the player into this blob (also the end of a stream ride).</summary>
+    public void Capture()
     {
         PlayerWell = this;
         player.ExternalMotion = Swim;
@@ -426,7 +442,7 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         playerBody.linearVelocity *= 0.55f;
     }
 
-    private void ReleasePlayer(bool launch)
+    public void ReleasePlayer(bool launch)
     {
         if (PlayerWell != this) return;
         PlayerWell = null;
@@ -446,6 +462,16 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         LastLaunchTime = Time.time;
     }
 
+    private bool AimsAtNext(Vector3 p)
+    {
+        Vector3? target = Next != null ? Next.Centre : Landing;
+        if (target == null) return false;
+        Vector3 to = (target.Value - p).normalized;
+        Camera view = player.PlayerCamera != null ? player.PlayerCamera : Camera.main;
+        Vector3 wish = SwimInput(GravityAt(p));
+        return wish.sqrMagnitude > 0.1f && Vector3.Dot(wish.normalized, to) > 0.35f || view != null && Vector3.Dot(view.transform.forward, to) > 0.7f;
+    }
+
     /// <summary>For tests: the velocity and time of the last launch.</summary>
     public static Vector3 LastLaunch { get; private set; }
     public static float LastLaunchTime { get; private set; } = -1f;
@@ -458,21 +484,22 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
         if (d > 0.2f)
         {
             // Out through the side its gravity pulls to: thrown on to the next blob.
-            bool downSide = !TowardCentre && Vector3.Dot(Normal(p), Down) > 0.25f;
+            // Only when swimming or looking that way; drifting out elsewhere just lets go.
+            bool downSide = !TowardCentre && Vector3.Dot(Normal(p), Down) > 0.25f && AimsAtNext(p);
             ReleasePlayer(downSide);
             return false;
         }
         float dt = Time.fixedDeltaTime;
         Vector3 v = rb.linearVelocity;
         Vector3 g = GravityAt(p);
-        v += g * gravity * (1f - buoyancy) * dt;
         Vector3 wish = SwimInput(g);
-        if (wish.sqrMagnitude > 0.001f)
+        // With input the swim goes where it points; without, the body slows and hangs still (no drift out of the blob).
+        if (wish.sqrMagnitude > 0.001f) v = Vector3.MoveTowards(v, wish * swimSpeed, swimAcceleration * 1.6f * dt);
+        else
         {
-            float along = Vector3.Dot(v, wish);
-            if (along < swimSpeed) v += wish * swimAcceleration * dt;
+            if (IsPool) v += g * gravity * (1f - buoyancy) * dt;
+            v *= Mathf.Exp(-drag * 2f * dt);
         }
-        v *= Mathf.Exp(-drag * dt);
         rb.linearVelocity = v;
         return true;
     }

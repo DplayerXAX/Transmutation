@@ -7,6 +7,8 @@ public sealed class WorldMapHangingTentacle : MonoBehaviour
 {
     public SkyIslands Islands;
     public int StoneIndex;
+    [Tooltip("A stone saved in the scene to hang under; used instead of Islands / StoneIndex when set.")]
+    public Transform Stone;
     private TentacleCreature creature;
     private int arm = -1;
 
@@ -15,9 +17,11 @@ public sealed class WorldMapHangingTentacle : MonoBehaviour
         creature = GetComponent<TentacleCreature>();
         for (int attempt = 0; attempt < 30; attempt++)
         {
-            if (Islands != null && Islands.Built != null && StoneIndex >= 0 && StoneIndex < Islands.Built.childCount)
+            Transform stone = Stone;
+            if (stone == null && Islands != null && Islands.Built != null && StoneIndex >= 0 && StoneIndex < Islands.Built.childCount)
+                stone = Islands.Built.GetChild(StoneIndex);
+            if (stone != null)
             {
-                Transform stone = Islands.Built.GetChild(StoneIndex);
                 var collider = stone.GetComponent<Collider>();
                 if (collider != null)
                 {

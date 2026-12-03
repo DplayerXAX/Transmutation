@@ -1,3 +1,4 @@
+// NOTE 2026-12-02: the lakes use the plain toon branch (Lake); the rest of this describes the drops and the older clear look.
 // Clear water hanging under the cave rock (World/HangingLake) and its drops. It is laid over the real picture with very
 // little coverage, so the rock stays sharp through it and the water fades out with no edge of its own: towards its rim,
 // and wherever it comes close to rock (scene depth). The floor below lies mirrored in its surface (MirrorPool renders _MirrorTex for the nearest
@@ -79,8 +80,37 @@ Shader "Capstone/Cave/HangingWater"
                 return saturate(pow(abs(c), 10.0));
             }
 
+            // The lake (2026-12-03): nothing but a mirror. The floor's picture as rendered, unchanged: no tint, rim line,
+            // highlight or glow of its own, so the ceiling seems to open onto a second cave. Only slow movement and the
+            // rings of fallen drops bend it. Without a mirror image (far away, Low preset) it is still black water.
+            half4 Lake(V i)
+            {
+                float3 p = i.positionWS;
+                float2 screen = i.screen.xy / i.screen.w;
+                float t = _Time.y * 0.5;
+                float2 slope = float2(sin(p.x * 0.9 + p.z * 0.4 + t) + sin(p.z * 1.7 - t * 0.7), cos(p.z * 0.8 - p.x * 0.5 - t) + sin(p.x * 1.6 + t * 0.8)) * 0.012;
+                for (int k = 0; k < _TipCount; k++)
+                {
+                    float2 to = p.xz - _Tips[k].xy;
+                    float d = length(to), x = d - _Tips[k].z * 1.1;
+                    slope += to / max(d, 0.05) * cos(x * 6) * exp(-x * x * 3) * exp(-_Tips[k].z * 1.4) * 0.25;
+                }
+                half3 color = 0;
+                if (_MirrorOn > 0.5)
+                {
+                    float2 offset = mul((float3x3)UNITY_MATRIX_V, float3(slope.x, 0, slope.y)).xy * 0.045;
+                    color = SAMPLE_TEXTURE2D(_MirrorTex, sampler_MirrorTex, saturate(screen + offset)).rgb;
+                }
+                // A clean antialiased outline.
+                float px = max(fwidth(i.uv.y), 0.0005);
+                float sceneEye = LinearEyeDepth(SampleSceneDepth(screen), _ZBufferParams);
+                half fade = smoothstep(0.3 - px, 0.3 + px, i.uv.y) * smoothstep(0, 0.04, sceneEye + TransformWorldToView(p).z);
+                return half4(color * fade, fade);
+            }
+
             half4 frag(V i) : SV_Target
             {
+                if (_Solid < 0.5) return Lake(i);
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
                 float3 n = normalize(i.normalWS);
                 if (dot(n, view) < 0) n = -n;

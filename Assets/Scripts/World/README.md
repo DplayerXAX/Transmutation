@@ -270,6 +270,10 @@ Replaces the conductor baton in Scene_World, for every living creature. `DarkTun
 - All three roles following is the full chord. `ChordDoor` in the deep descent to the skeleton sinks open when you bring it within 18 m, and stays open.
 - A Note Seed pod opens when a following creature of its role comes within 9 m. Heavy mesas need that many drum seeds.
 
+## Cave light on objects (`CaveObjectLight`)
+
+Underground, the reveal lights and the player's own sight also show things that are not terrain. `CaveObjectLight` (made by itself) draws the opaque objects in view once more with `Capstone/Cave/ObjectLight` for any pass tagged `UniversalForward`. Materials that light themselves in the dark use the tag `UniversalForwardOnly` (terrain, cave glow, `BoneMarble`). `BoneMarble`, `BoneComb`, `StickyFur` and `Flora` call `CaveObjectReveal` in their own shader, because they move vertices, are transparent or have their own pattern. Not covered: other transparent or vertex-moved materials, and unlit (`SRPDefaultUnlit`) ones. `EyeReach` sets how far the player's sight shows objects; `On = false` is the old look. Check: `CaveObjectLightCheck.Batch -objectLightTest`. Old shaders: `Backups/cave-object-light-2026-12-02`.
+
 ## Hanging water
 
 The cave water is one kind: clear lakes lying on the rock (`HangingLake`, shader `Capstone/Cave/HangingWater`). The rock shows through sharply, thin webs of light move inside, and the water fades out towards its rim and near rock, so it has no visible edge. The nearest lake within 45 m also mirrors the floor below (`MirrorPool.Attach`, one extra half-size render). Drops come from `WaterDrips` and send rings across the surface. `StrangeWater.CeilingMirrors` off brings back the floor pools, `HangingLake.ToonRipples` the older ripple bands. Earlier versions are in `Backups/ceiling-water-2026-11-18`.
@@ -368,6 +372,40 @@ clear hexagonal prisms on the gem's side and bottom faces. Cluster maths and `Si
 `SettleWhenGroundReady` now sets an object down on the ground-layer surface nearest to where it was placed, not the
 first one hit from 20 m above (field bubble flowers were landing on silk tree crowns and floating).
 
+## Sky island core (SkyCoreCrack, 2026-12-02)
+
+Replaces the look above: the gem shell is hollow and cracked open all round (five large gashes with branches), with
+one orange-red core crystal in the middle, visible from every side; small pale/black quartz grows only along the gashes.
+Drawn with the underground lines (`SkyCoreUnderLines.hlsl`: rings and a few rays round the core) gathered round the
+gashes and dissolving into quiet dark faces; one orange-ember-plum-violet ramp led by the core, dark violet quartz.
+Built by `Editor/SkyCoreCrack` into "08b Giant ore gem.../Sky core" (meshes `Assets/Generated/WorldMap/SkyCore`,
+shaders `Capstone/World/SkyCoreCrystal`, `SkyCoreWall` (inside), `SkyCoreRock` (outside: replaces MAT_World_Inner on
+this shell only, so no jagged terrain lines)). Gash outlines, core and quartz sizes are in the script, colours are the
+shader defaults (a build resets the materials). The core's light drifts in the shader; no runtime script. The shell and
+core have mesh colliders (the hollow can be entered); the quartz has none. Request file `Temp/SkyCore.request`: state,
+build, check (how much of the core shows from 72 directions), capture, save, restore (`restore` = old shell and the 160
+old clusters, kept switched off as "Quartz clusters"). Earlier versions: `Backups/sky-core-v1-2026-12-02` (one-sided),
+`Backups/sky-core-v2-2026-12-02` (same shapes, orange-lit rock),
+`Backups/sky-core-v3-2026-12-03` (black/white contour lines),
+`Backups/sky-core-v4-2026-12-03` (full cyan/purple grid).
+
+## Alien mushroom basin (2026-12-02, replaces the amber look)
+
+Baked into Scene_World by `Editor/WorldBasinRestyle.Alien.cs` (commands `alien`, `alien-restore` in `Temp/Basin.request`;
+`ground` reports whether the terrain preview exists). Group "06d Alien fungal grove"; "06c Amber fungal forest" is switched
+off, not deleted. `alien` rebuilds the group and wipes hand edits in it. Do not run `stones`/`stones-restore`: the climb is now
+"07b Sky climb level".
+
+- **Look**: ink-plum bodies with the world's ring/ray lines (`Shaders/World/BasinBloom`), warm light only under and
+  inside, pale nets. Five forms: terrace discs, veiled hoods, cages round a glowing core, crowns of arms, hanging lamps.
+  Nine spaced heroes, smaller growths round each, mycelium on the ground with slow light pulses linking them.
+- **Colour rule**: coral red = bouncy (pads, bounce caps, carryable nursery shrooms); plum = solid. `MushroomTree` paints its
+  own cap, so its material fields on the basin instances are set too.
+- **Colliders**: capsules on stems, convex caps, a sphere per cage; nets, arms, lamps' threads and mycelium have none.
+  Bounce routes and ledges are kept clear by bounds. Not play-tested.
+- **Back**: `alien-restore` (uses `Backups/basin-alien-2026-12-02/restore.txt`) or that folder's scene copy.
+- Builds and captures generate the editor terrain preview first; without it an empty layout can still report ready.
+
 ## Amber mushroom basin and the moved sky-stone climb (2026-12-01)
 
 Baked into Scene_World by `Editor/WorldBasinRestyle` (request file, no menu: write commands to `Temp/Basin.request`
@@ -403,3 +441,49 @@ with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `captur
 - `Water/WaterRegionTint` gives Scene_World five soft region tints (field, basin, island, canyon, caves), read by blobs, streams, lakes and falls through `CwRegion` in `ClearWater.hlsl`. Shallow water over ground shows wet ground through a wandering shore instead of a cyan line. Not covered: `ErosiveWater` pools and the cave hanging/mirror water.
 - Check in edit mode: `capture-water` in `Temp/StreamFlora.request` draws two joined test blobs and two test shores.
 - Streams move themselves off rock and off blobs they do not belong to about 1 s after they appear (`AvoidPass`), and sway less where walls are close. The reverse waterfall is drawn by a visual-only ribbon (its physics stay on its own curve), without climbing drops. Golden caustics were removed from blobs and lakes; cave water's light webs are cyan. `ErosiveWater` uses the toon rim and highlight (look only).
+
+### Riding streams (`Water/WaterRide`)
+
+- A thin stream is a one-way road between blobs; chevrons on it show it can be ridden and which way. Get on by touching it in the air, or by swimming out through its mouth from the blob it leaves. W faster, S slower, A/D lean, Space jumps off along the view, Left Ctrl lets go; at the end it sets the player into the blob. Creatures and bubbles are carried by every thin stream too.
+- The two reverse waterfalls cannot be ridden by the player (bubble only).
+- Blobs: swimming goes where it points; with no input the body stops instead of drifting out. The launch to the next blob only happens when swimming or looking towards it.
+
+## Sky climb (Scene_World, 2026-12-02)
+
+Group "07b Sky climb level": 56 stones saved in the scene (meshes in `Assets/Generated/WorldMap/SkyClimb`), replacing
+the stones `SkyIslands` generated; `SkyIslands` now only makes the altar island. The start and the altar did not move.
+
+- Shape language: flat rough tops can be pulled up onto by hand; bare domes have no lip (goo or another way round).
+- Five parts with a rest (quartz horns, one more per rest, Rewind Coil) between them: Threshold (no creature, tower or
+  outer line), Dome wall, Broken water (two gravity blobs reach only the islet), Twin points (a spider den with a small
+  web), Open shards. Each of the five crossings (the dome, water islet, Rest 3 brow, North point, Shard d) is wider than
+  a jump. Catch shelves hang under the crossings, with return stones.
+- 6 of the 20 bubble flowers are used; the other 14 are switched off. 6 hanging tentacles (`WorldMapHangingTentacle.Stone`),
+  8 goo (do not regrow), 1 spider.
+- `Temp/SkyClimb.request` (open editor): `build`, `check` (hop rises and measured gaps), `capture`, `save`, `restore`
+  (old stones). `build` replaces the group: hand edits inside it are lost. Backups: `Backups/sky-climb-2026-12-02`.
+- Not play-tested: crossing difficulty, tentacle reach round the domes, the blob launches.
+
+- Cave ceiling water (2026-12-02): plain toon (two depth steps, a thin rim line, one ring per drop); no light webs, highlight patches or mirror (`MirrorPool.MirrorCeilings` brings the mirror render back, but the lake branch does not draw it).
+
+## Added creatures, fishing island and Asura ruins (Scene_World, 2026-12-03, `Editor/WorldPopulate`)
+
+Root groups 12 (creatures by habitat), 13 (yoyo's flying sea angel island) and 14 (Asura). `Temp/Populate.request`
+(open editor): `build` (12 and 13), `asura` (14), `remove` (all three), `save`. Rebuilding loses hand edits inside.
+
+- Asura stands beside the tower ruins, scaled down from `Scene Basilt` (source untouched): light home under the fossil
+  rib vault (-102, 11, 216), dark home (114, 14, 228), 4 outposts each, 14 basalt columns on level ground, five weapons
+  at z 219 between x -3 and 17. Population starts at 10 a side, cap 22. Territory numbers are reduced to fit.
+- Walkable ground: `Assets/Generated/AsuraTerritory/RuinsSurfaces.asset` (baked by `asura`). It leaves out the towers
+  and the lip of the crack. Bake again after changing the ruin terrain.
+- A home far from the player sleeps: it neither spawns nor links nodes.
+- Not play-tested by hand. Batch Play (standing at the east side): 0 errors; one fighter still fell into the crack.
+
+## Showcase water look and light beads (2026-12-03, `World/Water/WaterLights`)
+
+Toon water in the blobs, ribbons, falls, lakes and cave ceiling lakes now follows the class shader showcase (`Assets/ShaderShowcase`, not used or changed): a two-tone body lit from inside by travelling light beads, glow cut into rings (`Shaders/World/Resources/WaterLight.hlsl`), stepped rim, one hard highlight; no shafts or foam in toon. Style 0 (Clear) is unchanged. This replaces the older toon notes above.
+
+- `WaterLights` (added by `WaterSystem`): 1-2 beads in each blob, one along each stream, 2-3 going round under each ceiling lake (along the water, fall, a wave of light on landing, up again). The nearest 16 / 10 / 5 (High / Medium / Low) are shown. Light only: physics, swimming and stream rides are untouched.
+- Underground the beads also uncover rock through `CaveReveal` (now 24 lights); the terrain shader is unchanged.
+- Ceiling lakes mirror the floor again (`MirrorPool.MirrorCeilings`, off on Low): one extra render for the nearest lake within 40 m (full size on High, half on Medium). They are nothing but the mirror image: no tint, rim or glow of their own, only gentle ripples; black water without an image (backups `Backups/water-mirror-clean-2026-12-03`, `water-mirror-pure-2026-12-03`). Other water is left out of the mirror.
+- Limits: lakes (`WaterLake`) have the look but no bead of their own; `ErosiveWater` is not included. Backup: `Backups/water-showcase-look-2026-12-03`.

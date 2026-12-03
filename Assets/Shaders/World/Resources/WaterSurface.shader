@@ -77,6 +77,7 @@ Shader "Capstone/World/WaterSurface"
 
             half4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
             {
+                if (_WaterMirrorPass > 0.5) discard;
                 float3 ro = GetCameraPositionWS();
                 float3 rd = normalize(i.positionWS - ro);
                 float2 screen = i.screen.xy / i.screen.w;
@@ -107,17 +108,22 @@ Shader "Capstone/World/WaterSurface"
                 half clearCover;
                 half3 clearBody = CwClearBody(behind, below ? 4.0 : thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
                 float band = floor(saturate(thickness / max(_DepthRange, 0.1)) * _Bands) / max(_Bands, 1);
-                half3 color = lerp(clearBody, lerp(behind * shallow, deep, band * 0.8), style);
-                half cover = lerp(clearCover, lerp(0.7 + 0.25 * band, 0.4, shore), style);
+                float3 toBead = normalize(GetMainLight().direction), toGlow;
+                half3 caveGlow = _CaveDarkness > 0.001 ? CwCaveLights(i.positionWS, toGlow) : 0;
+                half3 beadSurface = WgSurface(i.positionWS, n, toBead);
+                half lit = WgLit(beadSurface, caveGlow, _CaveDarkness);
+                // Seen from above the beads glow in the water under the surface; from below, in the water before it.
+                half3 beads = WgGlow(ro, rd, below ? 0 : surfT, below ? surfT : min(sceneT, surfT + 40));
+                half3 color = lerp(clearBody, WgBody(behind, shallow, deep, band, lit, beads), style);
+                half cover = lerp(clearCover, lerp(0.84 + 0.12 * band, 0.4, shore), style);
                 half3 light = 0;
 
                 // Tyndall shafts through the water under the surface (sun direction; straight down in the caves).
-                if (!simple && !below && _ShaftStrength > 0.001)
+                if (!simple && !toon && !below && _ShaftStrength > 0.001)
                 {
                     float3 sunDir = CwInCave() ? float3(0, -1, 0) : -normalize(GetMainLight().direction);
                     half beams = CwShafts(ro, rd, surfT, sceneT, sunDir, _ShaftDensity, i.positionCS.xy, 8, !toon);
-                    if (toon) beams = floor(saturate(beams * 0.8) * 3) / 3;
-                    light += lerp(half3(0.85, 1.0, 0.95), glow * 0.5, style) * beams * _ShaftStrength * (CwInCave() ? 0.25 : 1);
+                    light += half3(0.85, 1.0, 0.95) * beams * _ShaftStrength * (CwInCave() ? 0.25 : 1);
                 }
 
                 float facing = saturate(abs(dot(n, -rd)));
@@ -127,10 +133,11 @@ Shader "Capstone/World/WaterSurface"
                 {
                     float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
                     light += _Sky.rgb * fresnel * _Reflect * (CwInCave() ? 0.2 : 1);
-                    if (!simple) light += lightColour * CwSoftHighlight(n, float3(0, 1, 0), -rd, toLight, _HighlightSoftness);
+                    if (toon) light += WgRim(glow * 0.5, n, rd, toBead, lit);
+                    else if (!simple) light += lightColour * CwSoftHighlight(n, float3(0, 1, 0), -rd, toLight, _HighlightSoftness);
                 }
                 // Soft broad foam along the shore.
-                light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(thickness, 0.6, i.positionWS, t) * 0.35 * _FoamAmount * (CwInCave() ? 0.3 : 1);
+                light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(thickness, 0.6, i.positionWS, t) * 0.35 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
 
                 // Soft at the shore and at the disc's rim.
                 half fade = smoothstep(0, 0.3, thickness) * (1 - smoothstep(0.8, 1.0, i.rim));

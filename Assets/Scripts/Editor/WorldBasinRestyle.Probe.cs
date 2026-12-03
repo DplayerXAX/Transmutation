@@ -68,4 +68,27 @@ public static partial class WorldBasinRestyle
         System.IO.File.WriteAllText("Temp/Basin.bones.txt", sb.ToString());
         log.Add("bones listed");
     }
+
+    private static void GroundCheck(Scene scene, List<string> log)
+    {
+        EnsureTerrain(log);
+        var w = Object.FindFirstObjectByType<ProceduralWorld>();
+        log.Add("bounds " + w.VolumeBounds + " layer " + w.TerrainLayer + " progress " + w.LoadProgress + " children " + w.transform.childCount + " err " + w.LastUpdateError);
+        var rs = w.GetComponentsInChildren<MeshRenderer>(true);
+        int near = 0;
+        foreach (var r in rs)
+        {
+            if (Mathf.Abs(r.bounds.center.x - 125f) > 40f || Mathf.Abs(r.bounds.center.z - 40f) > 40f) continue;
+            if (near++ > 8) break;
+            var mf = r.GetComponent<MeshFilter>();
+            log.Add(r.name + " active " + r.gameObject.activeInHierarchy + " en " + r.enabled + " forceOff " + r.forceRenderingOff + " layer " + r.gameObject.layer + " hide " + r.gameObject.hideFlags + " v " + (mf.sharedMesh ? mf.sharedMesh.vertexCount : -1) + " " + r.bounds + " " + string.Join(",", r.sharedMaterials.Select(m => m ? m.name + "/" + m.shader.name : "null")));
+        }
+        log.Add("renderers " + rs.Length + " cam mask " + (Camera.main ? Camera.main.cullingMask.ToString("X") + " " + Camera.main.clearFlags + " " + Camera.main.backgroundColor : "none") + " sky " + RenderSettings.skybox + " fog " + RenderSettings.fog + " " + RenderSettings.fogMode + " " + RenderSettings.fogColor + " " + RenderSettings.fogDensity + " " + RenderSettings.fogStartDistance + "-" + RenderSettings.fogEndDistance);
+        foreach (var q in new[] { new Vector2(125f, 40f), new Vector2(110f, 30f), new Vector2(140f, 55f), new Vector2(100f, 60f), new Vector2(150f, 20f), new Vector2(80f, 80f) })
+        {
+            bool ok = w.TryFindSurfaceBelow(new Vector3(q.x, 30f, q.y), out float real);
+            string hit = string.Join(" ", Physics.RaycastAll(new Vector3(q.x, 60f, q.y), Vector3.down, 200f, 1 << w.TerrainLayer).Select(h => h.collider.name + ":" + h.point.y.ToString("0.0")));
+            log.Add(q + " surf " + ok + " " + real.ToString("0.0") + " analytic " + WorldMapTerrain.Height(q.x, q.y).ToString("0.0") + " hits " + hit);
+        }
+    }
 }

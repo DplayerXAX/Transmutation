@@ -1,0 +1,480 @@
+# World Look: Decorations, Harvest, Terrain Shading, Sky
+
+How the generated world looks: the lit line shading on the ground, procedural decorations, pickable cave
+fruit and flowers, and the skybox. The terrain shape itself is in `Scripts/MarchingCubes`.
+
+## One-click setup
+
+**Tools > Capstone > Apply World Look And Camera Guard To Open Scene** (`Editor/WorldLookSetup.cs`):
+
+1. Puts `MAT_World_Surface` / `MAT_World_Inner` on the `ProceduralWorld`.
+2. Adds `WorldDecorator` with the four decor materials and resets its kinds to the defaults.
+3. Adds `CaveHarvest` with the fruit / flower / stalk materials.
+4. Sets the skybox to `MAT_Sky_FractalCalm`.
+5. Adds `CameraWallGuard` to the player.
+
+All materials are in `Assets/Materials/World/`. Save the scene afterwards.
+
+## WorldDecorator
+
+Listens to `ProceduralWorld.ChunkCreated` and grows decorations on each chunk as it is built. All pieces of
+one chunk are merged into one mesh per material and parented to the chunk.
+
+- **Kinds** (`kinds` list): each kind has a shape, a material group, clusters per 1000 m², members per
+  cluster, scale range, the ground normal range it grows on (1 = floor, -1 = ceiling), how much it aligns to
+  the normal, and patch size / coverage so the land has bare and crowded areas.
+  - Surface stone: shards, arches, cairns, cages, totems, halos, pebbles, obelisks.
+  - Surface organic: polyps, bladders, creepers, needles, ribbons, mushrooms, fronds.
+  - Inner world: shell tentacle colonies and carpets, needle beards, hanging veils, glowing crystals and sacs.
+- **Groups / materials:** Stone, Organic, Inner, InnerGlow.
+- **Placement:** `seed`, `variantsPerShape` (meshes are made once per variant and reused),
+  `spawnClearRadius`.
+- **Physics:** `stoneColliders` on, `innerColliders` off (many small colliders slow loading),
+  `decorLayer` 7 (Ground, so the player can stand on stones).
+- The setup menu calls `ResetKinds()` to restore the default kinds list.
+
+**DecorShapes** builds the raw meshes: bent tubes and lumpy blobs with random harmonics.
+Mesh convention: stands on y = 0, grows along +y, `uv.x` = 0 at the base to 1 at the tip.
+
+## Hand-placed decor and creatures
+
+Decor and creatures can also be placed by hand instead of (or as well as) by the runtime spawners.
+
+- **Tools > Capstone > Terrain > Make Decor Prefabs (From World Decorator)** saves every decorator kind as
+  one prefab per shape variant (`variantsPerShape`, 8) in `Assets/Prefabs/WorldDecor/` (meshes in `Meshes/`), with the same shapes, materials, layer
+  and colliders as the procedural pieces. Running it again overwrites them in place (scenes keep their links).
+- **Sculpt And Place Window > Place**: build a palette (buttons add all decor or all creature prefabs),
+  click in the Scene view to place, Shift + click to remove. Options: several per click with a scatter radius,
+  scale range, random turn, align to slope (1 = along the ground normal, e.g. for ceilings), sink.
+  Placed objects go under the root object `Placed World Objects`. Prefabs with a Rigidbody get
+  `SettleWhenGroundReady`, so at runtime they wait for their chunk instead of falling through.
+- **Drop Selected Objects To The Ground** snaps any selection onto the terrain below it.
+- With **Keep Placed Objects On Ground** on, sculpting moves placed objects up or down with the ground.
+- **Spawners tab**: switches the runtime spawners on or off (disables the component): `WorldDecorator`,
+  `CaveHarvest`, `RealmFlora`, `RealmDressing`, `SpireOvergrowth`, `TowerGroves`, `SpireCreatures`, `BasinLevel`.
+  All stay on unless you switch them off.
+
+Hand placing needs the terrain visible in the Scene view: the window builds it (Show Terrain In Scene) and, with
+**Auto Show Terrain** on, rebuilds it after opening the scene, leaving Play Mode or reloading scripts.
+
+## Baked decor (the decorator's pieces as editable prefabs)
+
+**Tools > Capstone > Terrain > Bake Decor Into Scene As Prefabs** (`Editor/SceneEditableSetup.cs`) asks the
+`WorldDecorator` where it would put every piece (`PlanPieces`, the same placement as at runtime, including the
+tower districts and the clearing round the kiln) and puts one prefab instance per piece under
+`Placed World Objects`, named `Decor_<Kind>_<variant> (baked)`. Then it switches the decorator off, so nothing is
+placed twice. The pieces are ordinary scene objects: move, copy or delete them, or Shift + click them away in the
+Place tab. Baking again replaces only the `(baked)` ones; hand-placed objects stay. **Remove Baked Decor** deletes
+them and switches the decorator back on. Bake again after moving a landmark or a sinkhole if decor is in the way.
+
+Landmarks show in the Scene view too (see `Landmarks/README.md`). Spawned flora and creatures still appear only in
+Play Mode.
+
+## RegionTitles (region names in the planet's script)
+
+`RegionTitles` (needs `PlanetGlyphSource` on the same object) watches the player. Regions are upright cylinders
+(centre, radius, height range); after `settleTime` (1.2 s) inside a new region, its title appears like an area
+title fixed to the screen, upper middle (`DropletChoir.SummonTitle`): the choir is a child of the camera,
+`distanceAhead` 4 m ahead and `raise` 0.95 m up in camera space, glyphs `glyphHeight` 0.75 m tall, so it stays
+put on screen however the view turns, yet is made of real 3D creatures. Written in ~2.5 s, held `holdTime` 6 s,
+gone after ~16 s. Each region at most once per `cooldown` (90 s). Things between the eyes and the title are
+not avoided.
+**Scene_World is not edited:** on loading a scene named `Scene_World`, RegionTitles makes a
+"Region Titles (runtime)" object with `WorldMapRegions()` (from `WorldMapTerrain`: Flower Field r 50, Cave = the
+Goo graft at heights -64..-6 only so the forest above does not count, Mushroom Basin r 72, Tower = spire ruins
+r 55 at heights 8..170), unless the scene already has a RegionTitles, so there is never a second copy. The
+material is loaded from `Resources/GlyphCreatures/MAT_GlyphGold` when none is assigned. Any other scene can use
+it by adding the component and filling in its regions. Check: `Editor/WorldRegionTitlesSetup.PlayAndTest` with
+`-regionTitleTest` (opens Scene_World without saving, teleports the player into each region).
+
+## Flower meadow (FloraPatch, MeadowMotes)
+
+Scene_World's flower field is overlaid with a wildflower meadow: `FloraPatch` tiles (32 m squares under
+"Flower meadow (instanced wildflower tiles)") draw daisies with GPU instancing, no GameObjects or colliders.
+Drifts, colour bands and the ragged meadow rim come from world-space noise, so tiles join without seams; colours
+shift towards ice near the bone mother. Flowers grow round the `LilyField` lilies (real, pickable bubble flowers).
+
+**Lily groves** (2026-12-01, Daniel: the field decor should match the flowers, not the glitch-shader WorldDecor pieces): group "05e Lily groves — flower field vignettes" (26 vignettes, ~230 plants) replaces "09 Region decor / Flower field" (switched off, not deleted). Themes: lily giants (2.4-4.6 m stalks with two-tier cups, teal strap leaves), bud thickets (closed pointed buds), bubble gardens (bubble spheres in sepal cups), bell walks (arching stems with hanging bells), all with low arching blade fans. Materials are the lily's own (`BubbleLily_*`, `HB_Bubble`), petal tones from the nearest LilyField lilies (purple / violet / ice). One baked mesh per vignette (`Assets/Generated/WorldMap/LilyGroves`), no colliders, no shadows. Placed in 1-2 off-centre clumps per vignette with open space, ground from the lily points, rejecting overlaps with each other and with any scene collider. Rebuild / undo: write `flora` / `flora-restore` (then `save`) to `Temp/StreamFlora.request` with Scene_World open (`Editor/StreamFloraPass`). The floating stones above the field still carry WorldDecor pieces. 2026-12-02 (Daniel: bone-like decor that does not fit the field): 16 pale WorldDecor stone pieces (shards, obelisks, totems, cairns) standing among the flowers (Flame Canyon "Plateau Scatter" / "Rim — stone teeth", "Crack lips") are switched off and renamed with " [off: bone-like in flower field]"; `teeth` lists, `teeth-off` / `teeth-restore`. Silk trees of the forest at the meadow rim (porous white crowns) are untouched; `trees` / `trees-off` / `trees-restore` exist for them.
+Tiles grow one per frame when the terrain is ready (about 0.5 s for all 34), heights come from ray casts against
+the terrain chunk colliders. Far tiles draw a half, then a quarter, of their flowers. Meshes are in `FloraShapes`
+(petals are two-sided sheets so their tops are lit). Materials: `Assets/Generated/WorldMap/Flora`.
+`MeadowMotes` is the ambient pollen and light-mote particle system that follows the camera inside the meadow.
+`Editor/FloraSampleApply` is a request-file helper (Temp/Flora.request: `apply` lays the tiles, `capture` renders
+review shots to ArtCaptures/Flora).
+
+## Distance wake-up for far decoration (`WorldStreaming`, `Editor/WorldStreamingScenePrep`)
+
+Scene_World's decoration groups (region decor, placeholder forest and ruins, Cistern decor) are switched off just before Play copies the open scene (and back on when Play ends), and in built scenes, so they cost nothing while it loads. The scene file is unchanged, though the open scene shows as modified after Play. `WorldStreaming` wakes each object when the player comes within its group's radius (150 to 220 m), nearest first, inside a per-frame time budget; `LoadingVeil` waits for the objects around the start. Add only groups that gameplay code does not look up: an object still asleep has not run Awake and is not found by Find calls. To check it, write `run` to `Temp/StreamCheck.request` with Scene_World open (`Editor/WorldStreamingCheck`): it visits surface spots in Play, reports near objects still off in `Temp/StreamCheck.status`, and saves shots to `ArtCaptures/Streaming`.
+
+Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
+(`Creature sleep (runtime)`, any scene with the `World — combined map` root). Tentacles pause beyond 75 m and the other
+quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
+2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
+33 ms; with those three off at the same spot, 92 ms.
+
+Water follows the player too: `FluidNearPlayer` runs the water only within the fluid system's visual distance (+10 m) of its springs, stops springs and rain and clears droplets while the player is in the caves (below y -30, back on above -22), and pauses water for 30 s if frames stay above 120 ms while it flows.
+
+## Graphics quality presets (`GraphicsQuality`, `Editor/GraphicsQualityBench`)
+
+Low / Medium / High presets to cut stutter. Added by itself in every scene (DontDestroyOnLoad). **F5** cycles High -> Medium -> Low; the choice is kept in PlayerPrefs (default High = the normal look). A build can start with `-quality low`. Three small bars in the bottom-right corner show the level for a moment.
+
+| Setting | High | Medium | Low |
+| --- | --- | --- | --- |
+| URP render scale | 1 | 0.85 | 0.7 |
+| Shadow distance / map / cascades | 50 m / 2048 / 4 | 35 m / 2048 / 2 | 22 m / 1024 / 1 |
+| Soft shadows | on | on | hard |
+| Point and spot light shadows | on | off | off |
+| SSAO renderer feature | on | on | off |
+| Gravity water: cheap shading beyond / hidden beyond | 45 m / 320 m | 25 m / 220 m | everywhere / 150 m |
+| Bubble lilies (`LilyField.DistanceScale`, `HideBeyond`) | 1 / none | 0.8 / 180 m | 0.55 / 110 m |
+| Meadow flowers (`FloraPatch.DistanceScale`) | 1 | 0.85 | 0.65 |
+| Decor in the `WorldStreaming` groups: small / bigger pieces stop drawing beyond (pieces over 12 m always draw) | never | 110 / 260 m | 70 / 160 m |
+| LOD bias | 2 | 1.5 | 1 |
+
+MSAA is already off in `PC_RPAsset`, so there is no MSAA to trade for FXAA. The URP asset, the SSAO feature and the LOD bias are shared assets: they are changed at run time and put back when Play ends. Decor is hidden with `Renderer.forceRenderingOff`.
+
+Bench: `Unity.exe -batchmode -projectPath P -executeMethod GraphicsQualityBench.Batch -graphicsBench` (Unity closed). It plays Scene_World and, at four views (spawn, meadow, crack rim facing the water, inside the High Lake), times one 1920x1080 render of the player camera for High, for each setting turned down alone, and for Medium and Low; report `Logs/GraphicsQualityBench.txt`, shots `ArtCaptures/GraphicsQuality`. It sets async shader compilation off: set `m_AsyncShaderCompilation` back to 1 in `ProjectSettings/EditorSettings.asset` after. Results 2026-11-29 (render ms, CPU + GPU, batch mode): Medium saves 8 to 24 ms (about 20 %), Low 19 to 65 ms (about 55 %). Biggest single settings: render scale 0.7 (10 to 15 ms), SSAO off (5 to 19 ms), decor culling (up to 10 ms where much decor is in view), cheap water (3 ms at the crack rim); point light shadows and LOD bias were within noise.
+
+## Dark caves under the crack (`DarkTunnels`, `MarchingCubes/DarkTunnelShape`, `StrangeWater`)
+
+Underground content of Scene_World (moved 2026-11-16 from behind the spawn chamber to under the crack, Daniel's choice).
+The world's inner layer (open from about -33 to -65 under the whole map) is the open cavern. Round the west part of the
+crack `DarkTunnelShape` adds, in the world's own density (`Carve`, called at the end of `WorldMapTerrain.ShapeDensity`):
+
+- **Stair tower** at (-140, 115): a hollow rock column from the cavern floor to its ceiling with a spiral tunnel
+  inside, 3.6 turns; it starts as a pit in the ground south of the crack rim (`Mouth`) and opens north onto the cavern floor.
+- **Pillars**: six rock columns in the open cavern round the hub (-110, 160).
+- **Tunnels** dug into the cavern floor (a loop east of the hub, a branch to a grotto, dead ends, the descent to the
+  skeleton chamber at (-72, -75, 180)), the Tone Crate's cross-shaped trench at (-92, 132), and two tunnels in the
+  ceiling (only Glims and water reach them).
+
+**Layers (2026-11-18):** deep galleries under the floor; the cavern floor; eight rock shelves round the pillars and walls at
+different heights (climb their sides, drop through shafts in them); two massifs with tunnels and rooms inside (north one:
+walk in at its foot, up through a room to its flat top, then a steep climb through its neck into the ceiling galleries;
+west one: a chimney from the grotto to its top). Nothing bridges the gaps. Ten Tone Mesas: on the floor, on shelves
+(slide one off and it falls and stays as a step), some heavy.
+
+**Note Seeds** (`NoteSeed`, what the player gathers here): twelve shut pods, three per note, in the hard places. Playing a
+pod's note within 14 m opens it; walking up takes the seed, which stays as a coloured bead on the baton's shaft (no menu
+or text). Heavy mesas move only for a note holding enough seeds. Kept for the play session only for now.
+
+**After changing the layout, bake the chunk meshes again** (`TerrainChunks.bytes`): write `bake` to
+`Temp/CaveBaton.request` with Scene_World open (`Editor/CaveBatonCheck`), otherwise the old saved meshes are used and the
+caves are missing (DarkTunnels then logs a warning and places nothing).
+
+`DarkTunnels` adds itself when Scene_World loads (like `SceneAudioBoot`). It puts the conductor baton in the player's hand
+at the start (`startWithBaton`, on), and when the terrain is built places 8 Bell Snails, 7 Glim Lanterns, 1 Lure Maw,
+three Tone Mesas over the holes into the floor tunnels (notes E, B, G), the strange water and the skeleton (with the baton in its fist when `startWithBaton` is off).
+Testing: `spawnUnderground` (off since 2026-11-19; Play starts in the tutorial cave) moves the player to the cavern floor by the stair tower's door as soon as the caves are
+built (the dark snaps in at once). Turn it off on the runtime Dark Tunnels object (or in code) for the normal spawn.
+
+Revealed ground is a dim light in the dark (`CaveReveal.SoftEdge`, reach `SoftReach` 2): strong only near the source, a long continuous tail, and rock turned away from the light sinks into black. Off = the clean stencil edge below. The baton adds no light while held. Glow creatures' point lights skip the terrain layer, because `LineWorldLight` steps light into flat levels and would draw a hard ring.
+Light round the glow creatures: `CaveGlowCreature.LightStyle` = `Reveal` (default), like a stencil: within a light's
+radius (3x the old halo width, Glim about 7 m, snail 8 m) the terrain is drawn with its own normal look, cut cleanly out
+of the black fog, so a light far away shows the shape of the ground round it while everything else stays black. No extra
+brightness or pattern, a colour filter of the light's colour (`CaveReveal.TintAmount`, 0.55). `World/CaveReveal.cs`
+sends the nearest 16 lights each frame to `Shaders/World/CaveReveal.hlsl`, which `TerrainLinesLit` uses at its fog step
+(no lights = no change). Only terrain is revealed, not other objects. The baton tip reveals 2.5 m round it.
+`CaveGlowCreature.RevealShafts` (off) adds faint light shafts in the air.
+`Volume` draws `Capstone/Cave/LightVolume`: a
+sphere of light (twice the old halo width) whose air glows in hard banded shells clipped by the scene depth (volume), and
+whose surfaces inside are lit in hard bands with a thin rim where the light ends (mask). Close to the camera (a carried
+Glim) the volume fades and only the mask stays, so it never fogs the view. `LegacyHalo` brings back the old soft
+billboard (`Capstone/Cave/GlowHalo`).
+
+Darkness: below about -30 (the whole inner cavern) and down the spiral the fog turns black and close (`sight` 1.9 m,
+`deepSight` 1.2 m below the cavern floor, + `lanternSight` 2.5 m while carrying a Glim), ambient and reflections down to
+8%, the sun off. Everything goes back on the way out. Glows and the water's caustics are drawn without fog.
+
+**Mirror pools** (`MirrorPool`, shader `Capstone/Cave/MirrorPool`, Daniel's reference: a cave lake so still the lit
+rock above hangs upside down in it), replacing the hanging lenses (`StrangeWater.HangingLenses` brings those back):
+a lake lapping at a pillar's foot (-124, 164), a pool by the stair tower (-151, 140) and one in the grotto under
+stalactites; stalagmites round each (terrain material, colliders), and a reveal light of the pool's own colour (3x its
+radius) so the rock round it and its mirror image show. A planar reflection camera renders the mirrored view at half
+resolution for the nearest pool in view within 45 m only (one extra render a frame); the others show a dark tint.
+
+**Hanging lakes** (`HangingLake`, shader `Capstone/Cave/HangingLake`): sheets of water draped under shelves and the ceiling,
+following the rock to an irregular rim. Ripple bands flow in to pendants where the water sags; a drop swells, necks,
+falls and leaves a ring on the rock. They replace the floating balls (`StrangeWater.FloatingBlobs` brings those back).
+
+`StrangeWater` (shader `Capstone/Cave/StrangeWater`, after Daniel's toon water in ShaderLab_1 week 8: refracted background,
+banded depth colour, hard-edged caustics, banded light shafts marched through the volume, two-tone surface, fresnel
+opacity, hard highlight). Gravity is a property, so: **hanging pools** are water lenses stuck to the cavern ceiling with
+gravity reversed (surface underneath, shafts rising into the rock), dripping down to the floor; **floating blobs** wobble
+in the air, each with its own "down" (some drip sideways or upwards); drops leave a widening glowing ring where they hit
+rock. The caustics glow by themselves (the caves have no sun). Needs URP Opaque Texture (on in PC_RPAsset).
+
+Test: write `test` to `Temp/CaveBaton.request` (or run `CaveBatonCheck.Batch` with `-caveTest`, add `-caveBake` to bake
+first, in a batch copy): walks the spiral pit, tower door, hub and skeleton chamber, shoots the water, plays the Tone
+Crate and a Glim, and saves `Logs/CaveBatonTest.txt` and screenshots in `ArtCaptures/DarkTunnels/`.
+
+## CaveHarvest
+
+Also listens to `ChunkCreated`, Play Mode only. In the inner world it hangs fruit bunches on thin stalks
+from ceilings and stands flowers on floors and walls.
+
+- Each fruit / flower is a `CaveHarvestItem` (a `Creature`, so normal pickup, prompt and carry work).
+  Once picked it becomes a normal falling object. Stalks stay and are merged per chunk.
+- Settings: clusters per 1000 m² for fruit and flowers, items per cluster, `stalkLength`,
+  `clusterRadius`, `seed`, `variants`.
+
+## Shaders (`Assets/Shaders/World`)
+
+| Shader | Used by | Notes |
+| --- | --- | --- |
+| `Capstone/World/TerrainLinesLit` | `MAT_World_Surface`, `MAT_World_Inner` | Polar ray / ring line pattern, lit in a few flat steps with shadows, SSAO and hatching in dark areas. The inner material uses no sun, a fake fill light (`_FakeLightDir`), line sheen and distance haze. |
+| `Capstone/World/Decor` | decor and harvest materials | Same line lighting. Organic pieces sway and breathe in the vertex stage; stone stays still. |
+| `LineWorldLighting.hlsl` | both above | Shared stepped light + hatching. |
+
+Key TerrainLinesLit properties: base / shadow / line colours, `_ShadeLevels`, Hatching group,
+`_SheenAmount`, `_HazeColor` (alpha = strength) with `_HazeStart` / `_HazeEnd`.
+
+## Sky
+
+The sky is just a skybox material (`RenderSettings.skybox`).
+
+| Material | Shader | Look |
+| --- | --- | --- |
+| `Materials/World/MAT_Sky_FractalCalm` | `Capstone/Skybox/Morphing Fractal` | Calm copy of the white morphing fractal (current default). |
+| `Shaders/FractalSky.mat` | `Capstone/Skybox/Morphing Fractal` | Original, busier version. Tune scale, speed, warp, twist, contours, contrast. |
+| `Materials/World/MAT_Sky_QuietLines` | `Capstone/Skybox/Quiet Lines` | Dark gradient with a few thin drifting contour lines that fade near the horizon. |
+
+Menus: **Tools > Capstone > Apply Fractal Sky to Current Scene** sets `FractalSky.mat`.
+Meditation erases the sky together with the world (see `Scripts/Meditation/README.md`).
+
+## Older terrain look
+
+`Shaders/Terrain/FBMRisingTerrain` is for Unity Terrain scenes (e.g. `Scene_Lam`).
+**Tools > Capstone > Apply Rising FBM to Scene Terrain** assigns it.
+
+## AerialPerspective (haze)
+
+On the Procedural World object. There is no haze near the player, then a long gentle linear ramp (Unity fog mode Linear) to fully hidden. Settings: **Clear Distance** (no haze nearer than this, default 300 m) and **Haze Depth** (from there to fully hidden, default 420 m),
+**Scale Height** (the air thins as the eye climbs, so the far land clears from up the spire), a sun tint (brighter
+and warmer looking into the sun, cooler away; Mie-style phase), and a separate violet haze in the inner world.
+Line detail fades at given haze strengths. While chunks load, the haze is thickened to hide the unloaded edge.
+
+## Creature song (`CreatureSong`, `ChordDoor`)
+
+Replaces the conductor baton in Scene_World, for every living creature. `DarkTunnels.UseBaton = true` brings the baton back; its code is all still here.
+
+- `Resources/CreatureNotes.asset` gives each species a `role` (melody, accompaniment, drums; each has a planet glyph in `SongGlyphs`) and a `motion`: Walk, Fly, Rooted, or Silent. Silent is for objects, food, eggs, shots and flowers (Flash Bloom, Bubble Flower and the lilies, Recycle Flower, Fire Flower, since 2026-11-30; the Recycle colony that eats corpses, CompostCreature, since 2026-12-01), and is the default for a species not in the table. Silent species show no phrase, never follow, and the baton neither marks nor mutes them.
+- Every species has a fixed phrase of 3-4 inputs (each Tone Mesa its own). Drums use WASD, jump and Shift, accompaniment uses the two mouse buttons, melody uses all of them.
+- Face a creature within 16 m with clear sight and its phrase appears above it, drawn over rock, in its role's colour. Press the inputs in order, with no timing. A wrong input starts the phrase again. Only presses made while facing a creature count.
+- With the song on, each control always plays its own note of E natural minor, in place of the old click, pick-up, drop and footstep sounds (a footstep sounds the held movement key's note, on the music grid) (`inputNotes` in the same asset; Wwise events `Play_Song_*`): S low E, A F#, D G, W A, Shift B, jump C, LMB D, RMB high E. The sounds are Daniel's E2 to E3 samples (the events keep their first names, `Play_Song_E3` to `Play_Song_E4`).
+- Fuzz, Fire Eater, Time Spider, Bird, Tentacle, Glim, Bell Snail and Lure Maw play a four-note motif from their own music (`phrase` in the asset). Glim, snail and Maw come from their MIDI; the others were transcribed from audio, so check them by ear.
+- The mouse keeps its normal work within 6 m and while carrying, so pick up, pet and throw still work. Mouse notes are played from further off, or to finish a phrase already begun.
+- A finished phrase makes the creature follow for good, one for each kind of note: playing to another creature of the same kind (melody, accompaniment or drums) makes it take the place of the last one. melody leads ahead, accompaniment circles, drums come behind. Its own music layer plays while it follows (the event bank's layer for the species, `AudioManager.LayerFor`; the tentacle's is `BGM_tentacle`). Species without one use their role's cave layer: Glim, Bell Snail or Maw.
+- Cave glow creatures use their own routing, fuzz uses its chain (with the song on it joins only when played to), Tone Mesas slide. Everything else is moved by `CreatureSongDrive` after its own logic: physics bodies by velocity, others by position with terrain checks. Walkers stop at ledges and cliffs. Rooted species stay and send up notes, and count while the player is within 20 m.
+- Nothing is shown while no creature follows. The glyph of each kind that has a follower appears at the bottom left of the view, with collected seeds as dots under it.
+- All three roles following is the full chord. `ChordDoor` in the deep descent to the skeleton sinks open when you bring it within 18 m, and stays open.
+- A Note Seed pod opens when a following creature of its role comes within 9 m. Heavy mesas need that many drum seeds.
+
+## Cave light on objects (`CaveObjectLight`)
+
+Underground, the reveal lights and the player's own sight also show things that are not terrain. `CaveObjectLight` (made by itself) draws the opaque objects in view once more with `Capstone/Cave/ObjectLight` for any pass tagged `UniversalForward`. Materials that light themselves in the dark use the tag `UniversalForwardOnly` (terrain, cave glow, `BoneMarble`). `BoneMarble`, `BoneComb`, `StickyFur` and `Flora` call `CaveObjectReveal` in their own shader, because they move vertices, are transparent or have their own pattern. Not covered: other transparent or vertex-moved materials, and unlit (`SRPDefaultUnlit`) ones. `EyeReach` sets how far the player's sight shows objects; `On = false` is the old look. Check: `CaveObjectLightCheck.Batch -objectLightTest`. Old shaders: `Backups/cave-object-light-2026-12-02`.
+
+## Hanging water
+
+The cave water is one kind: clear lakes lying on the rock (`HangingLake`, shader `Capstone/Cave/HangingWater`). The rock shows through sharply, thin webs of light move inside, and the water fades out towards its rim and near rock, so it has no visible edge. The nearest lake within 45 m also mirrors the floor below (`MirrorPool.Attach`, one extra half-size render). Drops come from `WaterDrips` and send rings across the surface. `StrangeWater.CeilingMirrors` off brings back the floor pools, `HangingLake.ToonRipples` the older ripple bands. Earlier versions are in `Backups/ceiling-water-2026-11-18`.
+
+## Water terrain over the west crack (`WaterTerrain`, `ReverseWaterfall`, `GravityWell`, `WaterDrops`)
+
+Added 2026-11-23 (design approved by Daniel). Boots itself when Scene_World loads (like `DarkTunnels`; the scene file is not changed) and builds once the terrain is complete. All coordinates are at the top of `WaterTerrain.cs`.
+
+- **Reverse waterfall** (`ReverseWaterfall`): a thin column of time water (cyan) rising from a pool on the cave floor under the crack's west chamber (about (-102, -64, 166)), up a shaft it bores through the 10 m crack floor at load (`ProceduralWorld.Bore`, no rebake needed), out of the chamber and about 55 m up into the air, winding a little. Tube mesh + shader `Capstone/World/RisingWater` (ray against the local round column for thickness, refraction of the opaque picture, banded depth, streaks running up), plus climbing drops.
+  - Creatures touching it get younger: their remaining lifespan fills back towards what it was when the level started (opposite of erosive water's contact ageing). A Rewind Coil's beads fill at once (`RewindCoil.RefillBeads`).
+  - Bubbles (with whoever is inside) and loose creatures are carried up to the top. The player alone is knocked out sideways (cannot ride it).
+  - It regrows rock: 5 small irregular ledges on the chamber walls (`ProceduralWorld.Deposit`, the counterpart of `Erode`), 65% grown at load, the rest one small step every 3 s.
+- **Gravity water** (`GravityWell`): 6 floating blobs, each a few soft spheres blended into one shape, each with its own "down". One hangs low over the south rim (jump in from the ground), one is the head of the fall, four wander north-east over the crack towards the tower side; the last throws you onto the ruin plateau.
+  - Inside, the player swims: the blob's gravity (78% cancelled by buoyancy) and drag replace walking. W/S/A/D swim along the view, Space swims against the blob's gravity. No new keys; the camera does not turn. Uses the player controller's `ExternalMotion` hook.
+  - Leaving through the blob's down side throws the player to the next blob (a ballistic launch, so upward throws work); leaving elsewhere keeps the swimming speed.
+  - Creatures drift along the blob's gravity; bubbles pop in it. Fire bubbles touching a blob boil it smaller (`fill`), and it refills slowly from the fall. A Cistern Snail inside drinks from it; a snail spraying within 4 m makes it grow (up to 1.45).
+  - The pool under the fall is a `GravityWell` with ordinary gravity and no launch.
+- **Look**: shader `Capstone/World/GravityWater` ray-marches a signed distance field of each blob's spheres (metaball blend + ripple). Every blob's spheres go to the GPU in one structured buffer (`_WaterLobes`). It also refracts the opaque texture, steps the colour darker in bands with thickness, marches light shafts down through the blob from its "top" (against its own gravity), gives a hard rim and highlight, fades softly against rock (scene depth), and has an underwater look from inside. Drops (`WaterDrops`) are a CPU list uploaded to a structured buffer and drawn as camera-facing quads in one draw call (`Capstone/World/WaterDrops`). Nothing is fogged.
+- **Ways across** (no ready bridge): a bubble from the copied Bubble Flower at the fall's foot (or the one by the cave pool) rides up the fall into the head blob, then blob to blob; or tentacle up the regrown ledges to the south rim and the low blob; or the bone child's flight.
+- **Test**: `Editor/WaterTerrainCheck` (batch: `-executeMethod WaterTerrainCheck.Batch -waterTest`, or `-waterProbe` for the rock round the crack) writes `Logs/WaterTerrainTest.txt` and screenshots to `ArtCaptures/WaterTerrain`. Backups of the edited shared files are in `Backups/water-terrain-2026-11-23`.
+- **Regional water area** (2026-11-24, Daniel: "more water blocks, the feeling of a regional water area"). `WaterTerrain.UseRegionalLayout` (static, default on; off = the six blobs alone, as on 2026-11-23). On top of the six-blob route (unchanged, still one path through it) `BuildRegion` adds:
+  - four lakes you can swim around in: **West Lake** (-123, 38, 183), **High Lake** (-94, 55, 211, the biggest), **North Lake** (-113, 31, 221), and the **Crack Lake** hanging inside the crack between its walls (-81, -5, 186.5). Lakes have less drag and refill faster;
+  - two more paths: **west** (West Rim Blob on the ground at the west rim -> West Lake -> West Step -> High Lake -> North Step -> landing on the north plateau) and **crack** (South Rim Blob -> Rim Drop -> down into the Crack Lake -> East Rise -> East High -> landing on the south side, east);
+  - five loose mid blobs that drain into the nearest lake, and swarms of small satellites (seeded random, kept off rock, off the fall and off each other) round the lakes and a few blobs. A satellite's "down" points at its parent, so its drips and you fall back into it: directions differ everywhere but always lead somewhere;
+  - flowing water columns (`WaterStream`, since 2026-11-29; before that dotted drop lines, `WaterDrops.AddPath`, which looked like dark dots): a thin tube along a bent line from blob to blob, bowed along the source blob's gravity, width wavering and narrowing into both blobs, drawn with the waterfall's clear shader (`RisingWater`, streaks run from source to target, `_Coverage` 0.45 so a blob behind still shows), a little spray where it pours in. Three are fed by the top of the fall (to West, Crack and High Lake, they top up its fill), seven run between blobs. On Low (`_WaterSimple`) the waterfall and columns skip ripples, spray and sparkle. Drops now mostly add light (they used to cover blobs behind them with the rock-only picture and showed as dark dots). Backups: `Backups/water-streams-2026-11-29`.
+  - **Water ribbons** (2026-12-01, Daniel's reference: a free-floating, twisting band of glassy water): all `WaterStream`s (crack columns, WaterBody Column / Fall) now draw with `Capstone/World/WaterRibbon` instead of the round `RisingWater` tube. The vertex shader flattens each ring into an ellipse whose wide side twists along the stream and drifts over time (`_Twist`, `_TwistSpeed`), sways the centre line in slow travelling S-waves anchored at both ends (`_Sway` x radius, `_SwayLength`), runs wrinkles with the flow and raises little lips on the thin edges (`_Wrinkle`, `_Lips`); `_Widen` / `_Flatten` set the cross-section. Ends taper to 15% and break into tongues. Look: toon by default (`_Style` 1: teal, cyan rim, one hard highlight) plus strong refraction and bright specular streaks on the wrinkles; `_Style` 0 = clear. No CPU cost (all in the shader; mesh 16 sides, uv2.y = 0..1 along, uv3 = ring frame + seed). The swimmable/physics line is unchanged, so the drawn ribbon can sway up to ~0.8 radius off it. Low preset (`_WaterSimple`) keeps the motion, drops wrinkle normals, lips and glints. Test shots: `ArtCaptures/StreamFlora/water_ribbon_*.png` (editor request `capture-water`, `Editor/StreamFloraPass`). Backup of the old stream script: `Backups/stream-flora-2026-12-01`. 2026-12-02 (Daniel: the streams did not blend with the blobs): toon shading now matches `GravityWater` exactly (same teal body over the refracted frame, colours, two-tone bands, cyan rim `step(0.55)`, one clean round highlight on the smooth normal, faint flow streaks); glints and white lips only in the clear style; refraction 0.04, wrinkles 0.12, coverage 1. Also fixed: the tube mesh is wound inwards, so the pass culls front faces (with Cull Back the far side drew with normals facing away, which lit the whole ribbon as rim). First version: `Backups/stream-flora-2026-12-01/WaterRibbon_v1.shader`. `capture-water` now adds a test blob beside the ribbons.
+  - Performance: each blob still marches only its own lobes (at most 12; steps through the water grow with its size, `GravityWell.MaxLobesPerBlob`, shared buffer 512). Blobs further than `GravityWell.CullDistance` (320 m) are not drawn; beyond `LodDistance` (45 m from their nearest side) they use cheap shading (24 + 6 steps, no light shafts, normal from the core). Only blobs within 140 m shed drops; streams only run near the camera. `WaterDrops.Max` is 2048. Measured 2026-11-24 in batch on this PC (1920x1080, renders with vs without the water): crack rim 13 ms (old six blobs 8 ms), swimming inside the High Lake 15 ms (that lake alone 11 ms; a full-screen ray march), from above 2-3 ms. Next step if that is too much: draw the water at half resolution.
+  - Test: `-executeMethod WaterTerrainCheck.Batch -waterRegion` (`Editor/WaterRegionTest`) logs the layout and timings to `Logs/WaterRegionTest.txt`, screenshots to `ArtCaptures/WaterTerrain/Regional`. Backups of the files before this change: `Backups/water-terrain-regional-2026-11-24` (.cs/.shader saved as .txt).
+- **Clear water look** (2026-11-29, Daniel: the water looked dirty; reference: a very clear shallow stream). Shared pieces in `Shaders/World/Resources/ClearWater.hlsl` (golden caustic net from two moving cell layers, min-blended, with warm colour fringes; small ripple normals; crisp sun sparkle; light teal-green absorption that only grows with depth).
+  - `GravityWater`: clear refraction of the opaque picture, absorption instead of colour bands, faint sky Fresnel, white sparkles, a thin white foam line where the surface meets rock; golden caustics on rock inside the water and on rock up to 20 m below each blob along its own down (world position rebuilt from the scene depth; the blob's box is stretched that far, `GravityWell.ProjectCaustics` / `ProjectDepth`); from inside: clear with a mild teal haze, soft light shafts, caustics on everything submerged. Cheap (far) blobs: no caustics, ripples or shafts. The Low graphics preset turns the projected caustics off.
+  - `RisingWater` (the reverse waterfall): a clear glassy column with thin white streaks, fine white spray on fast crests and a sparkle. `WaterDrops`: clear beads with a white highlight. Cave `HangingWater`: teal-green depth, golden light webs, crisp sparkle.
+  - Test in the open editor (runner switched off since 2026-11-29; re-enable in `WaterTerrainCheck` first): write `clearlook <label>` to `Temp/WaterCheck.request` (Scene_World open, not playing): `Editor/WaterClearLookTest` maximises the game view, plays, shoots every view twice (old shaders from `Editor/WaterBefore`, then new) to `ArtCaptures/WaterTerrain/ClearLook`, times them, tests the F10 jump and stops. `Editor/WaterBefore/*.shader` are only these test copies (safe to delete). Backups: `Backups/water-look-2026-11-29`.
+- **Cleaner water** (2026-11-30, Daniel: the inside still looked dirty). What made it dirty: the water fully replaced the frame behind it with the opaque picture (which has no other water, drops or creatures, so dark holes and grey showed), a scattered fill colour that went grey-green with thickness, a stepped thickness from the coarse walk through the water (bands), the soft "light shafts" haze inside, and fixed gold caustics even in the dark caves. Now (`ClearWater.hlsl` `CwClearBody`): most of the frame behind shows straight through, the rest is the refracted picture tinted only with depth; caustics, sparkle, sky glint and foam are added light; the exit through the water is refined by halving (smooth thickness); no shafts or haze. Tuning fields on the materials (`GravityWater`, `RisingWater`): **Clarity** (0..1, how much shows straight through; 0.8 blobs, 0.75 fall), **Tint Colour** (light teal-green), **Tint Depth** (metres for the tint to build up; 14 blobs, 6 fall, 4 columns), **Caustic Strength** (blobs, 1.2). Runtime materials: change the shader defaults, or the material in the Inspector during Play to try values.
+  - Dark caves: `CaveReveal` also sets `_CaveDarkness`; the water then takes caustic light and highlights from the reveal lights (glow creatures, the baton) instead of the sun: soft cyan-gold, only near them, dim sky glint and foam. Cave water now: the hanging lakes under the rock (`HangingLake`, shader `Capstone/Cave/HangingWater`, no dark fill any more, webs and highlight lit by nearby glows; the nearest one mirrors the floor, `MirrorPool`), their drops (`WaterDrips`, same shader), the pool under the reverse fall (a `GravityWell` pool, `GravityWater`) and the lower fall (`RisingWater`). The older `StrangeWater` lenses / floating blobs and floor mirror pools are switched off (`StrangeWater.HangingLenses`, `FloatingBlobs`, `CeilingMirrors`). Backups: `Backups/water-clean-2026-11-30`.
+
+## Water as an environment element (`World/Water`: `WaterBody`, `WaterSystem`, `WaterRegion`, `WaterLake`)
+
+Added 2026-11-30 (approved by Daniel). Water can be placed in any scene; the crack region still builds itself in code.
+
+- **`WaterBody`** (add to any object). Shape: **Blob** (soft spheres "lobes", ray-marched, a `GravityWell` is built from it), **Lake** (a flat rippled surface at the object's height over Lake Depth metres; rock above the level hides it, so it fills a hollow; shader `Capstone/World/WaterSurface`), **Column** and **Fall** (a flowing tube through the points, `WaterStream`; Flow Speed's sign picks the direction). Forces: gravity Down / Direction / Toward Centre / None, gravity strength, buoyancy, drag, flow, **time direction** (-1 younger, +1 older, Time Rate per second), heat (warm water does not cool fire), Next / Landing for blob launches. Look: **Clarity, Tint Colour, Tint Depth, Caustic Strength**. Scene-view handles (`Editor/WaterBodyEditor`): drag lobes and their radius rings, column/fall points, the lake radius; buttons add/remove lobes and points; saved with the scene. Forces and look can be changed in the Inspector during Play.
+- **`WaterSystem`** (made by itself when water exists): keeps every water volume (`IWaterVolume`: blobs, lakes, columns, the reverse waterfall) and answers **`WaterSystem.Sample(position)`** -> inside, depth, gravity, flow, time direction, heat, body. Runs the blobs every frame (shared lobe buffer, distance culling and cheap far shading follow the camera and the GraphicsQuality preset; it took this over from `WaterTerrain`) and their physics step, owns the one `WaterDrops` (`WaterSystem.Drops`). Blob contact (swimming and launches, creature drift, bubbles popping, fire boiling it, snails drinking/spraying) stays in `GravityWell` but finds the blob through Sample; the reverse waterfall keeps its own contact (rejuvenating, Rewind Coil refill, carrying bubbles, shoving the player). Lakes and authored columns/falls get the generic contact here: creatures float/drift with gravity, buoyancy, drag and flow, are aged or made younger, fire bubbles are cooled, Rewind Coils refilled in time water, bubbles carried by a flow; the player swims in lakes. The crack region's own columns have no contact (as before). Other code (e.g. the erosive fluid droplets) can call Sample; `ErosiveFluidSystem` itself is unchanged.
+- **`WaterRegion`**: a box (Size), number of blobs, how many big ones, radius ranges, share joined by columns, seed. Scatters loose irregular groups (small ones gather round bigger ones), off rock (colliders present at that time) and off each other; small ones' gravity points at a bigger neighbour (Next), some are joined by a column. Builds itself at Start when it has no child WaterBodies; Inspector button **Bake to child WaterBodies** makes them in the editor (undo works), then each can be edited.
+- **Crack region**: the blobs and columns built by `WaterTerrain` now sit under a **"Crack Water Region"** group, and each blob (and the fall pool) carries a `WaterBody` (Wrapped: shows and tunes forces/look, does not rebuild). Same look and behaviour as before. The earlier code is in `Backups/water-generic-2026-11-30` (and older layouts behind `WaterTerrain.UseRegionalLayout`).
+- **Player controls in water**: blobs (and the cave fall pool) - W/S/A/D swim along the view, **Space** swims against the blob's own gravity, **Left Ctrl** dives along it (new), no jump; leaving through the blob's "down" side throws you to the next blob. Lakes - the same keys (Space up, Left Ctrl down); Space at the surface lifts you out. The reverse waterfall and columns cannot be swum: the fall knocks the player out sideways (a bubble rides it). Hanging lakes in the caves are scenery.
+- **Performance**: no new per-frame cost for the crack region (the same updates, moved); Sample does a bounds check per volume. Lakes are one cheap surface pass (no ray march). Generic contact is skipped entirely when there is no lake or authored column. Half-resolution water is not done (the render scale of the Medium/Low presets covers it).
+
+## Region water (`World/Water/RegionWater`)
+
+Added 2026-11-30 (Daniel: "water terrain in the regions, a reverse waterfall up to the sky island, obstacles and decor, layered like Big Walk"). Boots itself when Scene_World loads (scene file unchanged) and builds once the terrain is complete, from rays against the finished ground, under the group **"Region Water"**. `RegionWater.Enabled = false` leaves it out. Coordinates at the top of `RegionWater.cs`.
+
+- **Sky Fall** ("Sky Fall" group): a reverse waterfall (WaterBody Fall, radius 1.3 m, flowing up, time water: creatures in it grow younger) from the flower field's east side (foot near x -64, z 52, outside the island's shadow) winding up the island's west flank (pushed off its rock) and curling over the edge into a **lip pool** (blob) with a shallow **lake** on the island top behind it. Four **blobs** peel off on thin columns at 28/47/64/80 % of the height.
+  - Ways up: walk into a bubble from the two Bubble Flowers at the foot; the flow catches it (`WaterSystem` generic contact: bubbles held, no time limit) and carries it up into the lip pool, where it bursts and you swim out onto the island. Or climb the rocks at the foot to the lowest blob and hop: each blob throws you to the next, the last into the lip pool. The floating-stones route is untouched.
+- **Basin Lake**: a small lake in the lowest hollow of the mushroom basin (the level grows to the largest ring still enclosed by ground), with a half-sunk ice ribcage across it.
+- **Slope Cluster**: a `WaterRegion` (10 blobs, 1 big, 40 % joined by columns) about 13 m over the flower slope's west side (x -112, z 18).
+- **Decor, three layers** (reusing DecorShapes, BoneComb, ArtDirection/Crystal, Landmarks/Flora, the terrain's own material for rocks): near - crystal shard and blue-teal flower clusters in loose vignettes at the water's edge; mid - icy bone ribcages the water rises through (fall foot, basin lake), crystal arches over the ways in, rock heaps to climb (colliders); far - giant vertebra arcs (34 m over the fall foot, 24 m over the basin) and tall crystal spires (island edge, slope). Spots are found by rays, kept off water, steep ground and each other. Each site's decor is merged into one mesh per material; only rocks and ribcages get a (merged) mesh collider.
+- Not done: blue light shafts and floating ribbons; the decor was not seen in Play yet. Backups: `Backups/water-regions-2026-11-30`.
+
+
+## Water style: Toon (default) and Clear, Tyndall shafts (2026-11-30)
+
+Daniel: the specular dots looked like floating light orbs; bring back the ray-marched volume with light shafts, and the earlier toon look ("this picture looks good" = the 2026-11-24 water, shader in `Backups/water-look-2026-11-29/GravityWater.shader.txt`, same as `Backups/water-terrain-regional-2026-11-24`).
+- **Style** slider on `GravityWater`, `RisingWater` (fall, columns) and `WaterSurface` (lakes): **1 = Toon** (default): flat saturated teal, two-tone depth bands (Toon Shallow / Deep Colour, Depth Range, Bands), crisp cyan rim, one clean round highlight per blob, more wavy refraction; it covers ~75 % instead of fully, so water behind never shows as a black hole. **0 = Clear**: the clean clear look (Clarity / Tint Colour / Tint Depth).
+- On top in both styles (`ClearWater.hlsl`): **Tyndall shafts** (`CwShafts`): soft beams marched through the water volume (blobs: light coming in against their own gravity; lakes: from the sun, straight down in the caves), banded into three clean steps in Toon, smooth and jittered per pixel in Clear; **caustics with soft rainbow fringes** and faint **rainbow light patches** on rock under the blobs and on lake beds; **soft broad foam** where water meets rock and on the fall's fast crests. The tight sparkle dots are gone: Clear uses a broad soft highlight with faint glints along the ripples (`CwSoftHighlight`, Highlight Softness); the cave hanging lakes too.
+- New fields: Style, Shaft Strength, Shaft Density, Highlight Softness, Foam Amount (plus the Toon colours). Drops are cyan beads again (still mostly added light).
+- Performance: shaft steps come from `GraphicsQuality` (`_WaterShaftSteps`): 10 on High, 5 on Medium, 0 on Low (off, and cheap far blobs never march them). Backups: `Backups/water-tyndall-2026-11-30`.
+
+## Stylized look (StylizedRim)
+
+On since 2026-11-30 for decorations across the whole map, applied at Play start. Scenes and prefabs keep their old
+materials (that is the backup); set `StylizedLook.UseByDefault = false` to start with the old look again.
+
+- Shader `Shaders/World/StylizedRim.shader` (`Capstone/World/StylizedRim`): two flat saturated tones with a hard
+  light/dark cut, facet rim, optional rainbow facets (`_BodyIridescence`), one clean highlight dot from a fixed
+  camera-relative key light, and a bright silhouette line of even pixel width (inverted hull pushed in clip space).
+- Palette `Resources/StylizedPalette.asset` (`World/StylizedPalette.cs`): one theme per element: Time (cyan/deep
+  blue), Life (lime/deep green), Light (rainbow facets, white line), Heat (red), Stone (cream/indigo, white line).
+  Edit colours there; outline width is in pixels.
+- `World/StylizedLook.cs`: swaps renderers using shader `Capstone/World/Decor` (not under a `Creature`) to the theme
+  picked from the piece's name (only `Decor_*` pieces: NeedleBeards/HangingVeils/Shell = Time, mushrooms/polyps/
+  fronds... = Life, arches/obelisks/cairns... = Stone). Kept old (Daniel 2026-11-30): crystals and shards, the flower
+  meadows ("Flower field", "...meadow" groups) and the crystal sky island (group name or position). Passes at scene load and after 5, 20, 60 s catch pieces made
+  later. Dev builds/editor: **F12** = old look / stylised look. Organic pieces do not sway with the new shader.
+- Batch before/after captures: `Editor/StylizedRimPreview.Batch` with `-stylizedPreview` (run in a project copy)
+  -> `ArtCaptures/StylizedRim/*.png` (left old, right new), log `Logs/StylizedRimPreview.txt`.
+
+## Sky island underside (SkyIslandUnderside)
+
+Baked into Scene_World (2026-12-01) by `Editor/SkyIslandUndersideBake.Batch` (batch, no menu; run it in a project
+copy and copy the scene back): the "Giant ore gem" (group "08b Giant ore gem", built by
+`Editor/WorldMapIslandCrystals`) keeps its shape but uses `MAT_World_Inner` (underground material); its loose shards
+and coloured glow lights are switched off; "Quartz clusters" (mesh `Assets/Generated/WorldMap/SkyIslandQuartz.asset`,
+material `Resources/SkyIslandQuartz.mat`, refracting `Capstone/ArtDirection/Crystal`) holds about 160 clusters of
+clear hexagonal prisms on the gem's side and bottom faces. Cluster maths and `SizeScale` (0.55) are in
+`World/SkyIslandUnderside.cs`; nothing runs at Play. Rerunning WorldMapIslandCrystals rebuilds the old gem.
+
+`SettleWhenGroundReady` now sets an object down on the ground-layer surface nearest to where it was placed, not the
+first one hit from 20 m above (field bubble flowers were landing on silk tree crowns and floating).
+
+## Sky island core (SkyCoreCrack, 2026-12-02)
+
+Replaces the look above: the gem shell is hollow and cracked open all round (five large gashes with branches), with
+one orange-red core crystal in the middle, visible from every side; small pale/black quartz grows only along the gashes.
+Drawn with the underground lines (`SkyCoreUnderLines.hlsl`: rings and a few rays round the core) gathered round the
+gashes and dissolving into quiet dark faces; one orange-ember-plum-violet ramp led by the core, dark violet quartz.
+Built by `Editor/SkyCoreCrack` into "08b Giant ore gem.../Sky core" (meshes `Assets/Generated/WorldMap/SkyCore`,
+shaders `Capstone/World/SkyCoreCrystal`, `SkyCoreWall` (inside), `SkyCoreRock` (outside: replaces MAT_World_Inner on
+this shell only, so no jagged terrain lines)). Gash outlines, core and quartz sizes are in the script, colours are the
+shader defaults (a build resets the materials). The core's light drifts in the shader; no runtime script. The shell and
+core have mesh colliders (the hollow can be entered); the quartz has none. Request file `Temp/SkyCore.request`: state,
+build, check (how much of the core shows from 72 directions), capture, save, restore (`restore` = old shell and the 160
+old clusters, kept switched off as "Quartz clusters"). Earlier versions: `Backups/sky-core-v1-2026-12-02` (one-sided),
+`Backups/sky-core-v2-2026-12-02` (same shapes, orange-lit rock),
+`Backups/sky-core-v3-2026-12-03` (black/white contour lines),
+`Backups/sky-core-v4-2026-12-03` (full cyan/purple grid).
+
+## Alien mushroom basin (2026-12-02, replaces the amber look)
+
+Baked into Scene_World by `Editor/WorldBasinRestyle.Alien.cs` (commands `alien`, `alien-restore` in `Temp/Basin.request`;
+`ground` reports whether the terrain preview exists). Group "06d Alien fungal grove"; "06c Amber fungal forest" is switched
+off, not deleted. `alien` rebuilds the group and wipes hand edits in it. Do not run `stones`/`stones-restore`: the climb is now
+"07b Sky climb level".
+
+- **Look**: ink-plum bodies with the world's ring/ray lines (`Shaders/World/BasinBloom`), warm light only under and
+  inside, pale nets. Five forms: terrace discs, veiled hoods, cages round a glowing core, crowns of arms, hanging lamps.
+  Nine spaced heroes, smaller growths round each, mycelium on the ground with slow light pulses linking them.
+- **Colour rule**: coral red = bouncy (pads, bounce caps, carryable nursery shrooms); plum = solid. `MushroomTree` paints its
+  own cap, so its material fields on the basin instances are set too.
+- **Colliders**: capsules on stems, convex caps, a sphere per cage; nets, arms, lamps' threads and mycelium have none.
+  Bounce routes and ledges are kept clear by bounds. Not play-tested.
+- **Back**: `alien-restore` (uses `Backups/basin-alien-2026-12-02/restore.txt`) or that folder's scene copy.
+- Builds and captures generate the editor terrain preview first; without it an empty layout can still report ready.
+
+## Amber mushroom basin and the moved sky-stone climb (2026-12-01)
+
+Baked into Scene_World by `Editor/WorldBasinRestyle` (request file, no menu: write commands to `Temp/Basin.request`
+with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `capture` → `ArtCaptures/WorldBasin`, `save`,
+`basin-restore`, `stones-restore`, `dump`, `overlap`). Nothing runs at Play.
+
+- **Basin look** (group "06c Amber fungal forest" under "06 Mushroom basin"): honey/cream tree mushrooms on pale curved
+  stems in five cap kinds (flat, wavy/ruffled, shallow funnel, tall bent bell, lumpy dome), some giants with shelf caps
+  down the stem, mid mushrooms in leaning fans, small clusters, dark green moss mounds on the floor only, pale strands
+  under the caps, orange frills on cap tops. Colliders: capsules along each stem, convex caps (smooth lid, no lip to
+  wedge on; funnels are concave but shallow); stacked caps keep at least 7 m headroom. Everything stays clear of every
+  bounce route, ledge and pad. The light shafts were removed (2026-12-02); `Shaders/World/LightShaft.shader` is unused. marcus's gameplay pieces keep their places; their
+  materials are swapped to `Amber_*` copies in `Assets/Generated/WorldMap/AmberGrove` (originals untouched), cap glow
+  lights are warm. Old look: `basin-restore` (uses `Backups/basin-amber-2026-12-01/restore.txt`) or the scene copy
+  `Backups/basin-amber-2026-12-01/Scene_World.before.unity`.
+- **Sky stones** ("07 Floating stones"): the climb now starts on the ground between the flower field and the basin
+  (47, 5, -3), spirals up beside the basin, runs west along the island's south side, spirals again west of the field and
+  ends at the unchanged altar on the island's west edge. Outlying decoy stones cut from 75 to 22. Broad stones and short hops low down; smaller stones, wider
+  gaps and bigger rises higher up, 9 bubble-flower crossings in the upper half. Hanging tentacles, bubble flowers and
+  their guide lanes moved with it; ground decor under the first stones was nudged aside. Old route: `stones-restore`.
+- **Rim** (2026-12-02): the WorldDecor group "Mushroom basin rim" (pale polyps/bladders/sacs that read as bones) is
+  switched off; "Rim moss" and "Rim mushroom clusters" carry the basin look out to about 30 m past the edge (not into
+  the flower field or under low sky stones). `basin-restore` switches the old group back on.
+- **No more cave darkness in the open basin**: `DarkTunnels` darkened everything below y -30 and `AerialPerspective`
+  switched to the inner-world fog below the crust middle, both by height alone; the basin floor is at -35..-43. Both now
+  also require rock overhead within 45 m (`ProceduralWorld.TryFindSurfaceAbove`, checked every 0.2 s).
+- Known limits: the basin terrain itself is still the world's black ink (moss covers much of the floor); no haze layer
+  beyond the shafts and warm spores; generated meshes are about 35 MB of text assets.
+
+### Water joins and regional colour
+
+- A `WaterStream` end inside a `GravityWell` joins it: the blob's drawn surface flares out along the stream (`FindNeck`, at most 4 necks per blob, visual only, not in `Distance`) and the ribbon, round and still there, fades in over the neck. Authored columns look for a blob at their ends 1 s after they appear. Streams ending in lakes or in the reverse fall only fade out.
+- `Water/WaterRegionTint` gives Scene_World five soft region tints (field, basin, island, canyon, caves), read by blobs, streams, lakes and falls through `CwRegion` in `ClearWater.hlsl`. Shallow water over ground shows wet ground through a wandering shore instead of a cyan line. Not covered: `ErosiveWater` pools and the cave hanging/mirror water.
+- Check in edit mode: `capture-water` in `Temp/StreamFlora.request` draws two joined test blobs and two test shores.
+- Streams move themselves off rock and off blobs they do not belong to about 1 s after they appear (`AvoidPass`), and sway less where walls are close. The reverse waterfall is drawn by a visual-only ribbon (its physics stay on its own curve), without climbing drops. Golden caustics were removed from blobs and lakes; cave water's light webs are cyan. `ErosiveWater` uses the toon rim and highlight (look only).
+
+### Riding streams (`Water/WaterRide`)
+
+- A thin stream is a one-way road between blobs; chevrons on it show it can be ridden and which way. Get on by touching it in the air, or by swimming out through its mouth from the blob it leaves. W faster, S slower, A/D lean, Space jumps off along the view, Left Ctrl lets go; at the end it sets the player into the blob. Creatures and bubbles are carried by every thin stream too.
+- The two reverse waterfalls cannot be ridden by the player (bubble only).
+- Blobs: swimming goes where it points; with no input the body stops instead of drifting out. The launch to the next blob only happens when swimming or looking towards it.
+
+## Sky climb (Scene_World, 2026-12-02)
+
+Group "07b Sky climb level": 56 stones saved in the scene (meshes in `Assets/Generated/WorldMap/SkyClimb`), replacing
+the stones `SkyIslands` generated; `SkyIslands` now only makes the altar island. The start and the altar did not move.
+
+- Shape language: flat rough tops can be pulled up onto by hand; bare domes have no lip (goo or another way round).
+- Five parts with a rest (quartz horns, one more per rest, Rewind Coil) between them: Threshold (no creature, tower or
+  outer line), Dome wall, Broken water (two gravity blobs reach only the islet), Twin points (a spider den with a small
+  web), Open shards. Each of the five crossings (the dome, water islet, Rest 3 brow, North point, Shard d) is wider than
+  a jump. Catch shelves hang under the crossings, with return stones.
+- 6 of the 20 bubble flowers are used; the other 14 are switched off. 6 hanging tentacles (`WorldMapHangingTentacle.Stone`),
+  8 goo (do not regrow), 1 spider.
+- `Temp/SkyClimb.request` (open editor): `build`, `check` (hop rises and measured gaps), `capture`, `save`, `restore`
+  (old stones). `build` replaces the group: hand edits inside it are lost. Backups: `Backups/sky-climb-2026-12-02`.
+- Not play-tested: crossing difficulty, tentacle reach round the domes, the blob launches.
+
+- Cave ceiling water (2026-12-02): plain toon (two depth steps, a thin rim line, one ring per drop); no light webs, highlight patches or mirror (`MirrorPool.MirrorCeilings` brings the mirror render back, but the lake branch does not draw it).
+
+## Added creatures, fishing island and Asura ruins (Scene_World, 2026-12-03, `Editor/WorldPopulate`)
+
+Root groups 12 (creatures by habitat), 13 (yoyo's flying sea angel island) and 14 (Asura). `Temp/Populate.request`
+(open editor): `build` (12 and 13), `asura` (14), `remove` (all three), `save`. Rebuilding loses hand edits inside.
+
+- Asura stands beside the tower ruins, scaled down from `Scene Basilt` (source untouched): light home under the fossil
+  rib vault (-102, 11, 216), dark home (114, 14, 228), 4 outposts each, 14 basalt columns on level ground, five weapons
+  at z 219 between x -3 and 17. Population starts at 10 a side, cap 22. Territory numbers are reduced to fit.
+- Walkable ground: `Assets/Generated/AsuraTerritory/RuinsSurfaces.asset` (baked by `asura`). It leaves out the towers
+  and the lip of the crack. Bake again after changing the ruin terrain.
+- A home far from the player sleeps: it neither spawns nor links nodes.
+- Not play-tested by hand. Batch Play (standing at the east side): 0 errors; one fighter still fell into the crack.

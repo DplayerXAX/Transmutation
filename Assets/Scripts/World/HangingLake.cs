@@ -71,12 +71,24 @@ public sealed class HangingLake : MonoBehaviour
             for (int x = 1; x < n - 1; x++)
                 if (ok[x, z]) rim[x, z] = Mathf.Min(rim[x, z], (rim[x - 1, z] + rim[x + 1, z] + rim[x, z - 1] + rim[x, z + 1]) * 0.25f + 0.04f);
 
+        // Rounded, so the outline the shader cuts from it is a smooth curve and not the grid's steps.
+        for (int pass = 0; pass < 6; pass++)
+        {
+            var next = (float[,])rim.Clone();
+            for (int z = 1; z < n - 1; z++)
+            for (int x = 1; x < n - 1; x++)
+                if (ok[x, z] && rim[x, z] > 0f)
+                    next[x, z] = rim[x, z] * 0.25f + (rim[x - 1, z] + rim[x + 1, z] + rim[x, z - 1] + rim[x, z + 1]) * 0.125f +
+                                 (rim[x - 1, z - 1] + rim[x + 1, z - 1] + rim[x - 1, z + 1] + rim[x + 1, z + 1]) * 0.0625f;
+            rim = next;
+        }
+
         // Pendants: well inside the sheet and apart from one another.
         var tips = new List<Vector3>();
         for (int tries = 0; tries < 200 && tips.Count < Mathf.Clamp(Mathf.RoundToInt(radius * 0.7f), 3, 9); tries++)
         {
             int x = Random.Range(2, n - 2), z = Random.Range(2, n - 2);
-            if (!ok[x, z] || rim[x, z] < 0.9f) continue;
+            if (!ok[x, z] || rim[x, z] < 0.8f) continue;
             var p = new Vector3(-radius + x * step, 0f, -radius + z * step);
             bool near = false;
             foreach (Vector3 t in tips) near |= new Vector2(t.x - p.x, t.z - p.z).magnitude < radius * 0.32f;
@@ -163,6 +175,7 @@ public sealed class HangingLake : MonoBehaviour
             if (low[i] != float.MaxValue) points.Add(new Vector3(origin.x + tips[i].x, low[i], origin.z + tips[i].z));
         var drips = gameObject.AddComponent<WaterDrips>();
         drips.Setup(points, mask);
+        WaterLights.AddLake(transform, points, radius, mask);
 
         float level = 0f; int wet = 0;
         for (int i = 0; i < vertices.Count; i++)

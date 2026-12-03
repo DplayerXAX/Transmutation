@@ -81,6 +81,28 @@ public static partial class StreamFloraPass
                 foreach (var col in new[] { slab.GetComponent<Collider>(), plane.GetComponent<Collider>() }) Object.DestroyImmediate(col);
                 shots.Add(("water_shore_" + k, spots[k] + new Vector3(3f, 6f, -14f), spots[k], 55f));
             }
+            // The cave ceiling water on a bumpy sheet: uv.y rises from the rim inwards, uv2.x is the depth.
+            {
+                var sheet = new Mesh { name = "Ceiling water test" };
+                const int G = 48;
+                var v = new List<Vector3>(); var u0 = new List<Vector2>(); var u1 = new List<Vector2>(); var tri = new List<int>();
+                for (int z = 0; z <= G; z++)
+                    for (int x = 0; x <= G; x++)
+                    {
+                        float px = (x / (float)G - 0.5f) * 12f, pz = (z / (float)G - 0.5f) * 12f, r = new Vector2(px, pz).magnitude / 5.6f;
+                        float e = Mathf.Clamp01((1f - r) * 3f), sag = 0.16f + 0.3f * Mathf.PerlinNoise(px * 0.3f + 9f, pz * 0.3f + 9f);
+                        foreach (Vector2 t in new[] { new Vector2(1f, 0f), new Vector2(-2f, 1.5f), new Vector2(0f, -2.4f) }) sag += 0.6f * Mathf.Exp(-(new Vector2(px, pz) - t).sqrMagnitude / 0.5f);
+                        v.Add(new Vector3(px, -e * sag, pz)); u0.Add(new Vector2(1f, e)); u1.Add(new Vector2(e * sag, 0f));
+                        if (x < G && z < G) { int a = z * (G + 1) + x; tri.AddRange(new[] { a, a + 1, a + G + 1, a + 1, a + G + 2, a + G + 1 }); }
+                    }
+                sheet.SetVertices(v); sheet.SetUVs(0, u0); sheet.SetUVs(1, u1); sheet.SetTriangles(tri, 0); sheet.RecalculateNormals(); sheet.RecalculateBounds();
+                var ceiling = new GameObject("Ceiling water test");
+                ceiling.transform.SetParent(holder.transform);
+                ceiling.transform.position = c + Vector3.up * 14f;
+                ceiling.AddComponent<MeshFilter>().sharedMesh = sheet;
+                ceiling.AddComponent<MeshRenderer>().sharedMaterial = new Material(Shader.Find("Capstone/Cave/HangingWater"));
+                shots.Add(("water_ceiling", c + new Vector3(0f, 10f, -9f), c + Vector3.up * 13.6f, 60f));
+            }
             var dir = (p2 - p0).normalized;
             shots.Add(("water_join_a", p0 + dir * 2.5f + new Vector3(2f, 0.5f, -7f), p0 + dir * 2.5f, 50f));
             shots.Add(("water_join_b", p2 - dir * 2.5f + new Vector3(-2f, 1f, -7f), p2 - dir * 2.5f, 50f));

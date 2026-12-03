@@ -9,8 +9,8 @@ using UnityEngine;
 public static class WorldMapInspect
 {
     public static readonly string[] Scenes = {
-        "Assets/Scenes/Scene_Goo.unity", "Assets/Scenes/Scene_FungalHollow.unity",
-        "Assets/Scenes/Scene_CisternBasin.unity", "Assets/Scenes/Scene_LeafMap.unity" };
+        "Assets/Scenes/Scene-Fishing.unity", "Assets/Scenes/Scene_LightEcology.unity", "Assets/Scenes/Scene_Furnace.unity", "Assets/Scenes/Scene_Yoyo.unity",
+        "Assets/Scenes/Scene_SquirrelForest.unity", "Assets/Scenes/Scene_LeafMap.unity" };
 
     public static void Run()
     {

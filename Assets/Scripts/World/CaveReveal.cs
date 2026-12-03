@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Reveal lights for the dark caves: each one uncovers the terrain within its radius from the black fog (see
 /// Shaders/World/CaveReveal.hlsl, used by TerrainLinesLit), with only a slight shift towards its own colour, so a
-/// glowing creature shows the rock round it even from far away. The nearest 16 to the camera are sent to the shaders
+/// glowing creature shows the rock round it even from far away. The nearest 24 to the camera are sent to the shaders
 /// each frame. Glow creatures and the baton register here (CaveGlowCreature.LightStyle = Reveal).
 /// </summary>
 public sealed class CaveReveal : MonoBehaviour
@@ -19,7 +19,7 @@ public sealed class CaveReveal : MonoBehaviour
         public Func<float> strength;
     }
 
-    private const int Max = 16;
+    private const int Max = 24;   // CAVE_REVEAL_MAX
     private static readonly List<Light> lights = new List<Light>();
     private static CaveReveal runner;
     private readonly Vector4[] centres = new Vector4[Max];

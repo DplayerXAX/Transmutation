@@ -31,6 +31,14 @@ public static partial class WorldBasinRestyle
     private static float Ground(float x, float z)
     {
         float analytic = WorldMapTerrain.Height(x, z);
+        // The visible terrain mesh first: the smooth density surface can sit off the cubes' triangles.
+        if (world != null)
+        {
+            float best = float.MinValue;
+            foreach (var h in Physics.RaycastAll(new Vector3(x, analytic + 12f, z), Vector3.down, 24f, 1 << world.TerrainLayer, QueryTriggerInteraction.Ignore))
+                if (h.point.y > best && world.OwnsCollider(h.collider)) best = h.point.y;
+            if (best > float.MinValue) return best;
+        }
         if (world != null && world.LayoutReady && world.TryFindSurfaceBelow(new Vector3(x, Mathf.Max(analytic + 25f, 30f), z), out float y)
             && Mathf.Abs(y - analytic) < 14f) return y;
         return analytic;

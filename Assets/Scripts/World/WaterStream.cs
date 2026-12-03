@@ -10,7 +10,7 @@ using UnityEngine;
 /// round RisingWater tube (backup in Backups/stream-flora-2026-12-01).
 /// Used for the columns between blobs in the crack region (WaterTerrain, bent line from blob to blob) and for the
 /// Column and Fall shapes of WaterBody (any points, flow either way). As a water volume it reports its flow along the
-/// line; the WaterSystem only moves creatures in it when it belongs to an authored WaterBody (GenericContact).
+/// line; the WaterSystem carries creatures along it, and the player can ride the thin ones (WaterRide).
 /// </summary>
 public sealed class WaterStream : MonoBehaviour, IWaterVolume
 {
@@ -203,7 +203,7 @@ public sealed class WaterStream : MonoBehaviour, IWaterVolume
 
     // ---------------- Join with a blob ----------------
 
-    private static readonly int JoinId = Shader.PropertyToID("_Join");
+    private static readonly int JoinId = Shader.PropertyToID("_Join"), GuideId = Shader.PropertyToID("_Guide");
     private float joinStart = -1f, joinEnd = -1f, joinLength = 1.5f;
 
     /// <summary>The neck this stream draws out of a blob it starts or ends in: base inside the blob, tip out along the
@@ -264,6 +264,7 @@ public sealed class WaterStream : MonoBehaviour, IWaterVolume
     {
         if (meshRenderer == null) return;
         block ??= new MaterialPropertyBlock();
+        block.SetFloat(GuideId, Ridable ? 1f : 0f);
         block.SetVector(JoinId, new Vector4(joinStart, joinEnd, joinLength, along.Length > 0 ? along[along.Length - 1] : 1f));
         meshRenderer.SetPropertyBlock(block);
     }
@@ -412,7 +413,12 @@ public sealed class WaterStream : MonoBehaviour, IWaterVolume
         PushJoin();
     }
 
-    private Vector3 PointAt(float u)
+    /// <summary>Length of the centre line (m), and the flow along it (m/s, negative = towards the first point).</summary>
+    public float Metres => along.Length == 0 ? 0f : along[along.Length - 1];
+    public float Speed => speed;
+
+    /// <summary>A point of the centre line, u = 0..1.</summary>
+    public Vector3 PointAt(float u)
     {
         if (line.Length == 0) return transform.position;
         float f = Mathf.Clamp01(u) * (line.Length - 1);
@@ -423,7 +429,32 @@ public sealed class WaterStream : MonoBehaviour, IWaterVolume
     // ---------------- Water volume (WaterSystem) ----------------
 
     public Bounds WaterBounds => bounds;
-    public bool GenericContact => Body != null;
+    public bool GenericContact => Ridable || Body != null;   // creatures are carried by every thin stream too
+
+    // ---------------- Riding (WaterRide) ----------------
+
+    /// <summary>The player can ride it: the thin columns, not the two reverse waterfalls.</summary>
+    public bool Ridable => !visualOnly && line.Length > 2 && (Body == null || Body.shape == WaterBody.Shape.Column);
+    /// <summary>Metres along where it leaves its first blob, and where a ride ends.</summary>
+    public float MouthAt => Mathf.Max(0f, joinStart);
+    public float ExitAt => along.Length == 0 ? 0f : along[along.Length - 1] - Mathf.Max(0.3f, joinEnd);
+
+    /// <summary>The nearest point of the centre line: metres along, direction of the flow, radius there.</summary>
+    public void Locate(Vector3 p, out float metres, out Vector3 axis, out Vector3 tangent, out float r)
+    {
+        float best = float.MaxValue;
+        metres = 0f; axis = line[0]; tangent = Vector3.up; r = radius;
+        for (int i = 0; i + 1 < line.Length; i++)
+        {
+            Vector3 ab = line[i + 1] - line[i];
+            float u = Mathf.Clamp01(Vector3.Dot(p - line[i], ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            Vector3 q = line[i] + ab * u;
+            float d = (p - q).sqrMagnitude;
+            if (d >= best) continue;
+            best = d; axis = q; metres = Mathf.Lerp(along[i], along[i + 1], u);
+            tangent = ab.normalized; r = Mathf.Lerp(radii[i], radii[i + 1], u);
+        }
+    }
     public bool Swimmable => false;
 
     public bool SampleWater(Vector3 p, float margin, ref WaterSample s)

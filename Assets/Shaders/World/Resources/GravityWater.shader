@@ -10,8 +10,8 @@
 //   - no caustics (the golden nets were removed 2026-12-02, Daniel; Backups/water-round3-2026-12-02),
 //   - small ripples, a faint sky glint at grazing angles, soft broad foam where it meets rock,
 //   - Tyndall light shafts: soft beams through the volume, coming in against the blob's own gravity,
-// Style (2026-11-30, Daniel): 1 = Toon (default; the look of 2026-11-24, Backups/water-look-2026-11-29/GravityWater:
-//   flat saturated teal, two-tone depth bands, crisp cyan rim, one clean round highlight, banded beams), 0 = Clear
+// Style: 1 = Toon (default; since 2026-12-03 the shader showcase's water: two-tone body lit from inside by light beads
+//   (WaterLight.hlsl), glow cut into rings, stepped rim, one hard highlight; no shafts or foam), 0 = Clear
 //   (the clean clear look: broad soft highlight, smooth jittered beams, rainbow-fringed caustics).
 // Far blobs (_Lod = 1) skip caustics and ripples. Not fogged.
 Shader "Capstone/World/GravityWater"
@@ -144,6 +144,7 @@ Shader "Capstone/World/GravityWater"
 
             half4 frag(V i) : SV_Target
             {
+                if (_WaterMirrorPass > 0.5) discard;
                 float3 ro = GetCameraPositionWS();
                 float3 rd = normalize(i.positionWS - ro);
                 float2 screen = i.screen.xy / i.screen.w;
@@ -237,19 +238,25 @@ Shader "Capstone/World/GravityWater"
                 half clearCover;
                 half3 clearBody = CwClearBody(behind, thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
                 float band = floor(saturate(thickness / (_DepthRange * max(_DepthScale, 1))) * _Bands) / max(_Bands, 1);
-                half3 toonBody = lerp(behind * shallow, deep, band * 0.8);
-                half toonCover = lerp(0.72 + 0.25 * band, 0.5, shore);
+                // Toon = the showcase water: lit from inside by the light beads (WaterLight.hlsl), in clean rings.
+                float3 toBead = normalize(-down + float3(0.2, 0.3, 0.1));
+                float3 toGlow;
+                half3 caveGlow = _CaveDarkness > 0.001 ? CwCaveLights(pHit, toGlow) : 0;
+                half3 beadSurface = WgSurface(pHit, nFlat, toBead);
+                half lit = WgLit(beadSurface, caveGlow, _CaveDarkness);
+                half3 toonBody = WgBody(behind, shallow, deep, band, lit, WgGlow(ro, rd, tHit, tExit) * (inside ? 0.35 : 1));
+                // Nearly full cover; a little less, so water behind it never shows as a hole.
+                half toonCover = lerp(0.86 + 0.1 * band, 0.5, shore);
                 half3 color = lerp(clearBody, toonBody, style);
                 half cover = lerp(clearCover, toonCover, style);
 
                 half3 light = 0;
 
-                // Tyndall shafts: light coming in against the blob's own gravity, beams through the water volume.
-                if (!cheap && _ShaftStrength > 0.001)
+                // Clear style only: Tyndall shafts, light coming in against the blob's own gravity.
+                if (!cheap && !toon && _ShaftStrength > 0.001)
                 {
                     half beams = CwShafts(ro, rd, tHit, tExit, down, _ShaftDensity, i.positionCS.xy, 10, !toon);
-                    half3 beamColour = lerp(half3(0.85, 1.0, 0.95), glow * 0.5, style);
-                    if (toon) beams = floor(saturate(beams * 0.8) * 3) / 3;
+                    half3 beamColour = half3(0.85, 1.0, 0.95);
                     light += beamColour * beams * _ShaftStrength * (CwInCave() ? 0.25 : 1);
                 }
 
@@ -259,17 +266,14 @@ Shader "Capstone/World/GravityWater"
                 {
                     float facing = saturate(dot(nFlat, -rd));
                     float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
-                    light += _Sky.rgb * fresnel * _Reflect * (CwInCave() ? 0.2 : 1) * (1 - style * 0.5);
-                    // Toon: a crisp cyan rim line and one clean round highlight per blob (flat normal, fixed light).
-                    float rim = pow(1 - facing, _RimPower);
-                    light += glow * (step(0.55, rim) * 0.35 + rim * 0.15) * style;
-                    float3 halfway = normalize(-rd + normalize(-down + float3(0.2, 0.3, 0.1)));
-                    light += step(0.985, dot(nFlat, halfway)) * 0.9 * style;
+                    light += _Sky.rgb * fresnel * _Reflect * (CwInCave() ? 0.2 : 1) * (1 - style);
+                    // Toon: stepped rim and one hard highlight from the strongest bead (fixed light when none is near).
+                    light += WgRim(glow, nFlat, rd, toBead, lit) * style;
                     // Clear: a broad soft highlight with faint glints along the ripples (no point-like dots).
                     light += lightColour * CwSoftHighlight(n, nFlat, -rd, toLight, _HighlightSoftness) * (1 - style);
                     // Soft broad foam where the surface meets rock.
                     float gap = sceneT - tHit;
-                    light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(gap, 0.7, pHit, t) * 0.4 * _FoamAmount * (CwInCave() ? 0.3 : 1);
+                    light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(gap, 0.7, pHit, t) * 0.4 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
                 }
 
                 // Soft where it meets rock; fades in over the first few centimetres of water.

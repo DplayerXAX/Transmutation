@@ -17,7 +17,7 @@ using UnityEngine.Rendering.Universal;
 public sealed class MirrorPool : MonoBehaviour
 {
     // Only a pool this close (metres from its edge) mirrors; further off the water shows its plain look.
-    private const float MirrorRange = 25f;
+    private const float MirrorRange = 40f;
     // The mirror camera stops drawing here; the dark caves hide anything further anyway.
     private const float MirrorFarClip = 60f;
     private static readonly Plane[] ViewPlanes = new Plane[6];
@@ -31,6 +31,8 @@ public sealed class MirrorPool : MonoBehaviour
 
     private static readonly Plane[] frustum = new Plane[6];
     // Test hooks (Editor/CaveBatonCheck).
+    /// <summary>On (default since 2026-12-03, off on the Low preset): the nearest hanging lake mirrors the floor (an extra half-size camera render). Off: plain toon water, rings only.</summary>
+    public static bool MirrorCeilings = true;
     public static bool DebugSupported;
     public static int DebugRenders, DebugTicks, DebugNoBest;
     public static float DebugNearest;
@@ -124,6 +126,7 @@ public sealed class MirrorPool : MonoBehaviour
     private void LateUpdate()
     {
         // One pool per frame does the mirror render: the nearest visible one in range.
+        if (!MirrorCeilings && planeNormal.y < 0f) return;
         if (lastFrame == Time.frameCount) return;
         lastFrame = Time.frameCount;
         DebugTicks++;
@@ -136,6 +139,7 @@ public sealed class MirrorPool : MonoBehaviour
             GeometryUtility.CalculateFrustumPlanes(main, ViewPlanes);
             foreach (MirrorPool p in All)
             {
+                if (!MirrorCeilings && p.planeNormal.y < 0f) continue;
                 float d = Vector3.Distance(main.transform.position, p.centre) - p.radius;
                 // In front of the view (a wide cone, so a pool at the edge of the screen still counts), or underfoot.
                 Vector3 to = p.centre - main.transform.position;
@@ -154,7 +158,9 @@ public sealed class MirrorPool : MonoBehaviour
 
     private void Render(Camera main)
     {
-        int w = Mathf.Max(64, Screen.width / 2), h = Mathf.Max(64, Screen.height / 2);
+        // Full size on High: thin terrain lines break into dashes in a half-size picture.
+        int part = GraphicsQuality.Current == GraphicsQuality.Level.High ? 1 : 2;
+        int w = Mathf.Max(64, main.pixelWidth / part), h = Mathf.Max(64, main.pixelHeight / part);
         if (mirrorTexture == null || mirrorTexture.width != w || mirrorTexture.height != h)
         {
             if (mirrorTexture != null) mirrorTexture.Release();
@@ -194,10 +200,12 @@ public sealed class MirrorPool : MonoBehaviour
         var request = new UniversalRenderPipeline.SingleCameraRequest { destination = mirrorTexture };
         bool invert = GL.invertCulling;
         GL.invertCulling = true;
+        Shader.SetGlobalFloat("_WaterMirrorPass", 1f);
         DebugSupported = RenderPipeline.SupportsRenderRequest(cam, request);
         if (DebugSupported) RenderPipeline.SubmitRenderRequest(cam, request);
         DebugRenders++;
         GL.invertCulling = invert;
+        Shader.SetGlobalFloat("_WaterMirrorPass", 0f);
         Shader.SetGlobalTexture(MirrorTexId, mirrorTexture);
     }
 

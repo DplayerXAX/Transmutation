@@ -105,6 +105,7 @@ half3 CwClearBody(half3 refracted, float thickness, half3 tintColor, float tintD
 // ---------------- Light: sun above ground, glow creatures in the dark caves ----------------
 
 #include "../CaveReveal.hlsl"
+#include "WaterLight.hlsl"
 float _CaveDarkness;   // 0 above ground .. 1 in the dark caves (World/CaveReveal sets it from DarkTunnels.Darkness)
 
 bool CwInCave() { return _CaveDarkness > 0.5; }

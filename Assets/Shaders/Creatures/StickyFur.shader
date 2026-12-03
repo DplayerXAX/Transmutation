@@ -116,6 +116,7 @@ Shader "Capstone/Creatures/StickyFur"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Shaders/World/CaveReveal.hlsl"
 
             struct Varyings
             {
@@ -161,7 +162,11 @@ Shader "Capstone/Creatures/StickyFur"
                 // The wet glints stay white whatever colour the fur is.
                 color = lerp(color, _GlintColor.rgb, glint);
 
-                return half4(MixFog(color, input.fogFactor), 1.0);
+                // Shown by the cave lights where the fog would hide it.
+                half caveLit;
+                half3 caveTint;
+                CaveObjectReveal(input.positionWS, normalWS, caveLit, caveTint);
+                return half4(lerp(MixFog(color, input.fogFactor), color * caveTint, caveLit), 1.0);
             }
             ENDHLSL
         }

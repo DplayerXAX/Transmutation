@@ -15,7 +15,7 @@ Shader "Capstone/Cave/Glow"
         Pass
         {
             Name "Unlit"
-            Tags { "LightMode" = "UniversalForward" }
+            Tags { "LightMode" = "UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

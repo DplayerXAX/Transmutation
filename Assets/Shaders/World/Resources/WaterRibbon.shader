@@ -60,6 +60,7 @@ Shader "Capstone/World/WaterRibbon"
                 float _Widen, _Flatten, _Twist, _TwistSpeed, _Sway, _SwayLength, _Wrinkle, _Lips;
             CBUFFER_END
             float _WaterSimple;
+            float _Guide;   // 1 = ridable: chevrons run along it, pointing where it goes
             float4 _Join;   // metres from the start / end where a blob's surface is crossed (-1 free), neck length, total metres
 
             // 0 at the place a joined end leaves its blob, growing outwards in neck lengths (large for free ends).
@@ -145,6 +146,7 @@ Shader "Capstone/World/WaterRibbon"
 
             half4 frag(V i) : SV_Target
             {
+                if (_WaterMirrorPass > 0.5) discard;
                 float3 ro = GetCameraPositionWS();
                 float3 rd = normalize(i.positionWS - ro);
                 float2 screen = i.screen.xy / i.screen.w;
@@ -170,7 +172,7 @@ Shader "Capstone/World/WaterRibbon"
                 if (!simple)
                 {
                     // Fine turbulent wrinkles: ripples carried along the axis with the flow.
-                    float3 q = i.positionWS * 2.6 - i.axisWS * time * _Speed * 2.6;
+                    float3 q = float3(cos(round * 6.283) * i.shape.y, sin(round * 6.283) * i.shape.x, flow) * 2.6;   // ring space: no moire as time grows
                     n = CwRipple(q, n, time * 2.2, 0.035 + 0.025 * edge);
                 }
                 float facing = saturate(dot(n, -rd));
@@ -189,13 +191,28 @@ Shader "Capstone/World/WaterRibbon"
                 half3 clearBody = CwClearBody(behind, thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
                 float band = floor(saturate(thickness / (i.shape.y * 1.6)) * _Bands) / max(_Bands, 1);
                 band *= smoothstep(0.8, 3.5, fromJoin);   // the neck is as light as the blob's thin water
-                half3 body = lerp(clearBody, lerp(behind * shallow, deep, band * 0.8), style);
-                half bodyCover = lerp(clearCover, 0.72 + 0.25 * band, style);
+                float3 toBead = normalize(GetMainLight().direction), toGlow;
+                half3 caveGlow = _CaveDarkness > 0.001 ? CwCaveLights(i.positionWS, toGlow) : 0;
+                half3 beadSurface = WgSurface(i.positionWS, nFlat, toBead);
+                half lit = WgLit(beadSurface, caveGlow, _CaveDarkness);
+                float tHit = length(i.positionWS - ro);
+                half3 toonBody = WgBody(behind, shallow, deep, band, lit, WgGlow(ro, rd, tHit, tHit + thickness));
+                half3 body = lerp(clearBody, toonBody, style);
+                half bodyCover = lerp(clearCover, 0.86 + 0.1 * band, style);
 
                 // Streaks running with the flow: bright white (clear), faint glow tint (toon).
                 float streak = Noise(float2(round * 18, flow * 0.22)) * Noise(float2(round * 7 + 3, flow * 0.6));
                 streak = smoothstep(0.34, 0.5, streak);
-                half3 light = lerp(half3(0.5, 0.5, 0.5), glow * 0.12, style) * streak * _Streaks;
+                half3 light = lerp(half3(0.5, 0.5, 0.5), glow * 0.12 * lit, style) * streak * _Streaks;
+                // Direction: crisp chevrons every few metres, tip forward, running with the flow; brighter at the mouth.
+                if (_Guide > 0.5)
+                {
+                    float chevron = frac((flow + edge * 0.9) / 4.0);
+                    float tail = smoothstep(0.80, 0.83, chevron) * (1 - smoothstep(0.93, 0.96, chevron));
+                    float second = smoothstep(0.64, 0.67, chevron) * (1 - smoothstep(0.70, 0.73, chevron)) * 0.5;
+                    float start = flow + time * _Speed - max(_Join.x, 0);
+                    light += glow * (tail + second) * (0.32 + 0.4 * (1 - smoothstep(2.0, 6.0, start)));
+                }
 
                 float3 toLight;
                 half3 lightColour = CwLightAt(i.positionWS, toLight);
@@ -208,13 +225,11 @@ Shader "Capstone/World/WaterRibbon"
                     clearSpec += smoothstep(0.86, 0.97, ndh) * smoothstep(0.45, 0.7, Noise(float2(round * 26 + seed, flow * 0.35))) * 0.7;
                 }
                 light += lightColour * clearSpec * _Streaks * (1 - style);
-                light += step(0.985, dot(nFlat, h)) * 0.9 * style;
 
                 // Rim: sky fresnel (clear) / the blobs' cyan rim (toon).
                 float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
-                light += _Sky.rgb * fresnel * 0.1 * (CwInCave() ? 0.2 : 1) * (1 - style * 0.5);
-                float rim = pow(1 - facingFlat, 3);
-                light += glow * (step(0.55, rim) * 0.35 + rim * 0.15) * style;
+                light += _Sky.rgb * fresnel * 0.1 * (CwInCave() ? 0.2 : 1) * (1 - style);
+                light += WgRim(glow, nFlat, rd, toBead, lit) * style;
 
                 // White lips and froth on the thin edges (clear style).
                 if (!simple)
