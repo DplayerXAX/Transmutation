@@ -30,6 +30,8 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 
 ## Setup
 
+A separate hint zone beside the Area C resting creature shows a single rectangular **TAB** key when approached.
+
 - **Tools > Capstone > Tutorial Cave > Create Scene_Tutorial**: makes `Assets/Scenes/Scene_Tutorial.unity`
   with the block, the marks and `PlayerObjects` (a scene root) at X, with `BodyMounts` (the four-slot hotbar, so a
   Cave Parachute can be worn) on its Player. It refuses to run if the scene already exists.

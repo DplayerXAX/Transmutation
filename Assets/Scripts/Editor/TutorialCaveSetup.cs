@@ -118,6 +118,20 @@ public static class TutorialCaveSetup
         Vector3 rest = block.ChamberTwoPoint;
         site.transform.SetPositionAndRotation(GroundAt(block, rest.x, rest.z) + Vector3.up * 0.5f, Quaternion.Euler(0f, 250f, 0f));
         RestSiteModelSetup.AddModel(site); // the seat, visible in Edit mode
+        AddRestTabHint(site);
+    }
+
+    public static ControlHintZone AddRestTabHint(WorldMapRestSite site)
+    {
+        const string name = "Rest Site Hint (Tab)";
+        Transform parent = site.transform.parent;
+        Transform existing = parent.Find(name);
+        if (existing != null) return existing.GetComponent<ControlHintZone>();
+        var zone = ControlHintSetup.Create(parent, name, site.transform.position + Vector3.up,
+            Quaternion.identity, new Vector3(10f, 5f, 10f),
+            new ControlHintZone.Hint { glyph = "key:TAB", localPosition = Vector3.left * 1.5f, readerYaw = 90f, letterHeight = 0.4f });
+        PrefabUtility.RecordPrefabInstancePropertyModifications(zone);
+        return zone;
     }
 
     private static Transform Group(Transform parent, string name)
