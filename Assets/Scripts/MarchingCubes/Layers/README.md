@@ -103,7 +103,9 @@ JSON never contains sculpt data, only its count, so an AI pass cannot wipe hand 
   layer root's prefab instances into its layer's `placements`.
 - *Bake Chunk Meshes* saves the finished meshes to `<Scene>_ChunkMeshes.bytes`, so Play loads instantly. The meshes
   are used only while they match the terrain; after an edit the world is generated as usual until you bake again.
-- With **Show In Edit Mode** on, a layered world is built in the Scene view when the scene opens.
+- With **Show In Edit Mode** on, a layered world is built in the Scene view when the scene opens, scripts reload,
+  or Play Mode ends, even when the Level Editor window is closed. Preview chunks are temporary and are rebuilt
+  from the saved layers; terrain assets do not need rebaking just to restore visibility.
 
 ## Code map
 

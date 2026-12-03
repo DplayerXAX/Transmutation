@@ -92,7 +92,8 @@ public static class TutorialCaveSetup
             new ControlHintZone.Hint { glyph = "bar:SPACE", localPosition = new Vector3(8f, -3.7f, -4.35f), readerYaw = 90f, letterHeight = 0.4f });
         Zone(block, contents, "Area B Hints (pick up, interact)", new Vector3(23.75f, 4f, 1f), new Vector3(27.5f, 24f, 46f),
             new ControlHintZone.Hint { glyph = "mouse:right|PICK UP / THROW", localPosition = new Vector3(-6.75f, -6.4f, 3f), readerYaw = 90f, letterHeight = 0.32f, dismissOn = ControlHintZone.Dismiss.PickUpOrThrow },
-            new ControlHintZone.Hint { glyph = "mouse:left|INTERACT", localPosition = new Vector3(-6.75f, -6.4f, -3f), readerYaw = 90f, letterHeight = 0.32f, dismissOn = ControlHintZone.Dismiss.Interact });
+            new ControlHintZone.Hint { glyph = "mouse:left|INTERACT", localPosition = new Vector3(-6.75f, -6.4f, -3f), readerYaw = 90f, letterHeight = 0.32f, dismissOn = ControlHintZone.Dismiss.Interact },
+            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(-6.75f, -8f, 0f), readerYaw = 90f, letterHeight = 0.32f });
 
         // A: two Fuzz near the spawn; they join the player's chain on their own.
         var areaA = Group(contents, "Area A Creatures");

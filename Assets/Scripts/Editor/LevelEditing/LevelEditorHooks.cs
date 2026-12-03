@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Keeps layered worlds visible and their saved data in step:
-///   - opening a scene (or reloading scripts) builds every ProceduralWorld that has level layers and Show In Edit
+///   - opening a scene, reloading scripts or leaving Play Mode builds every ProceduralWorld that has level layers and Show In Edit
 ///     Mode on, so the terrain is there to look at and edit without pressing Play (worlds without layers behave as before);
 ///   - saving a scene stores each layer's placed objects into its layer asset and saves the layer assets.
 /// </summary>
@@ -16,10 +16,16 @@ internal static class LevelEditorHooks
     {
         EditorSceneManager.sceneOpened += (scene, mode) => EditorApplication.delayCall += () => Show(scene);
         EditorSceneManager.sceneSaving += Saving;
-        EditorApplication.delayCall += () =>
+        EditorApplication.playModeStateChanged += change =>
         {
-            for (int i = 0; i < SceneManager.sceneCount; i++) Show(SceneManager.GetSceneAt(i));
+            if (change == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += ShowOpenScenes;
         };
+        EditorApplication.delayCall += ShowOpenScenes;
+    }
+
+    private static void ShowOpenScenes()
+    {
+        for (int i = 0; i < SceneManager.sceneCount; i++) Show(SceneManager.GetSceneAt(i));
     }
 
     private static void Show(Scene scene)

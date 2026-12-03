@@ -25,7 +25,7 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 | Area | Contents (under `Tutorial Contents`) |
 | --- | --- |
 | A | Control hint signs (`ControlHintZone` prefab instances, trigger once; see [ControlHints/README.md](../ControlHints/README.md)) at x 6, read facing east: `wasd`, then with a gap `plus key:SHIFT` (sprint), then `bar:SPACE` (jump). They go when the player leaves A. Two Fuzz, which join the player's chain on their own. |
-| B | Signs at x 17: right mouse "PICK UP / THROW" (gone for good after a pick-up) and left mouse "INTERACT" (gone after the first interaction); both also go while the player is outside B. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one young Mushroom Tree (carryable; roots and grows on its own). |
+| B | Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one young Mushroom Tree (carryable; roots and grows on its own). |
 | C | One resting creature (`WorldMapRestSites` with a `WorldMapRestSite`, kind Hollow, with a stone seat `Model` shown in Edit mode): left-click to sit, again to enter the reflection space. |
 
 ## Setup
@@ -40,6 +40,9 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 - Meshes are saved to `Assets/Generated/TutorialCave/TutorialCaveMeshes.asset` (`TutorialCaveMeshes`), so the scene
   references them and does not embed them. Chunks are on layer 7 (Ground) and have MeshColliders.
 - Materials: `MAT_World_Inner` (cave and sides), `MAT_World_Surface` (block top).
+- Separate hand-placed cubes/platforms can use `Assets/Materials/World/MAT_World_Cube.mat`:
+  the cave ground's palette and lighting with world-space contours on all faces, independent of the cave mesh.
+  See [World shader setup and tuning](../World/README.md#shaders-assetsshadersworld).
 
 ## Level layers (since 2026-12-02)
 

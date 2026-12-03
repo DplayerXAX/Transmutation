@@ -16,7 +16,7 @@ For the exact hierarchy and reference wiring, see [QUICK_SETUP.md](QUICK_SETUP.m
 | `CameraWallGuard` | Keeps the camera out of walls and ceilings. |
 | `PlayerCreatureCarrier` | Picks up and carries a `Creature`. |
 | `PlayerCreatureInteractor` | Left-click interaction with a `Creature`. Raises the static `Interacted` event when a click reaches something (used by control hints). |
-| `BodyMounts` | Four-slot hotbar: the selected slot is the hand, the mouse wheel switches, the others hang on the body. Dots drawn by `UI/CreatureHotbarHUD`. |
+| `BodyMounts` | Four-slot hotbar: the selected slot is the hand; mouse wheel cycles, 1–4 select directly (5 for the optional tool). The others hang on the body. Dots drawn by `UI/CreatureHotbarHUD`. |
 | `UI/InteractionPromptHUD` | Mouse icon under the crosshair (left/right button lit when usable); text hints optional. |
 
 ## How they connect
@@ -131,7 +131,7 @@ on it to see the words again (for debugging).
 | Riding | aim / release to transfer (with a tentacle) | get off |
 | By a rest spot, hands empty | | sit down / stand up (C also works) |
 
-The mouse wheel switches the hand between four slots (see `BodyMounts` below).
+The mouse wheel switches the hand between four slots; **1–4** select a specific slot and **5** selects the optional tool (see `BodyMounts` below).
 
 Movement keys (WASD, Space, Shift, Ctrl) are unchanged, including steering a ridden bone creature and the
 tentacle climb assist (Space / Ctrl). The tentacle's R key is gone (reeling is a long left press, `TentacleTether.reelHoldTime`), C and R no
@@ -213,6 +213,13 @@ Four slots; the selected slot is the hand.
   the back is never put away, so the selection stays while it is held.
 - **`UI/CreatureHotbarHUD`** (added by BodyMounts) draws four dots along the bottom of the screen: a hollow white
   ring = empty, a solid black dot with a white rim = holding. A small arrow above slides to the selected one.
+- **1–4** (top row or numpad) select a creature slot directly; **5** selects the optional tool slot and does nothing
+  when there is no tool. These defaults live in `BodyMounts`, so every scene using this inventory gets them.
+  Number keys use the same carry/stow and tentacle restrictions as scrolling, ignore wheel cooldown, and do not
+  switch while left click is held, during blocked interactions/cutscenes/meditation, or while typing in the journal.
+
+Number shortcuts checked in Play mode (2026-12-03): 28 assertions covered top-row/numpad 1–4, ignoring 5 without a
+tool, equipping/retrieving the optional tool with 5, and putting it away by selecting a creature slot. Compilation passed.
 
 Creatures put away (`StowedCreature`) keep living on their body part: they stay in their simulation, owned by the
 carrier like a held creature (so their own movement stops), solid colliders off, triggers (a fire's heat range) on.

@@ -21,7 +21,7 @@ Every control hint in the game is a `ControlHintZone` from one prefab, `Assets/P
 3. In the inspector, per hint: `glyph` (table below), `letterHeight`, `dismissOn`, `triggerOnce`.
 
 Gizmos are drawn for every zone at all times (brighter when selected); the handles appear when it is selected.
-Scene_Tutorial's two zones are instances of this prefab (made by `ControlHintSetup.Create`).
+Scene_Tutorial's hint zones are instances of this prefab (made by `ControlHintSetup.Create`).
 
 ## Behaviour
 
@@ -50,9 +50,14 @@ Items separated by spaces, laid out left to right, and an optional caption after
 | `bar:LABEL` | a long key (the space bar) |
 | `plus` | a plus sign |
 | `mouse:left` / `mouse:right` | a mouse with that button filled in |
+| `inventory` | four hollow inventory circles labelled 1, 2, 3, 4, with a downward selection triangle above 1 |
+| `mouse:wheel` | a mouse with its wheel filled in and up/down scroll arrows |
 | `...|TEXT` | caption under the items (DropletGlyphs font: A-Z, 0-9, `. ! ? - : / +`) |
 
 Examples: `wasd`, `plus key:SHIFT`, `bar:SPACE`, `mouse:right|PICK UP / THROW`.
+`inventory mouse:wheel` is the caption-free inventory hint in Scene_Tutorial's second area (B).
+It uses the same droplet signs and trigger-once behaviour, and disperses when the player leaves the zone.
+The mouse wheel cycles slots; keys 1–4 also select those slots directly. Key 5 selects the optional tool slot when present.
 
 ## Setup
 
@@ -68,9 +73,14 @@ write, the right-click one scatters after a pick-up, the left-click one after in
 prefab change: walking A -> B -> A did not write area A's signs again (trigger once). The Scene view gizmos and handles
 compile but were not checked by eye.
 
+Inventory hint (2026-12-03): compiled successfully; checked the existing keyboard/mouse glyphs and new inventory/wheel
+glyphs for valid strokes. In Scene_Tutorial Play mode the new hint reached Hold with 363 glyph droplets; an isolated
+camera capture confirmed readable numbered circles and wheel arrows. A full walkthrough of its placement remains unverified.
+The downward selection triangle above 1 was subsequently checked in the liquid-sign preview (380 glyph droplets).
+
 ## Known limits
 
 - What the player has done, and which trigger-once signs were written, is remembered for the session only, not saved.
 - Handles assume the zone object is not scaled.
 - Signs are not hidden behind other things specially; place them in open air.
-- Only the keys and mouse items above exist; other keys use `key:LABEL`.
+- Only the items above exist; other keys use `key:LABEL`.

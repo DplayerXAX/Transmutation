@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 /// The player's inventory: four slots, like a hotbar. The selected slot is the hand.
 ///
 /// - Right click picks a creature up as before: it goes into the selected slot (which must be empty, as the hand is).
-/// - The mouse wheel selects another slot: whatever the hand holds is put away on the body (each slot has its own
+/// - The mouse wheel or number keys 1–4 select another slot: whatever the hand holds is put away on the body (each slot has its own
 ///   body part), and the creature of the newly selected slot comes into the hand.
 /// - Putting down or throwing (right click) empties the selected slot.
 /// - CreatureHotbarHUD draws four dots along the bottom of the screen (hollow = empty, solid = holding) and an
@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 /// Creatures put away stay alive on their body part (StowedCreature) and share heat with their neighbours.
 ///
 /// Tool slot: one extra slot after the four (SetTool), for a special thing that can never be dropped (the conductor
-/// baton). The wheel reaches it like the others once a tool is set; selecting it puts the hand's creature away and
+/// baton). The wheel or key 5 reaches it once a tool is set; selecting it puts the hand's creature away and
 /// brings the tool out, leaving it hides the tool again. The HUD draws it as a diamond.
 /// </summary>
 [DisallowMultipleComponent]
@@ -147,11 +147,17 @@ public sealed class BodyMounts : MonoBehaviour
         }
 
         Mouse mouse = Mouse.current;
-        if (mouse == null) return;
-        if (BoneAwakeningCutscene.Playing || RestSpotSystem.BlocksInteraction || MeditationController.BlocksPlayerInput) { scrollAccumulated = 0f; return; }
+        if (BoneAwakeningCutscene.Playing || RestSpotSystem.BlocksInteraction || MeditationController.BlocksPlayerInput || ThoughtJournal.IsOpen) { scrollAccumulated = 0f; return; }
         if (!Application.isFocused && !Application.isBatchMode) return;
         // Dragging with a held left click uses the wheel for distance (PlayerCreaturePetter).
-        if (mouse.leftButton.isPressed) { scrollAccumulated = 0f; return; }
+        if (mouse != null && mouse.leftButton.isPressed) { scrollAccumulated = 0f; return; }
+        if (TrySelectNumberedSlot(Keyboard.current))
+        {
+            scrollAccumulated = 0f;
+            nextStepAt = Time.unscaledTime + stepPause;
+            return;
+        }
+        if (mouse == null) return;
         scrollAccumulated += mouse.scroll.ReadValue().y;
         if (Time.unscaledTime < nextStepAt) { scrollAccumulated = 0f; return; }
         if (Mathf.Abs(scrollAccumulated) < wheelThreshold) return;
@@ -161,6 +167,20 @@ public sealed class BodyMounts : MonoBehaviour
         scrollAccumulated = 0f;
         int count = HasTool ? mounts.Length + 1 : mounts.Length;
         Select((selected + step + count) % count);
+    }
+
+    private bool TrySelectNumberedSlot(Keyboard keyboard)
+    {
+        if (keyboard == null) return false;
+        for (int i = 0; i < 5; i++)
+        {
+            if (!keyboard[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame &&
+                !keyboard[(Key)((int)Key.Numpad1 + i)].wasPressedThisFrame) continue;
+            // An absent tool slot must not clamp key 5 to the last creature slot.
+            if (i < mounts.Length || (i == ToolSlot && HasTool)) Select(i);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>

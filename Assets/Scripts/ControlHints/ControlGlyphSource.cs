@@ -9,6 +9,8 @@ using UnityEngine;
 ///   bar:SPACE          a long key (the space bar) with its label
 ///   plus               a plus sign
 ///   mouse:left / mouse:right   a mouse with that button filled in
+///   inventory                  four numbered inventory rings
+///   mouse:wheel                a mouse with its wheel filled in and scroll arrows
 ///   ...|PICK UP / THROW         caption text under the items
 /// Units match DropletGlyphs: a letter is 4 x 6, so a choir's glyph height is the height of one letter.
 /// </summary>
@@ -86,9 +88,35 @@ public sealed class ControlGlyphSource : MonoBehaviour, IDropletGlyphSource
             Key(part, label, Vector2.zero, width);
             return true;
         }
-        if (lower == "mouse:left" || lower == "mouse:right")
+        if (lower == "inventory")
         {
-            Mouse(part, lower.EndsWith("right"));
+            // Same downward selection marker as the hotbar, over the first slot.
+            Vector2 selected = new Vector2(-1.5f * 13f, 0f);
+            part.Add(Moved(new[] { new Vector2(-2.5f, 10.5f), new Vector2(2.5f, 10.5f),
+                new Vector2(0f, 7f), new Vector2(-2.5f, 10.5f) }, selected, 1f));
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 centre = new Vector2((i - 1.5f) * 13f, 0f);
+                part.Add(RoundedRect(centre, KeySize, KeySize, KeySize * 0.5f));
+                if (i == 3)
+                {
+                    // An open, upright 4 stays legible when the small liquid strokes merge.
+                    part.Add(Moved(new[] { new Vector2(-1.5f, 3f), new Vector2(-1.5f, 0f), new Vector2(1.8f, 0f) }, centre, 0.9f));
+                    part.Add(Moved(new[] { new Vector2(1.8f, 3f), new Vector2(1.8f, -3f) }, centre, 0.9f));
+                }
+                else
+                {
+                    var number = new List<Vector2[]>();
+                    DropletGlyphs.AppendText((i + 1).ToString(), number);
+                    foreach (Vector2[] stroke in number)
+                        part.Add(Moved(stroke, centre + new Vector2(0f, -2.7f), 0.9f));
+                }
+            }
+            return true;
+        }
+        if (lower == "mouse:left" || lower == "mouse:right" || lower == "mouse:wheel")
+        {
+            Mouse(part, lower.EndsWith("right"), lower.EndsWith("wheel"));
             return true;
         }
         return false;
@@ -104,11 +132,27 @@ public sealed class ControlGlyphSource : MonoBehaviour, IDropletGlyphSource
     }
 
     /// <summary>A mouse seen from above: body, the two buttons, and the pressed one filled with a zigzag.</summary>
-    private static void Mouse(List<Vector2[]> part, bool right)
+    private static void Mouse(List<Vector2[]> part, bool right, bool wheel)
     {
         const float width = 14f, height = 20f, split = 2f;
         part.Add(RoundedRect(Vector2.zero, width, height, 6f));
         part.Add(new[] { new Vector2(-width * 0.5f, split), new Vector2(width * 0.5f, split) });
+        if (wheel)
+        {
+            part.Add(RoundedRect(new Vector2(0f, 5.4f), 2.8f, 5f, 1.1f));
+            // Dense strokes light the wheel in the same way as the existing button hints.
+            for (int i = 0; i < 5; i++)
+            {
+                float y = 3.8f + i * 0.8f;
+                part.Add(new[] { new Vector2(-0.8f, y), new Vector2(0.8f, y) });
+            }
+            // Two arrowheads make this read as scrolling rather than a wheel click.
+            part.Add(new[] { new Vector2(-2f, 12f), new Vector2(0f, 14f), new Vector2(2f, 12f) });
+            part.Add(new[] { new Vector2(0f, 14f), new Vector2(0f, 10.8f) });
+            part.Add(new[] { new Vector2(-2f, -12f), new Vector2(0f, -14f), new Vector2(2f, -12f) });
+            part.Add(new[] { new Vector2(0f, -14f), new Vector2(0f, -10.8f) });
+            return;
+        }
         part.Add(new[] { new Vector2(0f, split), new Vector2(0f, height * 0.5f) });
         // The pressed button: a zigzag filling it, so it reads as lit.
         float side = right ? 1f : -1f, inner = 1.3f, outer = 5.6f, low = split + 1.3f, high = height * 0.5f - 1.6f;

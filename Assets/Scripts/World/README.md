@@ -221,11 +221,21 @@ from ceilings and stands flowers on floors and walls.
 | Shader | Used by | Notes |
 | --- | --- | --- |
 | `Capstone/World/TerrainLinesLit` | `MAT_World_Surface`, `MAT_World_Inner` | Polar ray / ring line pattern, lit in a few flat steps with shadows, SSAO and hatching in dark areas. The inner material uses no sun, a fake fill light (`_FakeLightDir`), line sheen and distance haze. |
+| `Capstone/World/CubeLinesLit` | `Materials/World/MAT_World_Cube` | Terrain-style rock for separate cubes/platforms: the inner ground's violet base, cyan/violet sheen, stepped light, hatching, haze and cave reveal, with continuous 3D world-space contours on every face. No UVs or terrain-centre/floor-height setup. |
 | `Capstone/World/Decor` | decor and harvest materials | Same line lighting. Organic pieces sway and breathe in the vertex stage; stone stays still. |
-| `LineWorldLighting.hlsl` | both above | Shared stepped light + hatching. |
+| `LineWorldLighting.hlsl` | the world shaders above | Shared stepped light + hatching. |
 
 Key TerrainLinesLit properties: base / shadow / line colours, `_ShadeLevels`, Hatching group,
 `_SheenAmount`, `_HazeColor` (alpha = strength) with `_HazeStart` / `_HazeEnd`.
+
+For hand-built blocks, assign `Assets/Materials/World/MAT_World_Cube.mat` to the MeshRenderer.
+It supports scaled/rotated cubes and other opaque meshes. Tune **Contour Lines Per Metre**, **Contour Width
+(pixels)**, **Contour Warp**, and **Contour Direction**; **Contour Travel** defaults to zero. The pattern is
+anchored in world space, so touching blocks share a continuous field and scaling does not stretch it; moving
+blocks move through that field. This is a similar look, not an exact match to the terrain's polar lines.
+The supplied material copies the cave's lighting (sun off); for outdoor blocks, enable **Sun Amount** and
+reduce the haze strength. Verify top/side faces, stretched and rotated blocks, received/cast shadows, and
+the cave reveal/fog at distance. Shadow, depth and depth-normal passes are included for URP and SSAO.
 
 ## Sky
 
