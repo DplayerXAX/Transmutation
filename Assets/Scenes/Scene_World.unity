@@ -1376703,15 +1376703,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8755812520023030105, guid: f7ee1d37ed37e4fe9874d5b46555972e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -64
+      value: -195.8
       objectReference: {fileID: 0}
     - target: {fileID: 8755812520023030105, guid: f7ee1d37ed37e4fe9874d5b46555972e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 32
+      value: 16.6
       objectReference: {fileID: 0}
     - target: {fileID: 8755812520023030105, guid: f7ee1d37ed37e4fe9874d5b46555972e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0
+      value: -123.5
       objectReference: {fileID: 0}
     - target: {fileID: 8755812520023030105, guid: f7ee1d37ed37e4fe9874d5b46555972e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1778113,7 +1778113,7 @@ Transform:
   m_GameObject: {fileID: 1747920691}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -64, y: 30.5, z: 0}
+  m_LocalPosition: {x: -94.7, y: 30.5, z: -40.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1779048,7 +1779048,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
   EmissionModule:
-    enabled: 1
+    enabled: 0
     serializedVersion: 4
     rateOverTime:
       serializedVersion: 2
@@ -2163253,6 +2163253,10 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  layers: []
+  splitMaterialByFacing: 0
+  surfaceMaterialAbove: 0
+  showInEditMode: 1
   chunksBuilt: 3762
   chunksTotal: 3762
   sculptData: {fileID: 11400000, guid: 6a4b61c7e37796d4e8acc9f3b5290b7b, type: 2}
