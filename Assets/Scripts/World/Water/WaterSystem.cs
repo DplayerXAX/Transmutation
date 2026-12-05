@@ -174,6 +174,7 @@ public sealed class WaterSystem : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         if (Time.time >= nextNearScan) { nextNearScan = Time.time + NearRefresh; RefreshNearWater(); }
         WaterRide.Step();
+        FallLift.Step();
         if (GravityWell.All.Count > 0) GravityWell.StepAll(dt, Drops);
         StepGeneric(dt);
     }

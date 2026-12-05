@@ -38,24 +38,41 @@ public static partial class SkyClimbLevel
         if (!File.Exists(Request) || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
         string command = File.ReadAllText(Request).Trim();
         File.Delete(Request);
+        File.WriteAllText(Status, Run(SceneManager.GetActiveScene(), command));
+    }
+
+    /// <summary>Batch: -executeMethod SkyClimbLevel.Batch -skyClimb "spring check save" (opens Scene_World first).
+    /// Result in Logs/SkyClimb.status.</summary>
+    public static void Batch()
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        int i = System.Array.IndexOf(args, "-skyClimb");
+        string command = i >= 0 && i + 1 < args.Length ? args[i + 1] : "check";
+        Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/Scene_World.unity", OpenSceneMode.Single);
+        // Temp is removed when a batch Unity quits, so the result goes to Logs.
+        File.WriteAllText("Logs/SkyClimb.status", Run(scene, command));
+    }
+
+    private static string Run(Scene scene, string command)
+    {
         var log = new List<string>();
         try
         {
-            Scene scene = SceneManager.GetActiveScene();
-            if (!scene.path.EndsWith("Scene_World.unity")) { File.WriteAllText(Status, "open Scene_World first"); return; }
+            if (!scene.path.EndsWith("Scene_World.unity")) return "open Scene_World first";
             foreach (string c in command.Split(' '))
             {
                 if (c == "state") log.Add("dirty " + scene.isDirty);
                 else if (c == "build") Build(scene, log);
                 else if (c == "check") Check(scene, log);
+                else if (c == "spring") Spring(scene, log);
                 else if (c == "capture") Capture(log);
                 else if (c == "save") { AssetDatabase.SaveAssets(); log.Add("saved " + EditorSceneManager.SaveScene(scene)); }
                 else if (c == "restore") Restore(scene, log);
                 else log.Add("unknown " + c);
             }
-            File.WriteAllText(Status, "OK " + command + "\n" + string.Join("\n", log));
+            return "OK " + command + "\n" + string.Join("\n", log);
         }
-        catch (System.Exception e) { File.WriteAllText(Status, "error " + command + "\n" + string.Join("\n", log) + "\n" + e); }
+        catch (System.Exception e) { return "error " + command + "\n" + string.Join("\n", log) + "\n" + e; }
     }
 
     // ---------------- The layout (world metres, top surface) ----------------
@@ -96,6 +113,18 @@ public static partial class SkyClimbLevel
         P("Water return b", Kind.Step, -20f, 40.9f, -22.5f, 1.9f, 4f, "Water return a");
         P("Rest 3 brow", Kind.Dome, -65f, 59.5f, -14f, 5.6f, 16f, "Water islet", true);
         P("Rest 3", Kind.Shelf, -72.8f, 58.8f, -8.2f, 5.6f, 9f, "Rest 3 brow");
+        // 3b. The spring (2026-12-05): a branch off Rest 3 to the stone the Sky Fall now rises from
+        // (RegionWater.FallSpring). A bare dome brow guards it: tentacle from the hook overhead + goo, or a bubble.
+        P("Spring a", Kind.Step, -67f, 60.4f, -1f, 2.4f, 6f, "Rest 3");
+        P("Spring b", Kind.Step, -64f, 61.8f, 6f, 2.2f, 5f, "Spring a");
+        P("Spring hook", Kind.Step, -60.5f, 69f, 13.5f, 1.8f, 4.5f);
+        P("Spring brow", Kind.Dome, -63f, 60.8f, 21.5f, 4.2f, 13f, "Spring b", true);
+        P("Spring", Kind.Shelf, -61.5f, 57.2f, 30f, 5f, 9f, "Spring brow");
+        P("Spring catch", Kind.Shelf, -67f, 46f, 12f, 5.5f, 9f);
+        P("Spring return a", Kind.Step, -71.5f, 49.2f, 5.5f, 2.4f, 6f, "Spring catch");
+        P("Spring return b", Kind.Step, -66.5f, 51.8f, 3.5f, 2f, 5f, "Spring return a");
+        P("Spring return c", Kind.Step, -62f, 54.4f, -1.5f, 2f, 5f, "Spring return b");
+        P("Spring return d", Kind.Step, -60.5f, 57.2f, -5.5f, 2f, 5f, "Spring return c");
         // 4. The spider's twin points.
         P("Spider den", Kind.Step, -75.5f, 61f, 2.2f, 2.6f, 6f, "Rest 3");
         P("Twin step a", Kind.Step, -83.5f, 61f, -7f, 2.2f, 5f, "Rest 3");
@@ -160,6 +189,7 @@ public static partial class SkyClimbLevel
         Hop(Get("Water return b"), Get("Rest 2").top, 5.1f, "Rest 2", false);
         Hop(Get("Twin return d"), Get("Spider den").top, 2.2f, "Spider den", false);
         Hop(Get("Shard return c"), Get("Shard a").top, 1.6f, "Shard a", false);
+        Hop(Get("Spring return d"), Get("Spring a").top, 2f, "Spring a", false);
         SkyIslands islands = Islands();
         if (islands != null && islands.stones.Length > 0) Hop(Get("Shard i"), islands.AltarPoint, islands.radii[islands.radii.Length - 1] * 0.85f, "altar", false);
 
@@ -224,6 +254,8 @@ public static partial class SkyClimbLevel
             ("05_shards", new Vector3(-103f, 87f, 50f), new Vector3(-80f, 89f, 105f)),
             ("06_overview_south", new Vector3(-30f, 70f, -150f), new Vector3(-35f, 45f, 20f)),
             ("07_overview_west", new Vector3(-220f, 75f, 60f), new Vector3(-70f, 60f, 40f)),
+            ("08_spring_from_rest3", new Vector3(-74f, 63f, -14f), new Vector3(-62f, 60f, 22f)),
+            ("09_spring_side", new Vector3(-100f, 66f, 14f), new Vector3(-62f, 56f, 16f)),
         };
         var go = new GameObject("Sky climb camera") { hideFlags = HideFlags.HideAndDontSave };
         var camera = go.AddComponent<Camera>();

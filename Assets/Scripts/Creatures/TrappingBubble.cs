@@ -283,6 +283,7 @@ public sealed class TrappingBubble : LeashBubble
         }
         popped = true;
         if (Application.isPlaying) AudioManager.PostEvent("Play_BubblePop", gameObject);
+        Popped?.Invoke(this, body != null ? body.position : transform.position);
         ReleaseLeash();
         if (solidCollider != null) solidCollider.enabled = false;
         if (captureTrigger != null) captureTrigger.enabled = false;
@@ -310,6 +311,8 @@ public sealed class TrappingBubble : LeashBubble
         RestoreExpiredIgnores(true);
     }
     /// <summary>Bubbles active in play right now (cheap budget check instead of a scene search).</summary>
+    /// <summary>Raised once when any bubble pops (with where): the flower field plants a seed below it.</summary>
+    public static event System.Action<TrappingBubble, Vector3> Popped;
     public static int LiveCount { get; private set; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] private static void ResetCount() => LiveCount = 0;
     protected override void OnEnable() { base.OnEnable(); if (Application.isPlaying) LiveCount++; }

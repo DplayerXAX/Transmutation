@@ -44,18 +44,10 @@ Shader "Capstone/World/GravityWater"
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" "IgnoreProjector" = "True" }
-        Pass
-        {
-            Tags { "LightMode" = "UniversalForward" }
-            // Back faces, so the blob still draws with the camera inside its box.
-            Cull Front
-            ZWrite Off
-            ZTest Always
-            Blend One OneMinusSrcAlpha
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex vert
-            #pragma fragment frag
+        // The code is shared by two passes: UniversalForward (full resolution, in the transparent queue) and WaterHalfRes
+        // (World/Water/WaterHalfRes draws the blobs into a half-size picture and lays it over the frame; it switches the
+        // first pass off on the material while it is on).
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -222,6 +214,8 @@ Shader "Capstone/World/GravityWater"
                 if (!inside && !cheap) n = CwRipple(pHit, n, t, 0.022);
                 half style = saturate(_Style);
                 bool toon = style > 0.5;
+                // Pure toon (the default): everything weighted by (1 - style) is zero, so it is not computed.
+                bool anyClear = style < 0.999;
                 // Each region colours its water a little (CwRegion), and water thinning out over rock lets the ground through.
                 half4 region = CwRegion(core.xyz);
                 half3 shallow = CwTint(_Shallow.rgb, region), deep = CwTint(_Deep.rgb, region), glow = CwTint(_Glow.rgb, region);
@@ -235,8 +229,9 @@ Shader "Capstone/World/GravityWater"
 
                 // Body. Clear: mostly the frame behind as it is, tinted only with depth. Toon: flat saturated teal,
                 // two-tone depth bands; it covers a little less than fully, so water behind it never shows as a hole.
-                half clearCover;
-                half3 clearBody = CwClearBody(behind, thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
+                half clearCover = 0;
+                half3 clearBody = 0;
+                if (anyClear) clearBody = CwClearBody(behind, thickness, _TintColor.rgb, _TintDepth, _Clarity, clearCover);
                 float band = floor(saturate(thickness / (_DepthRange * max(_DepthScale, 1))) * _Bands) / max(_Bands, 1);
                 // Toon = the showcase water: lit from inside by the light beads (WaterLight.hlsl), in clean rings.
                 float3 toBead = normalize(-down + float3(0.2, 0.3, 0.1));
@@ -260,26 +255,57 @@ Shader "Capstone/World/GravityWater"
                     light += beamColour * beams * _ShaftStrength * (CwInCave() ? 0.25 : 1);
                 }
 
-                float3 toLight;
-                half3 lightColour = CwLightAt(pHit, toLight);
+                float3 toLight = float3(0, 1, 0);
+                half3 lightColour = 0;
+                if (anyClear) lightColour = CwLightAt(pHit, toLight);
                 if (!inside)
                 {
                     float facing = saturate(dot(nFlat, -rd));
                     float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
-                    light += _Sky.rgb * fresnel * _Reflect * (CwInCave() ? 0.2 : 1) * (1 - style);
                     // Toon: stepped rim and one hard highlight from the strongest bead (fixed light when none is near).
                     light += WgRim(glow, nFlat, rd, toBead, lit) * style;
-                    // Clear: a broad soft highlight with faint glints along the ripples (no point-like dots).
-                    light += lightColour * CwSoftHighlight(n, nFlat, -rd, toLight, _HighlightSoftness) * (1 - style);
-                    // Soft broad foam where the surface meets rock.
-                    float gap = sceneT - tHit;
-                    light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(gap, 0.7, pHit, t) * 0.4 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
+                    if (anyClear)
+                    {
+                        light += _Sky.rgb * fresnel * _Reflect * (CwInCave() ? 0.2 : 1) * (1 - style);
+                        // Clear: a broad soft highlight with faint glints along the ripples (no point-like dots).
+                        light += lightColour * CwSoftHighlight(n, nFlat, -rd, toLight, _HighlightSoftness) * (1 - style);
+                        // Soft broad foam where the surface meets rock.
+                        float gap = sceneT - tHit;
+                        light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(gap, 0.7, pHit, t) * 0.4 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
+                    }
                 }
 
                 // Soft where it meets rock; fades in over the first few centimetres of water.
                 half fade = inside ? 1 : smoothstep(0, 0.35, sceneT - tHit) * saturate(thickness / 0.08) * (1 - NeckTip(pHit));
                 return half4((color * cover + light) * fade, cover * fade);
             }
+        ENDHLSL
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForward" }
+            // Back faces, so the blob still draws with the camera inside its box.
+            Cull Front
+            ZWrite Off
+            ZTest Always
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "WaterHalfRes"
+            Tags { "LightMode" = "WaterHalfRes" }
+            Cull Front
+            ZWrite Off
+            ZTest Always
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
             ENDHLSL
         }
     }

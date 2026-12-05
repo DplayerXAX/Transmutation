@@ -67,8 +67,10 @@ public static partial class SkyClimbLevel
         string[] rests = { "Start", "Rest 1", "Rest 2", "Rest 3", "Rest 4" };
         for (int i = 0; i < rests.Length; i++) Horns(marks, Get(rests[i]), 2 + i, 5f + i * 1.5f, quartz, islands);
 
+        Horns(marks, Get("Spring"), 3, 7f, quartz, islands);
         Water(water);
         Creatures(islands, life, log);
+        SpringCreatures(islands, life, log);
 
         // The old generated stones give way; the altar stays.
         int last = islands.stones.Length - 1;
@@ -354,6 +356,102 @@ public static partial class SkyClimbLevel
         }
         log.Add("flowers " + flowers.Length + " (spots " + spots.Length + "), coils " + coils.Length + ", hanging tentacles " + hanging.Length +
             " (hosts " + hosts.Length + "), goo " + goo + ", spider " + (spider != null));
+    }
+
+    // ---------------- The spring branch (2026-12-05) ----------------
+
+    // Adds (or rebuilds) only the "Spring ..." stones and their creatures in the existing group; the rest stays as it is.
+    private static void Spring(Scene scene, List<string> log)
+    {
+        SkyIslands islands = Islands();
+        Transform group = Group(scene);
+        if (islands == null || group == null) { log.Add("no SkyIslands or no climb group: run build"); return; }
+        rng = new System.Random(51205);
+        Layout();
+        Transform stones = group.Find("Stones"), marks = group.Find("Landmarks"), life = group.Find("Creatures");
+        int made = 0;
+        foreach (Piece p in pieces)
+        {
+            Transform old = stones.Find("Sky Climb — " + p.name);
+            if (!p.name.StartsWith("Spring")) { if (old != null) p.go = old.gameObject; continue; }
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            AssetDatabase.DeleteAsset(MeshFolder + "/" + p.name + ".asset");
+            p.go = Stone(stones, p, islands);
+            made++;
+        }
+        Transform horns = marks.Find("Horns — Spring");
+        if (horns != null) Object.DestroyImmediate(horns.gameObject);
+        AssetDatabase.DeleteAsset(MeshFolder + "/Horns Spring.asset");
+        Horns(marks, Get("Spring"), 3, 7f, AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SkyIslandQuartz.mat"), islands);
+        SpringCreatures(islands, life, log);
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        log.Add("spring stones " + made);
+    }
+
+    private static void SpringCreatures(SkyIslands islands, Transform life, List<string> log)
+    {
+        // Two of the switched-off bubble flowers: one on Spring b facing the brow, one on the spring stone beside the
+        // pool, whose bubbles the rising fall catches.
+        var guide = islands.GetComponentInChildren<SkyIslandBubbleGuide>(true);
+        var flowers = islands.GetComponentsInChildren<BubbleFlower>(true);
+        var free = flowers.Where(f => f.name.StartsWith("Bubble Flower — Spring") || !f.gameObject.activeSelf).OrderByDescending(f => f.name.StartsWith("Bubble Flower — Spring")).ToList();
+        Vector3 pool = RegionWater.FallSpring;
+        var spots = new (string name, Vector3 at, Vector3 target)[]
+        {
+            ("Spring b", On("Spring b", Angle("Spring b", "Spring brow"), 0.45f), Vector3.Lerp(Get("Spring b").top, Get("Spring brow").top, 0.5f) + Vector3.up * 2f),
+            ("Spring", On("Spring", Angle("Spring", "Spring brow"), 0.5f), pool + Vector3.up * 3f),
+        };
+        for (int i = 0; i < spots.Length && i < free.Count; i++)
+        {
+            BubbleFlower f = free[i];
+            f.gameObject.SetActive(true);
+            f.name = "Bubble Flower — " + spots[i].name;
+            f.transform.position = spots[i].at;
+            if (guide != null)
+            {
+                guide.lanes.RemoveAll(l => l.flower == f);
+                guide.lanes.Add(new SkyIslandBubbleGuide.Lane { flower = f, target = spots[i].target });
+            }
+            EditorUtility.SetDirty(f.gameObject);
+            EditorUtility.SetDirty(f.transform);
+        }
+        if (guide != null) EditorUtility.SetDirty(guide);
+
+        // A tentacle under the hook over the gap; Shard hook had none (only six tentacles were in the scene).
+        var hanging = Object.FindObjectsByType<WorldMapHangingTentacle>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        WorldMapHangingTentacle model = hanging.FirstOrDefault(h => h.gameObject.activeSelf);
+        int tentacles = 0;
+        foreach (string host in new[] { "Spring hook", "Shard hook" })
+        {
+            Piece h = Get(host);
+            if (h.go == null || model == null) continue;
+            string name = "Hanging tentacle — " + host;
+            WorldMapHangingTentacle t = hanging.FirstOrDefault(x => x.name == name);
+            if (t == null)
+            {
+                t = Object.Instantiate(model, model.transform.parent);
+                t.name = name;
+            }
+            t.gameObject.SetActive(true);
+            t.Stone = h.go.transform;
+            t.transform.position = h.top + Vector3.down * (h.depth + 1.35f);
+            EditorUtility.SetDirty(t);
+            EditorUtility.SetDirty(t.transform);
+            tentacles++;
+        }
+
+        // Goo for the bare brow, at the start of the branch.
+        int goo = 0;
+        if (life != null && life.Find("Sky climb goo — Spring a") == null
+            && Place("Assets/Prefabs/Creatures/Traversal/GooCreature.prefab", life, On("Spring a", 1f, 0.4f) + Vector3.up * 0.4f, "Sky climb goo — Spring a") != null) goo++;
+        log.Add("spring: flowers " + Mathf.Min(spots.Length, free.Count) + ", tentacles " + tentacles + ", new goo " + goo);
+    }
+
+    private static float Angle(string from, string toward)
+    {
+        Vector3 d = Get(toward).top - Get(from).top;
+        return Mathf.Atan2(d.z, d.x);
     }
 
     private static GameObject Place(string path, Transform parent, Vector3 at, string name)

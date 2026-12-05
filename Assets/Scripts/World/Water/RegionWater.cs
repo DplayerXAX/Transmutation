@@ -7,9 +7,10 @@ using UnityEngine.SceneManagement;
 /// Water in the regions of Scene_World, built with the generic WaterBody / WaterRegion (World/Water), 2026-11-30:
 ///   1. Sky Fall: a big reverse waterfall rising from the flower field's east side, winding up the west side of the
 ///      crystal sky island and curling over its edge into a lip pool and a shallow lake on top. Four gravity blobs
-///      peel off along the way on thin columns. Routes up: a bubble from the Bubble Flowers at its foot is carried up
+///      peel off along the way on thin columns. Routes up: a bubble from a Bubble Flower at its foot is carried up
 ///      the flow into the lip pool (the player inside is taken into the water), or hop blob to blob (each throws you
-///      to the next, the last into the lip pool). The floating stones route is not touched.
+///      to the next, the last into the lip pool). Since 2026-12-05 the foot is a spring pool on a stone of the sky
+///      climb (FallFromSpring), not the field.
 ///   2. Basin Lake: a small lake in the lowest hollow of the mushroom basin (level found from the ground).
 ///   3. Slope Cluster: a WaterRegion of hanging blobs over the flower slope's west side.
 /// Around each, decor in three layers (like Big Walk): near (crystal shards, blue-teal flower clusters at the water's
@@ -30,6 +31,14 @@ public sealed class RegionWater : MonoBehaviour
 
     /// <summary>Foot of the sky fall: flower field, east side, outside the island's shadow.</summary>
     public static readonly Vector2 FallFoot = new Vector2(-64f, 52f);
+    /// <summary>
+    /// Since 2026-12-05 (Daniel picked option A) the fall no longer reaches the field: it rises from a pool on the
+    /// "Spring" stone of the sky climb (Editor/SkyClimbLevel, branch off Rest 3), so it carries players only once they
+    /// have climbed half way. The island lip is still found from FallFoot, so the top of the fall is where it was.
+    /// False brings back the fall from the field with its two Bubble Flowers.
+    /// </summary>
+    public static bool FallFromSpring = true;
+    public static readonly Vector3 FallSpring = new Vector3(-60f, 57.2f, 31.2f);
     /// <summary>Slope cluster centre (x, z) and height above the ground.</summary>
     public static readonly Vector2 SlopeCluster = new Vector2(-112f, 18f);
     public const float SlopeClusterHeight = 13f;
@@ -142,15 +151,16 @@ public sealed class RegionWater : MonoBehaviour
         Vector3 inward = new Vector3(dir2.x, 0f, dir2.y);
         Vector3 side = Vector3.Cross(Vector3.up, inward);
         IslandLip = top.point;
-        Vector3 rise = IslandLip - FallBase;
+        Vector3 start = FallFromSpring ? FallSpring : FallBase;
+        Vector3 rise = IslandLip - start;
 
         // The curve: winding up outside the island, then over the lip into the pool.
-        var pts = new List<Vector3> { FallBase + Vector3.down * 1.5f };
+        var pts = new List<Vector3> { start + Vector3.down * 1.5f };
         const int N = 9;
         for (int i = 1; i <= N; i++)
         {
             float f = i / (float)(N + 1);
-            Vector3 p = FallBase + new Vector3(rise.x, 0f, rise.z) * (f * 0.75f) + Vector3.up * rise.y * Mathf.Pow(f, 0.85f)
+            Vector3 p = start + new Vector3(rise.x, 0f, rise.z) * (f * 0.75f) + Vector3.up * rise.y * Mathf.Pow(f, 0.85f)
                         + side * Mathf.Sin(f * 7.5f) * 7f * (1f - f) - inward * 6f * Mathf.Sin(f * Mathf.PI);
             // Kept off rock (the island's flank): pushed back out.
             for (int k = 0; k < 12 && Blocked(p, 2.5f); k++) p -= inward * 2.5f;
@@ -160,7 +170,7 @@ public sealed class RegionWater : MonoBehaviour
         Vector3 poolCentre = IslandLip + inward * 3.5f + Vector3.up * 1.2f;
         pts.Add(poolCentre + Vector3.up * 0.5f);
 
-        Fall = Body(group, "Sky Fall (reverse waterfall)", WaterBody.Shape.Fall, FallBase);
+        Fall = Body(group, "Sky Fall (reverse waterfall)", WaterBody.Shape.Fall, start);
         Fall.points = Local(Fall.transform, pts);
         Fall.columnRadius = 1.3f;
         Fall.flowSpeed = 4.5f;
@@ -176,6 +186,14 @@ public sealed class RegionWater : MonoBehaviour
         {
             WaterBody lake = Body(group, "Sky Fall Top Lake", WaterBody.Shape.Lake, lakeGround.point + Vector3.up * 0.6f);
             lake.lakeRadius = 7f; lake.lakeDepth = 2.5f; lake.tintDepth = 5f;
+        }
+
+        if (FallFromSpring)
+        {
+            // The spring: a shallow pool sunk in the stone top, the fall rising out of its middle.
+            WaterBody spring = Body(group, "Sky Fall Spring", WaterBody.Shape.Blob, FallSpring + Vector3.up * 0.4f);
+            spring.lobes = new List<Vector4> { new Vector4(0f, 0f, 0f, 2.2f), new Vector4(1.4f, -0.3f, 0.6f, 1.5f), new Vector4(-1.1f, -0.4f, -0.9f, 1.4f) };
+            spring.tintDepth = 5f;
         }
 
         // Blobs peeling off on thin columns; hop from one to the next, the last throws you into the lip pool.
@@ -312,7 +330,7 @@ public sealed class RegionWater : MonoBehaviour
     // Two Bubble Flowers at the fall's foot (copies of one in the scene): their bubbles are caught by the flow.
     private void CopyFlowers(Transform group)
     {
-        if (Fall == null) return;
+        if (Fall == null || FallFromSpring) return;   // the spring stone has its own flower, saved in the scene
         BubbleFlower source = null;
         foreach (BubbleFlower f in FindObjectsByType<BubbleFlower>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (f != null && !f.IsDead && !f.IsCarried) { source = f; break; }

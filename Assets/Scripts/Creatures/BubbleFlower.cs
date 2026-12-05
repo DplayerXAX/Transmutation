@@ -27,6 +27,8 @@ public sealed class BubbleFlower : Creature
     private Collider[] shotOverlaps = new Collider[32];
     private const float InputBufferSeconds = 0.18f;
     public bool AutoEmitOnGround => autoEmitOnGround;
+    /// <summary>The bubble this flower makes (FlowerFieldLife launches field bubbles from the instanced lilies with it).</summary>
+    public TrappingBubble BubblePrefab => bubblePrefab;
     // Scene ecology may pause ambient production without disabling pickup or carried shots.
     public bool AmbientEmissionAllowed { get; set; } = true;
 

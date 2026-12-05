@@ -127,8 +127,10 @@ Shader "Capstone/World/WaterSurface"
                 }
 
                 float facing = saturate(abs(dot(n, -rd)));
-                float3 toLight;
-                half3 lightColour = CwLightAt(i.positionWS, toLight);
+                // Toon: the clear highlight is not drawn, so its light search is skipped.
+                float3 toLight = float3(0, 1, 0);
+                half3 lightColour = 0;
+                if (!toon && !simple) lightColour = CwLightAt(i.positionWS, toLight);
                 if (!below)
                 {
                     float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
@@ -137,7 +139,7 @@ Shader "Capstone/World/WaterSurface"
                     else if (!simple) light += lightColour * CwSoftHighlight(n, float3(0, 1, 0), -rd, toLight, _HighlightSoftness);
                 }
                 // Soft broad foam along the shore.
-                light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(thickness, 0.6, i.positionWS, t) * 0.35 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
+                if (style < 0.999) light += CwTint(half3(1, 1, 1), region) * CwSoftFoam(thickness, 0.6, i.positionWS, t) * 0.35 * _FoamAmount * (CwInCave() ? 0.3 : 1) * (1 - style);
 
                 // Soft at the shore and at the disc's rim.
                 half fade = smoothstep(0, 0.3, thickness) * (1 - smoothstep(0.8, 1.0, i.rim));
