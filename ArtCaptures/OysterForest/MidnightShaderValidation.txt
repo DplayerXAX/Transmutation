@@ -1,0 +1,8 @@
+﻿Midnight Bubble Oyster material pass
+- Forest and all four standalone prefabs now use deep-blue body materials, white gently emissive gills, centre/edge/rim bubble cap colors and separate bright stalk/cap outlines.
+- All region colors, glow strengths, line/edge widths and distant tint are editable on material assets.
+- Main body and dedicated outline shaders rendered successfully; ShaderUtil reports no errors after actual preview rendering.
+- Four prefab assets validated: saved mesh/material references, 2 LODs and static stalk collision.
+- Play mode: 795 trees, 0 layer mismatches, 0 clearance failures, 0 final reserved-volume conflicts.
+- Updated CapTop.png, CapDetail.png, Forest.png, Trees.png, Top.png and Prefabs.png; these are isolated geometry previews.
+- Scene files and geometry assets were not changed by this material pass. No Bloom/scene lighting changes.

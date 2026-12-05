@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: TreeDarkBrownOutline
-  m_Shader: {fileID: 4800000, guid: 6ac793d97983c2849881c0d3b3b8bbe8, type: 3}
+  m_Shader: {fileID: 4800000, guid: 0ae5b8af51d6a2a41ae8bc5a9e5eb3ea, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3001
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -25,8 +25,15 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Width: 1.25
+    - _DepthFadeStrength: 0.75
+    - _DepthFar: 70
+    - _DepthNear: 8
+    - _Glow: 0
+    - _Width: 0
     m_Colors:
-    - _Color: {r: 0.09, g: 0.042, b: 0.022, a: 1}
+    - _CapOutlineColor: {r: 0.4, g: 0.82, b: 0.95, a: 1}
+    - _Color: {r: 0.16, g: 0.29, b: 0.22, a: 1}
+    - _FarTint: {r: 0.3, g: 0.42, b: 0.65, a: 1}
+    - _StalkOutlineColor: {r: 0.27, g: 0.65, b: 0.86, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

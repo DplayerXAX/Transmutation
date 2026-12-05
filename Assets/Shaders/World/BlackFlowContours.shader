@@ -7,7 +7,10 @@ Shader "Capstone/World/BlackFlowContours"
         _DotColor("Moving Dots", Color) = (1,1,1,1)
         _PatternScale("Pattern Scale (per metre)", Float) = 0.22
         _WarpStrength("Flow Distortion", Range(0,2)) = 0.8
-        _LineDensity("Contour Density", Range(4,40)) = 18
+        _LineDensity("Contour Density", Range(0.1,40)) = 18
+        _LowAreaTop("Low Area Top (World Y)", Float) = 8
+        _HighAreaStart("High Area Starts (World Y)", Float) = 24
+        _HighDensityRatio("High Area Density Multiplier", Range(0.02,1)) = 0.25
         _LineWidth("Line Half Width", Range(0.002,0.04)) = 0.008
         _DotRadius("Dot Radius", Range(0.005,0.1)) = 0.035
         _DotsPerLoop("Dots Per Loop", Range(1,16)) = 5
@@ -33,6 +36,7 @@ Shader "Capstone/World/BlackFlowContours"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BackgroundColor, _LineColor, _DotColor, _BaseColor;
                 float _PatternScale, _WarpStrength, _LineDensity, _LineWidth;
+                float _LowAreaTop, _HighAreaStart, _HighDensityRatio;
                 float _DotRadius, _DotsPerLoop, _DotDensity, _FlowSpeed, _Seed, _FacetStrength;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -62,7 +66,9 @@ Shader "Capstone/World/BlackFlowContours"
 
                 // Contours of a cellular stream function form nested vortices and connecting lanes.
                 float field=cos(q.x)+cos(q.y);
-                float density=max(_LineDensity,1);
+                // Keep full density below the adjustable low band, then smoothly thin with elevation.
+                float elevation=smoothstep(_LowAreaTop,max(_LowAreaTop+0.01,_HighAreaStart),v.positionWS.y);
+                float density=max(_LineDensity*lerp(1,clamp(_HighDensityRatio,0.02,1),elevation),0.1);
                 float lane=round(field*density);
                 float laneError=field*density-lane;
                 float gradient=max(length(sin(q)),0.08);

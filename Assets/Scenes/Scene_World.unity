@@ -2163211,7 +2163211,7 @@ MonoBehaviour:
   sinkholeCount: 0
   sinkholeRadius: {x: 4, y: 7}
   firstSinkholeDistance: 0
-  surfaceMaterial: {fileID: 2100000, guid: 7fbf6cef5e9378b438f5980251581752, type: 2}
+  surfaceMaterial: {fileID: 2100000, guid: 9c2c8745ff234557a7da4b494f931ff8, type: 2}
   innerMaterial: {fileID: 2100000, guid: a4748f8408104d80b37495e628e6681f, type: 2}
   innerMaterialZones:
   - bounds:
