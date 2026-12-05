@@ -163,8 +163,10 @@ Shader "Capstone/World/RisingWater"
                 if (!inside)
                 {
                     float fresnel = 0.02 + 0.98 * pow(1 - facing, 5);
-                    float3 toLight;
-                    half3 lightColour = CwLightAt(hit, toLight);
+                    // Pure toon (the default): the clear highlight is weighted out, so its light search is skipped.
+                    float3 toLight = float3(0, 1, 0);
+                    half3 lightColour = 0;
+                    if (style < 0.999 && !simple) lightColour = CwLightAt(hit, toLight);
                     light += _Sky.rgb * fresnel * 0.15 * (CwInCave() ? 0.3 : 1) * (1 - style);
                     float rim = pow(1 - facing, 3);
                     light += lerp(0.05 * rim, WgRim(glow, nFlat, rd, toBead, lit), style);

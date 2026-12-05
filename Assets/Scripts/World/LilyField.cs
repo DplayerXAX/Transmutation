@@ -91,6 +91,8 @@ public sealed class LilyField : MonoBehaviour
         count = points.Length / Stride;
         matrices = new Matrix4x4[count];
         tileOf = new int[count]; allIndex = new int[count]; toneIndex = new int[count]; farIndex = new int[count];
+        growth = new float[count];
+        for (int i = 0; i < count; i++) growth[i] = 1f;
         var byKey = new Dictionary<Vector2Int, Tile>();
         Bounds local = mesh.bounds;
         for (int i = 0; i < count; i++)
@@ -171,7 +173,7 @@ public sealed class LilyField : MonoBehaviour
     private void Show(int i, bool visible)
     {
         Tile tile = tiles[tileOf[i]];
-        Matrix4x4 m = visible ? matrices[i] : Gone;
+        Matrix4x4 m = visible ? Displayed(i) : Gone;
         tile.all[allIndex[i]] = m;
         int tone = Tone(i, tile.tones.Length);
         tile.tones[tone][toneIndex[i]] = m;
@@ -220,6 +222,83 @@ public sealed class LilyField : MonoBehaviour
         };
         for (int start = 0; start < instances.Length; start += Batch)
             Graphics.RenderMeshInstanced(settings, mesh, submesh, instances, Mathf.Min(Batch, instances.Length - start), start);
+    }
+
+    // ---------------- Field life (FlowerFieldLife): growth, moving a lily, queries ----------------
+
+    private float[] growth;   // share of the full size drawn (1 = grown, 0 = gone); can go above 1 for a bloom pulse
+
+    private Matrix4x4 Displayed(int i)
+    {
+        float g = growth != null ? growth[i] : 1f;
+        if (g >= 0.999f && g <= 1.001f) return matrices[i];
+        if (g <= 0.01f) return Gone;
+        // Grow from the ground: the base stays put, the whole lily scales.
+        Vector3 at = Position(i);
+        return Matrix4x4.TRS(at + Vector3.down * Sink(i) * g, Quaternion.Euler(0f, points[i * Stride + 3], 0f), Vector3.one * points[i * Stride + 4] * g);
+    }
+
+    public BubbleFlower LivePrefab => livePrefab;
+    public Mesh LilyMesh => mesh;
+    public Material ToneMaterial(int tone) => outer.Length > 0 ? outer[Mathf.Clamp(tone, 0, outer.Length - 1)] : null;
+    public Material LiveToneMaterial(int tone) => liveOuter.Length > 0 ? liveOuter[Mathf.Clamp(tone, 0, liveOuter.Length - 1)] : null;
+    public int ToneCount => Mathf.Max(1, outer.Length);
+    public Vector3 LilyPosition(int i) => Position(i);
+    public float LilySize(int i) => points[i * Stride + 4];
+    public int LilyTone(int i) => Tone(i, ToneCount);
+    /// <summary>Top of the drawn lily (where a bubble leaves it).</summary>
+    public Vector3 LilyHead(int i)
+    {
+        float top = mesh != null ? mesh.bounds.max.y : 1f;
+        return Position(i) + Vector3.up * (top * points[i * Stride + 4] - Sink(i));
+    }
+    public float Growth(int i) => growth != null ? growth[i] : 1f;
+    /// <summary>A real flower stands in for it, or it was carried off.</summary>
+    public bool IsLiveOrTaken(int i) => live.ContainsKey(i) || taken.Contains(i);
+    public bool IsTaken(int i) => taken.Contains(i) && !live.ContainsKey(i);
+
+    /// <summary>Draws the lily at this share of its size (0 hides it). Not for a lily a real flower stands in for.</summary>
+    public void SetGrowth(int i, float g)
+    {
+        if (growth == null || i < 0 || i >= count) return;
+        growth[i] = Mathf.Max(0f, g);
+        if (!live.ContainsKey(i) && !taken.Contains(i)) Show(i, true);
+    }
+
+    /// <summary>Moves a lily to a new spot (a seed took its place). It keeps its draw tile, which grows to fit.
+    /// A lily that had been carried off becomes a field lily again.</summary>
+    public void Relocate(int i, Vector3 at, float yaw)
+    {
+        if (i < 0 || i >= count || live.ContainsKey(i)) return;
+        Vector3 old = Position(i);
+        var oldCell = new Vector2Int(Mathf.FloorToInt(old.x / 4f), Mathf.FloorToInt(old.z / 4f));
+        if (grid.TryGetValue(oldCell, out var list)) list.Remove(i);
+        points[i * Stride] = at.x; points[i * Stride + 1] = at.y; points[i * Stride + 2] = at.z; points[i * Stride + 3] = yaw;
+        var cell = new Vector2Int(Mathf.FloorToInt(at.x / 4f), Mathf.FloorToInt(at.z / 4f));
+        if (!grid.TryGetValue(cell, out list)) grid[cell] = list = new List<int>();
+        list.Add(i);
+        taken.Remove(i);
+        matrices[i] = Matrix4x4.TRS(at + Vector3.down * Sink(i), Quaternion.Euler(0f, yaw, 0f), Vector3.one * points[i * Stride + 4]);
+        Tile tile = tiles[tileOf[i]];
+        tile.bounds.Encapsulate(new Bounds(at + mesh.bounds.center, mesh.bounds.size * 1.6f));
+        Show(i, true);
+    }
+
+    /// <summary>Adds every lily within a radius (on the ground plane) of a point.</summary>
+    public void LiliesNear(Vector3 centre, float radius, List<int> into)
+    {
+        if (count == 0) return;
+        float r2 = radius * radius;
+        for (int cz = Mathf.FloorToInt((centre.z - radius) / 4f); cz <= Mathf.FloorToInt((centre.z + radius) / 4f); cz++)
+        for (int cx = Mathf.FloorToInt((centre.x - radius) / 4f); cx <= Mathf.FloorToInt((centre.x + radius) / 4f); cx++)
+        {
+            if (!grid.TryGetValue(new Vector2Int(cx, cz), out var cell)) continue;
+            foreach (int i in cell)
+            {
+                float dx = points[i * Stride] - centre.x, dz = points[i * Stride + 2] - centre.z;
+                if (dx * dx + dz * dz <= r2) into.Add(i);
+            }
+        }
     }
 
     // ---------------- Real flowers only where the player aims ----------------
@@ -295,7 +374,7 @@ public sealed class LilyField : MonoBehaviour
             if (!grid.TryGetValue(new Vector2Int(cx, cz), out var cell)) continue;
             foreach (int i in cell)
             {
-                if (taken.Contains(i)) continue;
+                if (taken.Contains(i) || growth[i] < 0.9f) continue;
                 float size = points[i * Stride + 4];
                 Vector3 baseAt = Position(i), head = baseAt + Vector3.up * (headUp * size - Sink(i));
                 // Test both the head and the middle of the stem, so aiming anywhere on the flower works.

@@ -99,6 +99,8 @@ public sealed class GravityWell : MonoBehaviour, IWaterVolume
     /// <summary>Lobes handed out in the shared buffer (for the perf log).</summary>
     public static int UsedLobes => usedLobes;
     private static Material material;
+    /// <summary>The one material all blobs share (World/Water/WaterHalfRes switches its passes).</summary>
+    public static Material SharedMaterial => material;
     private static readonly int LobesId = Shader.PropertyToID("_WaterLobes"), StartId = Shader.PropertyToID("_LobeStart"),
         CountId = Shader.PropertyToID("_LobeCount"), DownId = Shader.PropertyToID("_BlobDown"),
         LodId = Shader.PropertyToID("_Lod"), DepthScaleId = Shader.PropertyToID("_DepthScale"),

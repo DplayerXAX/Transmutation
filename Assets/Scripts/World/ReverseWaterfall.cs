@@ -9,7 +9,7 @@ using UnityEngine;
 ///   - creatures get younger: their remaining lifespan fills back towards what it was when the level started
 ///     (the opposite of erosive water's contact ageing); a Rewind Coil's beads fill at once,
 ///   - bubbles (with whoever is inside) and loose creatures are carried up to the top,
-///   - the player alone cannot ride it: the flow throws them out sideways.
+///   - the player who touches it is carried up to the top (FallLift, since 2026-12-05; it used to throw them out).
 /// It slowly regrows rock along its path: a few small irregular ledges on the crack walls (ProceduralWorld.Deposit).
 /// </summary>
 public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
@@ -32,7 +32,7 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
 
     private WaterDrops drops;
     private ProceduralWorld world;
-    private float nextGrow, nextShove;
+    private float nextGrow;
 
     // ---------------- Ledges ----------------
 
@@ -299,7 +299,7 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
             }
         }
         if (player == null) { player = FindFirstObjectByType<SmoothFirstPersonController>(); playerBody = player != null ? player.GetComponent<Rigidbody>() : null; }
-        ShovePlayer();
+        // The player is carried up the fall by FallLift (it used to be knocked out sideways).
         IReadOnlyList<Creature> creatures = CreatureRegistry.All;
         for (int i = 0; i < creatures.Count; i++)
         {
@@ -346,30 +346,12 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
             drops.Add(c.transform.position + Random.insideUnitSphere * 0.5f, Vector3.up * 1.5f, Vector3.zero, 0.9f, 0.05f);
     }
 
-    // On its own the player is too heavy to ride the thin column: the flow knocks them out of it.
-    private void ShovePlayer()
-    {
-        if (player == null || playerBody == null || playerBody.isKinematic || player.BubbleMovementBlocked || player.ExternalMotion != null) return;
-        Vector3 p = playerBody.worldCenterOfMass;
-        if (!bounds.Contains(p)) return;
-        float d = Nearest(p, out float along, out Vector3 axis);
-        if (d > RadiusAt(along) + 0.35f || Time.time < nextShove) return;
-        nextShove = Time.time + 0.4f;
-        Vector3 out_ = Vector3.ProjectOnPlane(p - axis, TangentAt(along));
-        if (out_.sqrMagnitude < 1e-4f) out_ = Vector3.right;
-        player.AddMovementImpulse(out_.normalized * 4.5f + TangentAt(along) * 1.5f, 0.3f);
-        LastShove = Time.time;
-        if (drops != null)
-            for (int i = 0; i < 6; i++)
-                drops.Add(p + Random.insideUnitSphere * 0.4f, out_.normalized * 3f + Random.insideUnitSphere * 2f, Physics.gravity, 1f, 0.06f);
-    }
-
     /// <summary>For tests: makes a creature old.</summary>
     public static void DebugSetAge(Creature c, float age) { if (c != null) c.SetRemainingAge(age); }
     public static float FullAgeOf(Creature c) => c != null && fullAge.TryGetValue(c, out float f) ? f : -1f;
 
-    /// <summary>For tests: when the flow last knocked the player out.</summary>
-    public static float LastShove { get; private set; } = -1f;
+    /// <summary>Kept for older tests: the player is no longer knocked out (FallLift carries them up), so it stays -1.</summary>
+    public static float LastShove => -1f;
 
     // ---------------- Look ----------------
 

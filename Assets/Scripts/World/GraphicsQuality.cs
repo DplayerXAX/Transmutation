@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 /// What a preset changes:
 ///   - URP: render scale, shadow distance, shadow map size, cascades, soft shadows (main light),
 ///   - shadows of point and spot lights (off below High),
-///   - SSAO renderer feature (off on Low),
+///   - SSAO renderer feature (off on Medium and Low),
 ///   - gravity water (GravityWell): distance where blobs switch to the cheap shading (no caustics, ripples or shafts),
 ///     where they stop drawing, and (Low) no caustics cast on the rock below,
 ///   - bubble lilies (LilyField) and meadow flowers (FloraPatch): thin out / stop drawing nearer,
@@ -52,7 +52,7 @@ public sealed class GraphicsQuality : MonoBehaviour
     public static readonly Preset Medium = new Preset
     {
         renderScale = 0.85f, shadowDistance = 35f, shadowResolution = 2048, cascades = 2, softShadows = true,
-        localLightShadows = false, ssao = true, waterCheapBeyond = 25f, waterHideBeyond = 220f,
+        localLightShadows = false, ssao = false, waterCheapBeyond = 25f, waterHideBeyond = 220f,
         lilyScale = 0.8f, lilyHideBeyond = 180f, flowerScale = 0.85f, decorSmallBeyond = 110f, decorLargeBeyond = 260f, lodBias = 1.5f,
     };
     public static readonly Preset Low = new Preset
