@@ -354,6 +354,11 @@ public static partial class WorldBasinLevel
             ("05_basin_from_lookout", new Vector3(125f, 18f, 128f), new Vector3(125f, -30f, 40f)),
             ("06_east_stair", new Vector3(150f, -30f, 20f), new Vector3(180f, -24f, 8f)),
             ("07_lake_recycle", new Vector3(80f, -30f, 40f), new Vector3(92f, -38f, 20f)),
+            ("08_maze_overhead", new Vector3(125f, 45f, 0f), new Vector3(125f, -36f, 42f)),
+            ("09_maze_eye_south", new Vector3(126f, -33.5f, 4f), new Vector3(122f, -32f, 40f)),
+            ("10_maze_eye_west", new Vector3(92f, -33f, 50f), new Vector3(125f, -31f, 45f)),
+            ("11_outskirts_wide", new Vector3(10f, 70f, -60f), new Vector3(110f, -10f, 50f)),
+            ("12_outskirts_west_rim", new Vector3(30f, 8f, 30f), new Vector3(80f, -5f, 45f)),
         };
         var go = new GameObject("Basin level camera") { hideFlags = HideFlags.HideAndDontSave };
         var camera = go.AddComponent<Camera>();

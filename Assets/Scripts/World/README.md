@@ -340,7 +340,7 @@ Added 2026-11-30 (Daniel: "water terrain in the regions, a reverse waterfall up 
 - **Sky Fall** ("Sky Fall" group): a reverse waterfall (WaterBody Fall, radius 1.3 m, flowing up, time water: creatures in it grow younger) from the flower field's east side (foot near x -64, z 52, outside the island's shadow) winding up the island's west flank (pushed off its rock) and curling over the edge into a **lip pool** (blob) with a shallow **lake** on the island top behind it. Four **blobs** peel off on thin columns at 28/47/64/80 % of the height.
   - Since 2026-12-05 the fall starts from the Spring stone of the sky climb, not the field (see "Sky climb").
   - Ways up: walk into a bubble from the two Bubble Flowers at the foot; the flow catches it (`WaterSystem` generic contact: bubbles held, no time limit) and carries it up into the lip pool, where it bursts and you swim out onto the island. Or climb the rocks at the foot to the lowest blob and hop: each blob throws you to the next, the last into the lip pool. The floating-stones route is untouched.
-- **Basin Lake**: a small lake in the lowest hollow of the mushroom basin (the level grows to the largest ring still enclosed by ground), with a half-sunk ice ribcage across it.
+- **Basin Lake**: a small lake in the lowest hollow of the mushroom basin (the level grows to the largest ring still enclosed by ground), with rocks and crystal clusters on its shore (no bones: the ribcage and the vertebra arc over the basin were removed 2026-12-05).
 - **Slope Cluster**: a `WaterRegion` (10 blobs, 1 big, 40 % joined by columns) about 13 m over the flower slope's west side (x -112, z 18).
 - **Decor, three layers** (reusing DecorShapes, BoneComb, ArtDirection/Crystal, Landmarks/Flora, the terrain's own material for rocks): near - crystal shard and blue-teal flower clusters in loose vignettes at the water's edge; mid - icy bone ribcages the water rises through (fall foot, basin lake), crystal arches over the ways in, rock heaps to climb (colliders); far - giant vertebra arcs (34 m over the fall foot, 24 m over the basin) and tall crystal spires (island edge, slope). Spots are found by rays, kept off water, steep ground and each other. Each site's decor is merged into one mesh per material; only rocks and ribcages get a (merged) mesh collider.
 - Not done: blue light shafts and floating ribbons; the decor was not seen in Play yet. Backups: `Backups/water-regions-2026-11-30`.
@@ -454,6 +454,24 @@ too steep to walk in the north and east (player slope limit 40 degrees). Baked i
 - **Switched off, not deleted**: those shelves and marcus's floating "Chimney Top (exit)" ledge with its relic. The
   west exit is unchanged (marcus's West Nest, a carried shroom from the west nursery cap).
 - **Back**: `restore` (names in `Backups/basin-level-2026-12-05/restore.txt`) or the scene copy in that folder.
+- **Maze ridges and colonies** (command `maze`, child group "Maze ridges and colonies"): three wobbling rings of rock
+  ridges round the crown (terrain material and layer, 4.5-6.5 m high: over a plain jump, under an essence jump),
+  broken by planned gaps and wherever marcus's gameplay pieces, the creatures, the lake or the climb feet are, plus
+  short spurs that end in nooks. About a third of the ridge ends ramp down at about 30 degrees, so ridge tops are a
+  second, higher path. Dense mushroom colonies line both feet and the tops of every ridge (medium caps are their own
+  objects so the cap pattern keeps its scale; small caps, stems and glow beads are merged per ridge, no colliders),
+  plus clumps on the open floor. `paths` flood-fills the standable 1 m grid from the floor and lists which key
+  places a walking player still reaches (map in `Logs/BasinLevelPaths.txt`).
+- **Outskirts and colour** (2026-12-05): colonies run at twice the first density, and an outskirts pass
+  ("Outskirts — colonies over the rim") carries clumps and some 4.5-9 m colony mushrooms up the walls and over
+  the rim (r 57-108 m, out to 132 m in the west towards the flower field), thinning with distance and keeping off
+  other colliders. `recolour` turns the white decor mushrooms (MAT_Decor_Organic) round the basin to Alien_Stalk and
+  the lake Recycle's green moss to plum copies (`Basin_MAT_Compost_*`); Alien_CapPale and Alien_Net were re-tinted
+  plum (old values in `Backups/basin-level-2026-12-05`). `colours` lists the materials in the basin and flags white
+  or green ones. Captures 11-12 show the outskirts.
+- **Giant canopy** (2026-12-05): 50 mushrooms of 14-30 m (22 on the floor, the rest over the rim), solid stalks
+  with capsule colliders on the terrain layer, caps without colliders and above every jump or launch, so they shade
+  the routes without opening a shortcut. Ridge-top and outskirts tall mushrooms were raised to 5-9 m and 7-14 m.
 - **Known limits**: reach numbers are from the controller's jump speed, gravity and launch speed, not play-tested;
   a planted tree alone also clears the east stair (the long way: carry it and wait two minutes).
 
@@ -575,8 +593,11 @@ The flower field's own small ecosystem: two loops woven together. Boots itself w
 - **Wild bellows.** Three `BellowsCreature`s 26 m round the clearing face downhill and sigh every 9 to 13 s, blowing bubbles (and so seeds) down the field. The field keeps them at heat 22, so they never float off. They can be carried and used as usual.
 - **B. Bloom tide.** The clearing (radius 8 m, lilies removed) lies under the Spring stone (`FlowerFieldLife.SpringPoint`, the same point as `RegionWater.FallSpring`). Three heart flowers (big lilies) stand 15 m round it. Every 120 s while the player is within 110 m, or at once when a bubble is shot into a heart's cup (30 s cooldown), a wave of bloom sweeps from that heart through the clearing at 9 m/s. Lilies swell as it passes and release up to 16 bubbles, which seed, so paths that tides often take grow denser.
 - **Bubble stair.** When the tide reaches the clearing, lilies round it send a spiral stair of bubbles up round the clearing, steps 3 m apart. Each bubble is pulled to its step until ridden. With `StairToSpring` (default) the stair ends just below the Spring stone's top, found by rays round the spring; without the stone, or with `StairToSpring = false`, it stops 14 m up. Hop up it from bubble to bubble (Space bursts out upwards). A step that was ridden is refilled by the next tide.
+- **Labyrinth** (`PetalLabyrinth`, `UseLabyrinth`): three broken rings of tall petal walls round the clearing (radius about 20, 28 and 36 m; gaps at 200/20, 120/330 and 230/40 degrees from +x), radial walls at 250 and 75 degrees (inner corridor) and 90 and 300 degrees (outer corridor) that make dead ends, and up to 9 free-standing petal arcs 50 to 76 m out that make pockets in the open field. From either outer gap there is one way in. Walls follow the ground (terrain layer only, never on a floating stone), keep 2.8 m from creatures, hearts and bellows, and run 2.6 to 6 m high, so low stretches can be crossed from a bubble. They are merged meshes, one per colour (violet, periwinkle-ice, orchid, rare coral; shader `Capstone/World/PetalWall`), with one collision mesh. In Play (2026-12-05): 36 walls, 830 blades, about 600 m of wall. The bellows now stand in the corridors and blow along them.
+- **Old decor removed** (Daniel 2026-12-05: did not fit and looked interactive): the lily grove vignettes (group 05e, switched off at Play start, `HiddenDecor`), and in `RegionWater` the ribcage, arch, rock heaps, crystals, teal flora and vertebra arc at the old Sky Fall foot and everything under the slope cluster's hanging blobs. The real field emitters (group 05c) stay.
+- Check: `Editor/FieldPlayCheck` (write anything to `Temp/FieldPlay.request` with Scene_World open): enters Play, triggers a tide, saves shots to `ArtCaptures/FlowerField`, writes `Temp/FieldPlay.status`, leaves Play.
 - `LilyField` gained growth (scale per lily), `Relocate` and `LiliesNear`; `TrappingBubble.Popped` (static event) reports every pop; `BubbleFlower.BubblePrefab` exposes the bubble.
-- Not yet checked in Play: stair spacing for the hop, how fast the field visibly shifts, and the frame cost. Backup of the three changed creature/field scripts: `Backups/flower-life-2026-12-05`.
+- Checked in Play only by the shots above (editor frame about 60 ms with everything on). Not checked: hopping the stair, how fast the field visibly shifts. Backup of the three changed creature/field scripts: `Backups/flower-life-2026-12-05`.
 
 ## Carried up the reverse waterfalls (`World/Water/FallLift`)
 

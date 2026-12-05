@@ -799,6 +799,12 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             cameraHolder.position = cameraPosition.position;
     }
 
+    /// <summary>
+    /// Puts the camera on the eye point now. For code that moves the player itself after this component's
+    /// Update (a rewind, a scripted pull): without it the view trails one frame behind and sees the body from outside.
+    /// </summary>
+    public void SnapCameraToEye() => FollowCameraPosition();
+
     private void StateHandler()
     {
         float scale = moveSpeedScale * DevSpeed * Influence.MoveSpeed;

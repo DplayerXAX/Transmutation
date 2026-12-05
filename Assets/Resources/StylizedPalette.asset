@@ -28,17 +28,17 @@ MonoBehaviour:
     outline: {r: 0.55, g: 1.0, b: 1.0, a: 1}
     outlineWidth: 3
   - name: Life
-    lit: {r: 0.62, g: 1.0, b: 0.18, a: 1}
-    shadow: {r: 0.0, g: 0.42, b: 0.3, a: 1}
+    lit: {r: 0.58, g: 0.3, b: 0.62, a: 1}
+    shadow: {r: 0.1, g: 0.05, b: 0.18, a: 1}
     cut: 0.05
-    rim: {r: 1.0, g: 1.0, b: 0.45, a: 1}
+    rim: {r: 0.95, g: 0.6, b: 0.78, a: 1}
     rimWidth: 0.35
     rimShadow: 1
     iridescence: 0
     bodyIridescence: 0
     highlight: {r: 1, g: 1, b: 1, a: 1}
     highlightSize: 0.03
-    outline: {r: 0.85, g: 1.0, b: 0.3, a: 1}
+    outline: {r: 0.88, g: 0.5, b: 0.72, a: 1}
     outlineWidth: 3
   - name: Light
     lit: {r: 0.95, g: 0.75, b: 1.0, a: 1}

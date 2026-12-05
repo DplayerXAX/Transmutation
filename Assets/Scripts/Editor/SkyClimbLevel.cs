@@ -66,6 +66,7 @@ public static partial class SkyClimbLevel
                 else if (c == "check") Check(scene, log);
                 else if (c == "spring") Spring(scene, log);
                 else if (c == "capture") Capture(log);
+                else if (c == "closeup") Closeups(log);
                 else if (c == "save") { AssetDatabase.SaveAssets(); log.Add("saved " + EditorSceneManager.SaveScene(scene)); }
                 else if (c == "restore") Restore(scene, log);
                 else log.Add("unknown " + c);
@@ -257,6 +258,26 @@ public static partial class SkyClimbLevel
             ("08_spring_from_rest3", new Vector3(-74f, 63f, -14f), new Vector3(-62f, 60f, 22f)),
             ("09_spring_side", new Vector3(-100f, 66f, 14f), new Vector3(-62f, 56f, 16f)),
         };
+        Shoot(shots, log);
+    }
+
+    // Close views of a few stones at standing height, to judge their growths.
+    private static void Closeups(List<string> log)
+    {
+        if (pieces.Count == 0) Layout();
+        var shots = new List<(string name, Vector3 from, Vector3 look)>();
+        foreach (string n in new[] { "Fork", "Outer b", "Rest 2", "Water catch", "Spring", "Rest 4", "Shard c" })
+        {
+            Piece p = Get(n);
+            Vector3 dir = new Vector3(0.8f, 0f, -0.6f);
+            shots.Add(("close_" + n.Replace(' ', '_'), p.top + dir * (p.r + 4f) + Vector3.up * 2.2f, p.top + Vector3.up * 0.4f));
+        }
+        Shoot(shots.ToArray(), log);
+    }
+
+    private static void Shoot((string name, Vector3 from, Vector3 look)[] shots, List<string> log)
+    {
+        Directory.CreateDirectory("ArtCaptures/SkyClimb");
         var go = new GameObject("Sky climb camera") { hideFlags = HideFlags.HideAndDontSave };
         var camera = go.AddComponent<Camera>();
         if (Camera.main != null) camera.CopyFrom(Camera.main);

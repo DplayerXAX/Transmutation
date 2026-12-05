@@ -28,8 +28,9 @@ public static partial class WorldBasinLevel
 
     private static void Poll()
     {
-        if (!File.Exists(Request) || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (!File.Exists(Request) || EditorApplication.isCompiling) return;
         string command = File.ReadAllText(Request).Trim();
+        if (EditorApplication.isPlayingOrWillChangePlaymode && command != "greens" && !command.StartsWith("find:")) return;
         File.Delete(Request);
         File.WriteAllText(Status, Run(SceneManager.GetActiveScene(), command));
     }
@@ -48,13 +49,20 @@ public static partial class WorldBasinLevel
         var log = new List<string>();
         try
         {
-            if (!scene.path.EndsWith("Scene_World.unity")) return "open Scene_World first";
+            if (!scene.path.EndsWith("Scene_World.unity") && command != "greens" && !command.StartsWith("find:")) return "open Scene_World first";
+            if (command.StartsWith("find:")) { Find(command.Substring(5), log); return "OK " + command + System.Environment.NewLine + string.Join(System.Environment.NewLine, log); }
+            if (command == "greens") { Greens(log); return "OK greens" + System.Environment.NewLine + string.Join(System.Environment.NewLine, log); }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "busy: Play mode";
             foreach (string c in command.Split(' '))
             {
                 if (c == "state") log.Add("dirty " + scene.isDirty);
                 else if (c == "probe") Probe(log);
                 else if (c == "build") Build(scene, log);
                 else if (c == "check") Check(scene, log);
+                else if (c == "maze") Maze(scene, log);
+                else if (c == "paths") Paths(scene, log);
+                else if (c == "colours") { EnsureTerrain(log); Colours(scene, log); }
+                else if (c == "recolour") Recolour(scene, log);
                 else if (c == "capture") Capture(log);
                 else if (c == "save") { AssetDatabase.SaveAssets(); log.Add("saved " + EditorSceneManager.SaveScene(scene)); }
                 else if (c == "restore") Restore(scene, log);

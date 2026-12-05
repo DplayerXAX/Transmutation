@@ -76,8 +76,7 @@ public sealed class ThoughtJournal : MonoBehaviour
         {
             nextLook = Time.unscaledTime + 1f;
             player = FindFirstObjectByType<SmoothFirstPersonController>();
-            skipScene = FindFirstObjectByType<AsuraShowcase>() != null || FindFirstObjectByType<LeafGardenShowcase>() != null ||
-                        FindFirstObjectByType<ErosionDemoControls>() != null;
+            skipScene = FindFirstObjectByType<AsuraShowcase>() != null || FindFirstObjectByType<LeafGardenShowcase>() != null;
         }
         Keyboard keyboard = Keyboard.current;
         if (open && (player == null || !player.isActiveAndEnabled)) Close();
@@ -120,7 +119,7 @@ public sealed class ThoughtJournal : MonoBehaviour
 #endif
 
     private bool CanOpen() =>
-        !skipScene && player != null && player.isActiveAndEnabled && !player.Restricted &&
+        !skipScene && !ErosionDemoControls.PanelShowing && player != null && player.isActiveAndEnabled && !player.Restricted &&
         !MeditationController.BlocksPlayerInput && !RestSpotSystem.BlocksInteraction && !BoneAwakeningCutscene.Playing &&
         (Application.isFocused || Application.isBatchMode);
 

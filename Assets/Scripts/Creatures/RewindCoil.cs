@@ -677,6 +677,7 @@ public sealed class RewindCoil : Creature
         {
             playerBody.position = at.position;
             playerBody.transform.position = at.position;
+            controller.SnapCameraToEye(); // or the view trails a frame behind and sees the body's capsule
             controller.SuppressJumpForCurrentFrame();
             // The view turns back the way it looked then, a little behind (never snapping).
             float follow = 1f - Mathf.Exp(-deltaTime * 6f);
@@ -704,6 +705,7 @@ public sealed class RewindCoil : Creature
                 {
                     Vector3 home = FreeSpot(samples[0].position);
                     playerBody.position = home; playerBody.transform.position = home;
+                    if (controller != null) controller.SnapCameraToEye();
                 }
                 playerBody.isKinematic = savedKinematic;
                 if (!playerBody.isKinematic) { playerBody.linearVelocity = Vector3.zero; playerBody.angularVelocity = Vector3.zero; }

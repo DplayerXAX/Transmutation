@@ -26,7 +26,7 @@ There is one journal, shown as a two-page spread in two places:
   disabled controller as "no player".) Tab or Esc returns to the world.
   Opening it while carrying a creature turns straight to that creature's page. Tab does nothing
   while sitting, during reflection transitions, cutscenes, or while focused on the slab.
-  Showcase scenes that use Tab for their own menus are skipped.
+  Showcase scenes that use Tab for their own menus (Asura, Leaf Garden) are skipped. In scenes with the erosion demo (Scene_World's "Erosive Fluid"), Tab opens the journal unless that demo's F9 developer panel is showing (`ErosionDemoControls.PanelShowing`); until 2026-12-05 the demo's presence blocked the journal in the whole scene.
 
 The book has two sections:
 

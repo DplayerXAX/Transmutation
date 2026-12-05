@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -813,11 +813,20 @@ public sealed class ClimbTestDriver : MonoBehaviour
         Log($"    rewind started {started}");
         float t0 = Time.time;
         bool shot = false;
+        Transform eye = controller.transform.Find("CameraPos") ?? controller.transform.Find("CameraPosition");
+        float worstLag = 0f;
         while (coil.Rewinding && Time.time - t0 < 8f)
         {
             if (!shot && Time.time - t0 > 0.6f && framesPath != null) { Save(Camera.main, Path.Combine(framesPath, "coil_rewinding.png")); shot = true; }
             yield return null;
+            if (eye != null) worstLag = Mathf.Max(worstLag, Vector3.Distance(Camera.main.transform.position, eye.position));
         }
+        for (int f = 0; f < 20; f++)
+        {
+            yield return null;
+            if (eye != null) worstLag = Mathf.Max(worstLag, Vector3.Distance(Camera.main.transform.position, eye.position));
+        }
+        Log($"    camera never further than {worstLag:0.000} m from the eye point during the rewind and 20 frames after");
         yield return new WaitForSeconds(0.3f);
         Log($"    rewound in {Time.time - t0:0.0} s: {Vector3.Distance(body.position, mark):0.00} m from the mark, yaw off by {Mathf.DeltaAngle(controller.LookYaw, yaw0):0.0}, kinematic {body.isKinematic}, restricted {controller.Restricted}, beads {coil.Beads}, recording {coil.Recording}");
         yield return new WaitForSeconds(1f);
@@ -1088,7 +1097,7 @@ public sealed class ClimbTestDriver : MonoBehaviour
     /// <summary>The Leaf Map's west cliff ecosystem: water running down from the springs, and who lives there.</summary>
     private IEnumerator CheckCliffEcosystem()
     {
-        GameObject group = GameObject.Find("03b Cliff ecosystem — springs, birds, webs");
+        GameObject group = GameObject.Find("03b Cliff ecosystem 鈥?springs, birds, webs");
         Log($"Cliff ecosystem: {(group != null)}");
         if (group == null) yield break;
         var fluid = group.GetComponentInChildren<ErosiveFluidSystem>();

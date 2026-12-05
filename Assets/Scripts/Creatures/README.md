@@ -452,6 +452,10 @@ Carried, LMB dashes the player along the way they are moving (not where they loo
 ramps, slides under sloping roofs and is blocked by walls; standing still it only nudges. See
 [CaveParachuteREADME.md](CaveParachuteREADME.md).
 
+Rewind Coil, camera (2026-12-05): the rewind moves the player from the coil's own `Update`, so it calls
+`SmoothFirstPersonController.SnapCameraToEye()` right after each move and on landing. Without it the view trailed one
+frame behind (about half a metre at reel speed) and showed the player's own capsule from outside.
+
 **CaveHarvestItem** (in `Scripts/World`) — fruit and flowers. Not alive; uses `Creature` only so pickup,
 prompts and carry work.
 

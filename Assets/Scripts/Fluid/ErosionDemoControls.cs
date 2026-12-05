@@ -10,6 +10,11 @@ public sealed class ErosionDemoControls : MonoBehaviour
     // Developer panel: hidden in play, F9 shows it (its Tab menu only works while it is showing).
     private bool showPanel;
     private SmoothFirstPersonController player;
+    private static ErosionDemoControls current;
+    /// <summary>The F9 developer panel is showing, so Tab belongs to its menu (not the thought journal).</summary>
+    public static bool PanelShowing => current != null && current.isActiveAndEnabled && current.showPanel;
+    private void OnEnable() => current = this;
+    private void OnDisable() { if (current == this) current = null; }
     private void Start() { player = FindFirstObjectByType<SmoothFirstPersonController>(); useGUILayout = false; }
     private void Update()
     {

@@ -23,6 +23,10 @@ public sealed class FlowerFieldLife : MonoBehaviour
     /// <summary>The tide's bubble stair climbs to the Spring stone (a second way up); false = a low lookout stair.</summary>
     public static bool StairToSpring = true;
     public static FlowerFieldLife Instance { get; private set; }
+    /// <summary>Petal-wall labyrinth round the clearing (PetalLabyrinth).</summary>
+    public static bool UseLabyrinth = true;
+    /// <summary>Scene decor in the field that looked interactive or out of place (Daniel 2026-12-05); hidden in Play.</summary>
+    public static readonly string[] HiddenDecor = { "05e Lily groves — flower field vignettes" };
     /// <summary>The Spring stone's pool (same as RegionWater.FallSpring, sky climb 2026-12-05); the clearing lies under it.</summary>
     public static readonly Vector3 SpringPoint = new Vector3(-60f, 57.2f, 31.2f);
 
@@ -112,6 +116,9 @@ public sealed class FlowerFieldLife : MonoBehaviour
     public int TidesRun { get; private set; }
     public int StairSteps => stairSlots.Count;
     public string Report { get; private set; } = "";
+    public Vector3 Clearing => clearing;
+    /// <summary>Starts a bloom tide from the next heart now (for checks).</summary>
+    public void TriggerTide() { if (started && !tideRunning && hearts.Count > 0) StartTide(nextHeart); }
 
     private void Awake() => Instance = this;
     private void OnEnable() => TrappingBubble.Popped += OnBubblePopped;
@@ -162,27 +169,34 @@ public sealed class FlowerFieldLife : MonoBehaviour
         fieldArea = Rect.MinMaxRect(b.min.x - 6f, b.min.z - 6f, b.max.x + 6f, b.max.z + 6f);
 
         Vector3 spring = SpringPoint;
-        clearing = Ground(new Vector3(spring.x, spring.y, spring.z), out _);
+        // The field's ground under the Spring stone (terrain only, not the stone itself).
+        clearing = Ground(new Vector3(spring.x, spring.y, spring.z), out _, 0f, 160f, TerrainMask);
         // The clearing: its lilies wither at once and wait as free slots for seeds.
         scratch.Clear();
         field.LiliesNear(clearing, clearingRadius, scratch);
         foreach (int i in scratch) { field.SetGrowth(i, 0f); freeSlots.Enqueue(i); }
 
+        int cleared = scratch.Count;
+
+        HideOldDecor();
         BuildHearts();
-        BuildStairSlots();
+        PlanBellows();
+        if (UseLabyrinth) BuildLabyrinth();
         BuildBellows();
+        BuildStairSlots();
         nextTide = Time.time + 25f;
-        Report = $"clearing {clearing:0}, {scratch.Count} lilies cleared, {hearts.Count} hearts, stair {stairSlots.Count} steps, {bellows.Count} bellows";
+        Report = $"clearing {clearing:0}, {cleared} lilies cleared, {hearts.Count} hearts, stair {stairSlots.Count} steps, {bellows.Count} bellows, " +
+            $"labyrinth {labyrinth.walls} walls / {labyrinth.blades} blades / {labyrinth.metres:0} m";
         Debug.Log("Flower Field Life: " + Report);
     }
 
     // ---------------- Ground ----------------
 
     // The highest solid surface below a point (terrain, stones), ignoring creatures, bubbles and triggers.
-    private Vector3 Ground(Vector3 above, out Vector3 normal, float from = 6f, float depth = 120f)
+    private Vector3 Ground(Vector3 above, out Vector3 normal, float from = 6f, float depth = 120f, int mask = ~0)
     {
         normal = Vector3.up;
-        int n = Physics.RaycastNonAlloc(above + Vector3.up * from, Vector3.down, hits, depth, ~0, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(above + Vector3.up * from, Vector3.down, hits, depth, mask, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue; Vector3 point = above;
         for (int i = 0; i < n; i++)
         {
@@ -194,6 +208,8 @@ public sealed class FlowerFieldLife : MonoBehaviour
         if (best == float.MaxValue) { point.y = WorldMapTerrain.Height(above.x, above.z); }
         return point;
     }
+
+    private int TerrainMask => world != null ? (1 << world.TerrainLayer) : ~0;
 
     private bool InField(Vector3 p)
     {
@@ -354,7 +370,7 @@ public sealed class FlowerFieldLife : MonoBehaviour
         for (int k = 0; k < angles.Length; k++)
         {
             float a = angles[k] * Mathf.Deg2Rad;
-            Vector3 at = Ground(clearing + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * heartDistance, out _, 12f);
+            Vector3 at = Ground(clearing + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * heartDistance, out _, 20f, 60f, TerrainMask);
             var go = new GameObject("Heart flower " + (k + 1));
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
@@ -548,20 +564,92 @@ public sealed class FlowerFieldLife : MonoBehaviour
         }
     }
 
+    // ---------------- Old decor, labyrinth ----------------
+
+    private PetalLabyrinth.Result labyrinth;
+
+    private void HideOldDecor()
+    {
+        foreach (string name in HiddenDecor)
+        {
+            GameObject go = GameObject.Find(name);
+            if (go != null) go.SetActive(false);
+        }
+    }
+
+    private void BuildLabyrinth()
+    {
+        // Nothing may wall in a creature, the rest spot, a heart flower or a bellows.
+        var keep = new List<Vector3>();
+        foreach (Heart h in hearts) keep.Add(h.t.position);
+        foreach (var (at, _) in bellowsPlan) keep.Add(at);
+        foreach (Creature c in FindObjectsByType<Creature>(FindObjectsSortMode.None))
+            if (!(c is LeashBubble) && (c.transform.position - clearing).sqrMagnitude < 90f * 90f) keep.Add(c.transform.position);
+        labyrinth = PetalLabyrinth.Build(transform, clearing,
+            flat =>
+            {
+                Vector3 g = Ground(flat + Vector3.up * 30f, out Vector3 normal, 0f, 80f, TerrainMask);
+                bool ok = normal.y > 0.55f && !InClearing(g) && Mathf.Abs(g.y - flat.y) < 26f && OnFieldFloor(g);
+                return (ok, g);
+            },
+            keep,
+            at =>
+            {
+                scratch.Clear();
+                field.LiliesNear(at, 0.9f, scratch);
+                foreach (int i in scratch) if (field.Growth(i) > 0f) { field.SetGrowth(i, 0f); freeSlots.Enqueue(i); }
+            },
+            p => fieldArea.Contains(new Vector2(p.x, p.z)) && LiliesWithin(p, 10f) >= 3);
+    }
+
+    // On the field's floor, not on a floating stone: lilies near by grow at about this height (or none are near).
+    private bool OnFieldFloor(Vector3 g)
+    {
+        scratch.Clear();
+        field.LiliesNear(g, 6f, scratch);
+        if (scratch.Count == 0) return true;
+        float nearest = float.MaxValue, y = g.y;
+        foreach (int i in scratch)
+        {
+            Vector3 p = field.LilyPosition(i);
+            float d = new Vector2(p.x - g.x, p.z - g.z).sqrMagnitude;
+            if (d < nearest) { nearest = d; y = p.y; }
+        }
+        return Mathf.Abs(y - g.y) < 3f;
+    }
+
+    private int LiliesWithin(Vector3 p, float r)
+    {
+        scratch.Clear();
+        field.LiliesNear(p, r, scratch);
+        return scratch.Count;
+    }
+
     // ---------------- Wild bellows ----------------
+
+    // In the labyrinth's corridors, facing along them, so their breath sends bubbles (and seeds) round the rings.
+    private static readonly (float radius, float angle)[] BellowsSpots = { (24f, 140f), (24f, 300f), (32f, 200f) };
+    private readonly List<(Vector3 at, Vector3 face)> bellowsPlan = new List<(Vector3, Vector3)>();
+
+    private void PlanBellows()
+    {
+        bellowsPlan.Clear();
+        for (int k = 0; k < BellowsSpots.Length && k < bellowsCount; k++)
+        {
+            float a = BellowsSpots[k].angle * Mathf.Deg2Rad;
+            Vector3 at = Ground(clearing + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * BellowsSpots[k].radius, out Vector3 normal, 20f, 60f, TerrainMask);
+            if (normal.y < 0.6f) continue;
+            bellowsPlan.Add((at, new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a))));
+        }
+    }
 
     private void BuildBellows()
     {
         var root = new GameObject("Wild bellows").transform;
         root.SetParent(transform, false);
-        for (int k = 0; k < bellowsCount; k++)
+        for (int k = 0; k < bellowsPlan.Count; k++)
         {
-            float a = (90f + k * 360f / bellowsCount) * Mathf.Deg2Rad;
-            Vector3 at = Ground(clearing + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * bellowsDistance, out Vector3 normal, 12f);
-            if (normal.y < 0.6f) continue;
-            // They face along the slope, downhill, so their breath carries bubbles (and seeds) down the field.
-            Vector3 down = Vector3.ProjectOnPlane(Vector3.down, normal); down.y = 0f;
-            Vector3 face = down.sqrMagnitude > 0.001f ? down.normalized : new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a));
+            var (at, face) = bellowsPlan[k];
             var go = new GameObject("Wild Bellows " + (k + 1));
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(at + Vector3.up * 1.1f, Quaternion.LookRotation(face));

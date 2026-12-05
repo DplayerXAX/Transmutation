@@ -558,16 +558,9 @@ public sealed class RegionWater : MonoBehaviour
         Vector2 island = new Vector2(WorldMapTerrain.IslandOffset.x, WorldMapTerrain.IslandOffset.z);
         Vector3 inward = new Vector3(island.x - foot.x, 0f, island.y - foot.z).normalized;
         Vector3 side = Vector3.Cross(Vector3.up, inward);
-        // Mid: the fall rises out of a ribcage; an arch over the way in from the field; rocks to climb to the first blob.
-        Ribcage(site, foot, side, 7f, true);
-        Arch(site, foot - inward * 14f + side * 6f, side, 6f);
-        Rocks(site, foot, 8f, 16f, 3);
-        // Near: crystals and teal flowers round the foot.
-        Near(site, foot, 5f, 20f, 9);
-        // Far: a vertebra arc leaping beside the fall, a crystal spire on the island edge.
-        Vector3 a = foot - inward * 30f - side * 22f, b = foot + inward * 6f - side * 30f;
-        if (Ground(new Vector2(a.x, a.z), foot.y + 40f, out RaycastHit ha) && Ground(new Vector2(b.x, b.z), foot.y + 40f, out RaycastHit hb))
-            VertebraArc(site, ha.point - Vector3.up, hb.point - Vector3.up, 34f, 2.2f);
+        // Nothing at the foot in the flower field (Daniel 2026-12-05: the ribcage, arch, rock heaps, crystals, teal
+        // flora and vertebra arc there did not fit the field and looked interactive; the field has its own labyrinth,
+        // FlowerFieldLife). Only the crystal spire and clusters at the island edge stay.
         Spire(site, IslandLip + inward * 6f - side * 9f, 26f);
         Near(site, IslandLip + inward * 8f, 3f, 12f, 5);
     }
@@ -577,23 +570,16 @@ public sealed class RegionWater : MonoBehaviour
         if (BasinLake == null) return;
         Materials();
         Vector3 c = BasinLake.transform.position;
-        // A ribcage half sunk across the lake; rocks and near clusters on the shore; a vertebra arc over the basin.
-        Ribcage(site, c + Vector3.down * 1.2f, Random.onUnitSphere, 6f, true);
+        // Only rocks on the shore. No bones, crystals or teal flora here (Daniel 2026-12-05: the ribcage, the vertebra
+        // arc and the white/green pieces did not fit the mushroom basin).
         Rocks(site, c, BasinLake.lakeRadius + 2f, BasinLake.lakeRadius + 12f, 3);
-        Near(site, c, BasinLake.lakeRadius + 1f, BasinLake.lakeRadius + 14f, 8);
-        Vector3 dir = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
-        Vector3 a = c + dir * 34f, b = c - dir * 30f + Vector3.Cross(Vector3.up, dir) * 10f;
-        if (Ground(new Vector2(a.x, a.z), c.y + 40f, out RaycastHit ha) && Ground(new Vector2(b.x, b.z), c.y + 40f, out RaycastHit hb))
-            VertebraArc(site, ha.point - Vector3.up, hb.point - Vector3.up, 24f, 1.6f);
     }
 
     private void DecorSlope(Transform site)
     {
-        if (!Ground(SlopeCluster, 70f, out RaycastHit h)) return;
-        Materials();
-        Near(site, h.point, 2f, 18f, 8);
-        Arch(site, h.point + new Vector3(6f, 0f, -9f), Vector3.right, 5f);
-        Spire(site, h.point + new Vector3(-22f, 0f, 14f), 18f);
+        // No ground decor under the hanging blobs: they float over the flower field, whose own plants are enough
+        // (Daniel 2026-12-05: the crystals, arch and spire here did not fit and looked interactive).
+        return;
     }
 
     // One mesh per material per site; obstacles also get one mesh collider.
