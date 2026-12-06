@@ -25,8 +25,8 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 | Area | Contents (under `Tutorial Contents`) |
 | --- | --- |
 | A | Control hint signs (`ControlHintZone` prefab instances, trigger once; see [ControlHints/README.md](../ControlHints/README.md)) at x 6, read facing east: `wasd`, then with a gap `plus key:SHIFT` (sprint), then `bar:SPACE` (jump). They go when the player leaves A. Two Fuzz, which join the player's chain on their own. |
-| B | Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one young Mushroom Tree (carryable; roots and grows on its own). |
-| C | One resting creature (`WorldMapRestSites` with a `WorldMapRestSite`, kind Hollow, with a stone seat `Model` shown in Edit mode): left-click to sit, again to enter the reflection space. |
+| B | Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one static Mushroom Tree (2.5 m bouncy cap you can jump onto; see [Mushrooms](../Creatures/MushroomREADME.md)). |
+| C | One resting creature (`RestingCreature` prefab instance; see [Meditation](../Meditation/README.md#resting-creature)): left-click to sit, again to enter the reflection space. The saved scene still holds the legacy `WorldMapRestSite` marker until it is converted with Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene. |
 
 ## Setup
 

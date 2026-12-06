@@ -42,7 +42,8 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Tutorial Cave > Create Scene_Tutorial / Regenerate Cave Mesh (Open Scene) | Scene_Tutorial: the sketched cave block, light marks, contents, player at X; rebuild after inspector tweaks |
 | Tutorial Cave > Add Tutorial Contents (Open Scene) | Scene_Tutorial: replaces `Tutorial Contents` (hint zones, creatures, rest site); save afterwards |
 | Control Hints > Add Hint Zone At Scene View | Places the `ControlHintZone` prefab (the pattern for every tutorial hint) under the Scene view centre |
-| Meditation > Add Seat Models To Rest Sites (Open Scene) | A stone seat `Model` on each `WorldMapRestSite`, visible in Edit mode |
+| Creatures > Resting Creature > Build Prefab | `RestingCreature.prefab` (stone seat model) linked from GameplayPrefabLibrary |
+| Creatures > Resting Creature > Replace Rest Site Markers In Open Scene | Swaps legacy `WorldMapRestSite` markers for prefab instances; save afterwards |
 | Basin Level > Create Basin Test Scene / Set Up Open Scene As Basin Level | Scene_Basin: basin world, two towers, creatures (Scene_Daniel unchanged) |
 | Basin Level > Add Basin Creatures Round The Spire (Open Scene) | Goo pool + compost, bubble flowers, spider, birds round the spire's stage towers |
 | Main Menu > Create Main Menu Scene | Scene_MainMenu with Map / Test Level / Exhibition buttons, menu first in Build Settings |

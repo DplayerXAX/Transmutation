@@ -212,15 +212,27 @@ Tune it on ReflectionSpace > Unlock Sphere. The inspector has save-free previews
 partial, whole, and animated restoration states, plus an isolated editor preview window.
 See Docs/ReflectionUnlockSphere.md for geometry, lifecycle, tuning, and verification details.
 
-Seats recorded with F6 (`Resources/RestSpots.json`) are Scene World positions and load only in scenes with a
-`ProceduralWorld`. Other scenes author seats with `WorldMapRestSites` + `WorldMapRestSite` children; without a
-`ProceduralWorld` they are placed at once on the Ground below each marker (`Scene_Tutorial` area C). A site's `Model`
-child (Tools > Capstone > Meditation > Add Seat Models To Rest Sites) draws the seat in Edit mode and is hidden at Play.
-Resting creatures now ensure the shared Resources/ReflectionRig prefab exists at runtime when
-no MeditationController is present in their scene. Adding a RestSpot is sufficient; the normal
+## Resting creature
+
+Every resting creature is an instance of `Assets/Prefabs/Creatures/RestingCreature.prefab` (`RestSpot`, in
+`World/RestSpot.cs`): a Rigidbody root, the stone seat under `Model` (two cubes, `MAT_RestSeat_Stone`, solid on
+layer 8) and a hidden `New Rest Marker` glyph (`MAT_RestSeat_Glow`). Rebuild it with Tools > Creatures > Resting
+Creature > Build Prefab, which also links it as `GameplayPrefabLibrary.restingCreature`.
+
+- **Placed in a scene:** drop the prefab in. It registers itself with `RestSpotSystem` at Play. In a scene whose
+  `ProceduralWorld` is still generating it is held still, then set down on the generated surface.
+- **Spawned:** `RestSpotSystem.AddSpot` instantiates the prefab for seats recorded with F6
+  (`Resources/RestSpots.json`, Scene World positions, loaded only with a `ProceduralWorld`), the Hanging Spire landings
+  and crown, the Bone Kiln hearth, the sky island altar, and a seat beside the spawn when the scene places none.
+  The reflection space's central seat is the same prefab, made fixed.
+- **Legacy markers:** `WorldMapRestSites` + `WorldMapRestSite` (from before the prefab) still spawn a prefab instance
+  at each marker. Convert them with Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene,
+  then save the scene. There are no seat kinds any more; the old `Kind` label (Seat, Hollow, ...) did nothing.
+
+Resting creatures ensure the shared Resources/ReflectionRig prefab exists at runtime when
+no MeditationController is present in their scene. Placing the prefab is sufficient; the normal
 player/camera and floor are still required for interaction. Existing authored rigs are reused.
 World seats stay invulnerable and can be carried; only the reflection return seat is fixed.
-The seat is a simple slab/block without the old decorative ring, frame, or hood.
 Creature > Ignore Carry Size Limit lets other creatures opt out of the pickup size cap.
 Resting creatures, Bellows, and Tentacle creatures use this override by default.
 

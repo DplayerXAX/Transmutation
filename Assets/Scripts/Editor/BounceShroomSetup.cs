@@ -5,6 +5,11 @@ using UnityEditor.SceneManagement;
 
 public static class BounceShroomSetup
 {
+    public const string PrefabPath = "Assets/Prefabs/Creatures/Traversal/BounceShroom.prefab";
+    private const string ModelFolder = "Assets/Models/BounceShroom";
+    private const string ModelPath = ModelFolder + "/BounceShroom_Model.asset";
+    /// <summary>The basin's one saturated colour: everything you bounce on (World README, "Colour rule").</summary>
+    public const string BounceMaterialPath = "Assets/Generated/WorldMap/AlienGrove/Alien_Bounce.mat";
     private const string PendingSetup = "Library/BounceShroomSetup.pending";
 
     [InitializeOnLoadMethod]
@@ -26,10 +31,11 @@ public static class BounceShroomSetup
     public static object Main()
     {
         if (EditorApplication.isPlaying) throw new System.Exception("Exit Play Mode before creating assets.");
-        const string prefabPath = "Assets/Prefabs/Creatures/Traversal/BounceShroom.prefab";
+        const string prefabPath = PrefabPath;
         const string materialPath = "Assets/Materials/Creatures/BounceShroom.mat";
         const string physicsPath = "Assets/Materials/Creatures/BouncySurface.physicMaterial";
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(BounceMaterialPath);
+        if (material == null) material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
         if (material == null)
         {
             material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -61,6 +67,7 @@ public static class BounceShroomSetup
             block.transform.SetParent(root.transform, false);
             block.transform.localPosition = new Vector3(0f, 0.25f, 0f);
             block.transform.localScale = new Vector3(1f, 0.5f, 1f);
+            block.GetComponent<MeshFilter>().sharedMesh = ModelMesh();
             block.GetComponent<Renderer>().sharedMaterial = material;
             block.GetComponent<Collider>().sharedMaterial = physics;
             BouncySurface surface = root.AddComponent<BouncySurface>();
@@ -127,7 +134,7 @@ public static class BounceShroomSetup
     [MenuItem("Tools/Creatures/BounceShroom/Update Prefab (Grip, Lifespan)")]
     public static void UpdatePrefab()
     {
-        const string prefabPath = "Assets/Prefabs/Creatures/BounceShroom.prefab";
+        const string prefabPath = PrefabPath;
         GameObject contents = PrefabUtility.LoadPrefabContents(prefabPath);
         try
         {
@@ -138,6 +145,100 @@ public static class BounceShroomSetup
             PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(contents); }
+    }
+
+    // ---------------- Model ----------------
+
+    /// <summary>
+    /// Puts the mushroom model (and the coral bounce material) on the prefab's Platform in place of the old cube.
+    /// The Platform keeps its BoxCollider and is still what BounceShroom scales, squashes and expands, so the model
+    /// follows every state. Safe to run again: the mesh asset is replaced in place.
+    /// </summary>
+    [MenuItem("Tools/Creatures/BounceShroom/Bake Model Into Prefab")]
+    public static void BakeModel()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.Exception("Exit Play Mode first.");
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(BounceMaterialPath);
+        if (material == null) throw new System.Exception("Missing " + BounceMaterialPath + " (made by the basin Alien restyle).");
+        Mesh mesh = ModelMesh();
+        GameObject contents = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            Transform platform = contents.transform.Find("Platform");
+            if (platform == null) throw new System.Exception("BounceShroom prefab has no Platform child.");
+            platform.GetComponent<MeshFilter>().sharedMesh = mesh;
+            platform.GetComponent<MeshRenderer>().sharedMaterial = material;
+            PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(contents); }
+        AssetDatabase.SaveAssets();
+        Debug.Log("BounceShroom model baked into " + PrefabPath + " (" + ModelPath + ").");
+    }
+
+    /// <summary>
+    /// A squat mushroom that fills the unit cube the Platform used to draw (centred, -0.5..0.5 on every axis), so the
+    /// BoxCollider still matches: a short stem on a flared foot under a thick, almost flat-topped cap. The cap is a
+    /// rounded square (it reaches into the collider's corners) with a slightly lobed, curled rim.
+    /// </summary>
+    public static Mesh ModelMesh()
+    {
+        Vector2[] profile =
+        {
+            new Vector2(0f, -0.5f), new Vector2(0.26f, -0.5f), new Vector2(0.22f, -0.44f), new Vector2(0.18f, -0.3f),
+            new Vector2(0.17f, -0.16f), new Vector2(0.2f, -0.08f), new Vector2(0.32f, -0.05f), new Vector2(0.44f, -0.01f),
+            new Vector2(0.5f, 0.06f), new Vector2(0.505f, 0.2f), new Vector2(0.49f, 0.33f), new Vector2(0.44f, 0.43f),
+            new Vector2(0.32f, 0.485f), new Vector2(0.16f, 0.5f), new Vector2(0f, 0.5f),
+        };
+        const int sides = 40;
+        int rings = profile.Length, columns = sides + 1; // a seam column so the UVs wrap cleanly
+        var vertices = new Vector3[rings * columns];
+        var uvs = new Vector2[vertices.Length];
+        for (int i = 0; i < rings; i++)
+        {
+            float r = profile[i].x, y = profile[i].y;
+            // Round stem, rounded-square cap.
+            float square = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.45f, r));
+            float lobes = square * 0.025f;
+            for (int j = 0; j < columns; j++)
+            {
+                float angle = j * Mathf.PI * 2f / sides;
+                float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+                float superellipse = 1f / Mathf.Pow(Mathf.Pow(Mathf.Abs(c), 4f) + Mathf.Pow(Mathf.Abs(s), 4f), 0.25f);
+                float scale = Mathf.Lerp(1f, superellipse * 0.94f, square) * (1f + lobes * Mathf.Sin(angle * 6f));
+                vertices[i * columns + j] = new Vector3(c * r * scale, y, s * r * scale);
+                uvs[i * columns + j] = new Vector2(j / (float)sides, i / (float)(rings - 1));
+            }
+        }
+        var triangles = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < rings - 1; i++)
+            for (int j = 0; j < sides; j++)
+            {
+                int a = i * columns + j, b = a + 1, d = a + columns, e = d + 1;
+                // The profile climbs outward then over the top, so this winding faces out.
+                triangles.AddRange(new[] { a, d, b, b, d, e });
+            }
+        var mesh = new Mesh { name = "BounceShroom_Model", vertices = vertices, uv = uvs };
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return SaveModel(mesh);
+    }
+
+    /// <summary>Saves the model, replacing an older bake's data in place so the prefab's reference survives.</summary>
+    private static Mesh SaveModel(Mesh mesh)
+    {
+        if (!AssetDatabase.IsValidFolder(ModelFolder)) AssetDatabase.CreateFolder("Assets/Models", "BounceShroom");
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(ModelPath);
+        if (existing == null) { AssetDatabase.CreateAsset(mesh, ModelPath); return mesh; }
+        existing.Clear();
+        existing.vertices = mesh.vertices;
+        existing.uv = mesh.uv;
+        existing.triangles = mesh.triangles;
+        existing.RecalculateNormals();
+        existing.RecalculateBounds();
+        EditorUtility.SetDirty(existing);
+        Object.DestroyImmediate(mesh);
+        return existing;
     }
 }
 

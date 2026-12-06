@@ -135,7 +135,7 @@ The mouse wheel switches the hand between four slots; **1–4** select a specifi
 
 Movement keys (WASD, Space, Shift, Ctrl) are unchanged, including steering a ridden bone creature and the
 tentacle climb assist (Space / Ctrl). The tentacle's R key is gone (reeling is a long left press, `TentacleTether.reelHoldTime`), C and R no
-longer cancel boarding. Not creature controls, so unchanged: M meditate, E in the reflection space, F6-F8 rest
+longer cancel boarding. Not creature controls, so unchanged: M meditate, E in the reflection space, F6/F7 rest
 spot recording. A tentacle shot that cannot stick flashes the crosshair red (its text is off: `showProblemText`).
 
 ### Grip points (`HoldGrip`, `HoldGripTable`)

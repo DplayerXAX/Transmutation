@@ -24,8 +24,6 @@ public sealed class SkyIslands : MonoBehaviour
     public GameObject[] altarStones = new GameObject[0];
     [Tooltip("Slow bob of the small stones (metres). 0 keeps them still, which is easiest to land on.")]
     [Range(0f, 0.5f)] public float bob = 0f;
-    [Tooltip("Kind of resting place made at the altar (meditation is allowed once per kind).")]
-    public string altarKind = "Lookout";
 
     private Transform built;
     private readonly List<Mesh> meshes = new List<Mesh>();
@@ -83,7 +81,7 @@ public sealed class SkyIslands : MonoBehaviour
             altarAdded = true;
             Vector3 view = AltarPoint - new Vector3(transform.position.x, AltarPoint.y, transform.position.z);
             float yaw = view.sqrMagnitude > 0.01f ? Mathf.Atan2(view.x, view.z) * Mathf.Rad2Deg : 0f;
-            RestSpotSystem.Instance.AddSpot(altarKind, AltarPoint + Vector3.up * 0.25f, yaw, snap: true);
+            RestSpotSystem.Instance.AddSpot(AltarPoint + Vector3.up * 0.25f, yaw, snap: true);
         }
         if (bob > 0f)
             for (int i = 0; i < built.childCount - 1; i++)

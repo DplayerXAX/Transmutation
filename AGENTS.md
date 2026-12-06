@@ -16,6 +16,7 @@
 
 - Do not edit `*.unity` scenes unless explicitly requested; this preserves the existing [scene-edit rule](.cursor/rules/no-scene-edits.mdc). Check editor/setup tools before running them: some rebuild scenes or overwrite assets.
 - Preserve Unity `.meta` files, GUIDs, serialized references, and unrelated work. Implement game behavior in owned source/assets, not `Library/`, `Temp/`, generated project files, or vendor integrations.
+- Every creature has a prefab (under `Assets/Prefabs/Creatures/`, model visible in Edit mode); scenes and runtime spawners use it, never a code-built body or a marker that becomes a creature at Play.
 - For creature changes, preserve carry/capture/throw ownership, lifecycle cleanup, and semantic pauses versus optimization dormancy. Put species-specific rules in their owning feature.
 - Run relevant checks in proportion to the change, using the feature's existing validation when suitable. Report what actually ran and what remains unverified. Documentation-only changes need no Unity run.
 

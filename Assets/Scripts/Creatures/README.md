@@ -7,6 +7,8 @@ Use this README, the individual local creature guides, and the owning code/prefa
 [Transmutation Design Docs](https://docs.google.com/document/d/17oOwAjg1onIAHYJW-9AEE0JaH0u00GqgwTtQK19nS0Y/edit?tab=t.2eknj3ryt44y)
 is not well updated; treat it as background and check its claims against local implementation.
 
+**Every creature has a prefab** (owner rule, see the [project README](../../../README.md)): a prefab under `Assets/Prefabs/Creatures/` whose model is visible in Edit mode. Scenes place instances of it; runtime spawners instantiate it. No creature is assembled with `AddComponent` at Play, and no scene marker stands in for one.
+
 **Maintenance:** when changing a creature, keep its local guide accurate. If none covers it, create a concise `<CreatureName>README.md` here (or `README.md` in its own folder) and add a link in this index. Cover relevant behavior/controls, setup, verification and limits; related creatures can share a guide. See [AGENTS.md](../../../AGENTS.md).
 
 ## Creature (base class)
@@ -214,6 +216,10 @@ the Console reports how many are lit. Known limit: shore moss away from the sun'
 glow or dark.
 
 ## Other creatures
+
+**Mushrooms** (BounceShroom, Mushroom Tree, Mushroom Essence) form one life cycle of carryable spring
+platforms and growing bouncy caps. See [MushroomREADME.md](MushroomREADME.md) for the look, the tree's
+Growth and Static controls, and the bake tools.
 
 **Ceiling BatBug** crawls on floors, walls and ceilings, serves as a moving handhold,
 and lays one replacement egg per lifetime. See [CeilingBatBugREADME.md](CeilingBatBugREADME.md)

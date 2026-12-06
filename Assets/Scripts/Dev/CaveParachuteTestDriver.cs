@@ -124,7 +124,7 @@ public sealed class CaveParachuteTestDriver : MonoBehaviour
         var r2 = Dash(player, carrier, held, "standing, looking right", new Vector3(-10f, 0.1f, -10f), 90f, Vector3.zero);
         yield return r2.wait;
         report.AppendLine($"  displacement {r2.Moved}");
-        Check(r2.Moved.x > 0.15f && r2.Moved.magnitude < 1.5f, "standing still gives a small nudge towards the view");
+        Check(r2.Moved.x > 2.5f && Mathf.Abs(r2.Moved.z) < 0.6f, "standing still on the ground dashes the full way towards the view");
 
         var r3 = Dash(player, carrier, held, "into the ramp", new Vector3(-20f, 0.1f, 7.5f), 0f, Vector3.forward * 6f);
         yield return r3.wait;
@@ -145,6 +145,28 @@ public sealed class CaveParachuteTestDriver : MonoBehaviour
         yield return r6.wait;
         report.AppendLine($"  displacement {r6.Moved}  lowest dy while dashing {r6.MinDyDashing:F3}");
         Check(r6.Moved.z > 0.5f, "dash under a sloping roof still moves along it");
+
+        // ---- Ground check: one air dash per landing ----
+        {
+            yield return new WaitForSeconds(1.2f); // land after the last case
+            Vector3 high = Yard + new Vector3(10f, 4f, -20f);
+            rb.position = high; player.transform.position = high; rb.linearVelocity = Vector3.zero;
+            player.SetLook(0f, 0f);
+            yield return new WaitForSeconds(0.05f);
+            bool first = !player.Grounded && held.TryPlayerDash();
+            yield return new WaitForSeconds(0.7f); // past the cooldown, still falling
+            bool airborne = !player.Grounded;
+            bool second = held.TryPlayerDash();
+            float landBy = Time.time + 3f;
+            while (!player.Grounded && Time.time < landBy) yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            bool recharged = held.AirDashReady && held.CanDash;
+            report.AppendLine($"air dash: first {first}, second before landing {second} (airborne {airborne}), ready after landing {recharged}");
+            Check(first, "a dash in the air works after touching the ground");
+            Check(airborne && !second, "a second air dash before landing is refused");
+            Check(recharged, "landing gives the dash back");
+        }
 
         // ---- Worn on the body: the player falls at half speed; held, normal; two worn count once ----
         var mounts = player.GetComponentInChildren<BodyMounts>();

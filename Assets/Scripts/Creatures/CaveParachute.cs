@@ -8,7 +8,8 @@ using UnityEngine;
 /// LMB on it (free): it startles and shoots a short way along the way it is already drifting.
 /// LMB while carried: it dashes the player along the way the player is moving (not where they look), keeping their
 /// height: it never pushes them down, rides up slopes it meets, slides down under sloping roofs and stops at walls.
-/// A player standing still is only nudged a little towards where they face.
+/// A player standing still dashes just as far the way they face. It dashes on the ground or in the air, but only once
+/// per landing: after a dash, the holder must touch the ground before it can dash in the air again.
 /// Body, arms and glow are built in code; see CaveParachuteREADME.md.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
@@ -40,13 +41,10 @@ public sealed class CaveParachute : Creature
     [SerializeField] private float selfDashSeconds = 0.8f;
 
     [Header("Player dash (LMB, carried)")]
-    [Tooltip("Speed added along the player's movement at the start of the dash (m/s); it eases out.")]
+    [Tooltip("Speed added along the dash direction at the start of the dash (m/s); it eases out.")]
     [SerializeField] private float dashBoost = 11f;
     [SerializeField] private float dashSeconds = 0.42f;
-    [Tooltip("Speed of the small nudge towards the view when the player stands still.")]
-    [SerializeField] private float nudgeBoost = 2.4f;
-    [SerializeField] private float nudgeSeconds = 0.22f;
-    [Tooltip("Horizontal speed below which the player counts as standing still.")]
+    [Tooltip("Horizontal speed below which the player counts as standing still: the dash then goes where they look.")]
     [SerializeField] private float movingThreshold = 1f;
     [Tooltip("After the dash, the walking speed limit stays lifted this long so the momentum bleeds off.")]
     [SerializeField] private float carryOnSeconds = 0.25f;
@@ -79,8 +77,18 @@ public sealed class CaveParachute : Creature
     private float selfDashStart = -10f;
     private readonly RaycastHit[] rayHits = new RaycastHit[12];
 
-    public bool CanDash => !IsDead && Time.time >= readyAt;
+    // Ground check: one dash per landing. Standing on the ground the dash is always ready (cooldown only); in the air
+    // only if the holder has touched the ground since the last dash.
+    private bool airDashReady = true;
+    // Whoever dashed last: their landing gives the dash back even if the jelly was put away or dropped meanwhile.
+    private SmoothFirstPersonController lastDasher;
+
+    public bool CanDash => !IsDead && Time.time >= readyAt && (airDashReady || HolderGrounded);
     public bool PlayerDashing => dashController != null;
+    /// <summary>True while the player holding it stands on the ground (the controller's own ground check).</summary>
+    public bool HolderGrounded => IsCarried && Carrier.PlayerController != null && Carrier.PlayerController.Grounded;
+    /// <summary>False after a dash until the holder lands again.</summary>
+    public bool AirDashReady => airDashReady;
 
     public override bool IgnoreCarrySizeLimit => true;
 
@@ -95,7 +103,7 @@ public sealed class CaveParachute : Creature
     }
     public override bool CanUseWhileCarried => !IsDead;
     public override string InteractionPrompt => IsDead ? null : IsCarried ? (CanDash ? "Dash" : null) : "Startle";
-    public override string CarriedPrompt => "[LMB] Parachute dash (the way you move)";
+    public override string CarriedPrompt => "[LMB] Parachute dash (the way you move, or look when still)";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetSchool() => School.Clear();
@@ -164,6 +172,12 @@ public sealed class CaveParachute : Creature
 
     void FixedUpdate()
     {
+        // Landing (after the dash has ended) gives the air dash back.
+        if (!airDashReady && !PlayerDashing && (HolderGrounded || (lastDasher != null && lastDasher.Grounded)))
+        {
+            airDashReady = true;
+            lastDasher = null;
+        }
         if (body == null || IsDead || IsCarried || IsBubbleCaptured || body.isKinematic || !SimulationEnabled || CreatureThrower.IsFlying(this)) return;
         if (body.useGravity) SetMovementPhysics(false, false);
         float dt = Time.fixedDeltaTime;
@@ -295,8 +309,9 @@ public sealed class CaveParachute : Creature
     private readonly RaycastHit[] sweepHits = new RaycastHit[16];
 
     /// <summary>
-    /// Dashes the holder along the way they are moving (ignoring where they look). Standing still, it only nudges them
-    /// a little towards their view. Height is kept for the whole dash.
+    /// Dashes the holder along the way they are moving (ignoring where they look). Standing still, it dashes them just
+    /// as far the way they look (level, not up or down). Height is kept for the whole dash. Works on the ground and in
+    /// the air; in the air only once until the holder lands again.
     /// </summary>
     public bool TryPlayerDash()
     {
@@ -321,11 +336,13 @@ public sealed class CaveParachute : Creature
 
         dashDir = dir;
         dashCarry = Flat(rb.linearVelocity);
-        dashExtra = isMoving ? dashBoost : nudgeBoost;
-        dashLength = isMoving ? dashSeconds : nudgeSeconds;
+        dashExtra = dashBoost;
+        dashLength = dashSeconds;
         dashRise = Mathf.Max(0f, rb.linearVelocity.y);
         dashStart = Time.time;
         readyAt = Time.time + dashCooldown;
+        airDashReady = false;
+        lastDasher = controller;
         pulse = 1f;
 
         if (!controller.TryClaimExternalMotion(DashStep))

@@ -1113,7 +1113,7 @@ public sealed class ClimbTestDriver : MonoBehaviour
         RestSpot altar = null;
         foreach (RestSpot spot in FindObjectsByType<RestSpot>(FindObjectsSortMode.None))
             if ((spot.transform.position - islands.AltarPoint).sqrMagnitude < 9f) altar = spot;
-        Log($"    altar resting place: {(altar != null ? altar.kind + " at " + altar.transform.position : "none")}");
+        Log($"    altar resting place: {(altar != null ? altar.name + " at " + altar.transform.position : "none")}");
         // A jump between two stones: hold W and jump from stone 3 towards stone 4.
         if (framesPath != null)
         {
@@ -1928,9 +1928,9 @@ public sealed class ClimbTestDriver : MonoBehaviour
             if (rests == null) Log("Rest spots: no RestSpotSystem.");
             else
             {
-                var kinds = new List<string>();
-                foreach (RestSpot r in rests.Spots) kinds.Add(r.kind);
-                Log($"Rest spots: {rests.Spots.Count} ({string.Join(", ", kinds)})");
+                var names = new List<string>();
+                foreach (RestSpot r in rests.Spots) names.Add(r.name);
+                Log($"Rest spots: {rests.Spots.Count} ({string.Join(", ", names)})");
                 if (rests.Spots.Count > 0)
                 {
                     RestSpot first = rests.Spots[0];
@@ -1954,13 +1954,13 @@ public sealed class ClimbTestDriver : MonoBehaviour
                     {
                         RestSpot spot = rests.Spots[v];
                         var scenic = rests.ViewFor(spot);
-                        Log($"    {spot.kind} view: {(scenic == null ? "none" : $"{Vector3.Distance(scenic.position, spot.Seat):0.0} m from the seat, looking {scenic.rotation.eulerAngles}")}");
+                        Log($"    rest spot {v} view: {(scenic == null ? "none" : $"{Vector3.Distance(scenic.position, spot.Seat):0.0} m from the seat, looking {scenic.rotation.eulerAngles}")}");
                         if (scenic != null && framesPath != null)
                         {
                             spot.SetNew(false);
                             captureCamera.transform.SetPositionAndRotation(scenic.position, scenic.rotation);
                             captureCamera.fieldOfView = 60f;
-                            Save(captureCamera, Path.Combine(framesPath, $"rest_view_{v}_{spot.kind}.png"));
+                            Save(captureCamera, Path.Combine(framesPath, $"rest_view_{v}.png"));
                         }
                     }
                     var sit = typeof(RestSpotSystem).GetMethod("Sit", Private);

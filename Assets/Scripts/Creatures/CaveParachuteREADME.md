@@ -18,7 +18,11 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
 - **LMB while carried — Parachute dash.** It dashes the player:
   - **Along the way the player is moving, not where they look.** Running forward while looking sideways dashes forward.
     It adds `dashBoost` (11 m/s) on top of the current movement, easing out over `dashSeconds` (0.42 s), so about 5 m.
-  - **Standing still** (under `movingThreshold`, 1 m/s): only a small nudge towards the view (about 0.25 m).
+  - **Standing still** (under `movingThreshold`, 1 m/s): the same dash, towards where the player looks (level).
+    With no running speed to add it covers about 2.2 m; a running dash covers about 6 m.
+  - **Ground check (one dash per landing).** It uses the player controller's own `Grounded`, no probe of its own.
+    On the ground it dashes whenever the cooldown allows. After a dash it cannot dash in the air again until the
+    player has touched the ground (also if the jelly was put away or dropped in between).
   - **Height is kept during the dash.** It never pushes the player down, and an upward jump keeps some, softened, lift.
   - **Slopes:** running into a ramp turns the dash upward and keeps most of its speed. Under a roof sloping down,
     it slides down along the roof. A wall met head on blocks it; at a glancing angle it slides along the wall.
@@ -71,7 +75,8 @@ a school. Then it checks:
 - the drift is slow sideways, quicker vertically, and stays between floor and roof
 - the startle dash follows the drift
 - the carried dash follows movement rather than view, and holds height on the ground and in the air
-- standing still gives a small nudge
+- standing still on the ground dashes the full way towards the view
+- a second air dash before landing is refused, and landing gives it back
 - the dash rises up a ramp and is blocked by a wall
 - worn on the body, the fall speeds up half as fast and tops out at 6 m/s, also when already falling fast. Held, the fall is normal and has no top speed. Two worn count once. Taking it
   into the hand or destroying it ends the effect. Scene_Yoyo has no BodyMounts, so the test adds one for the run.
@@ -80,6 +85,12 @@ The report goes to the Console and `Temp/CaveParachuteValidation/report.txt`. Ev
 afterwards. Last run (2026-12-01, Scene_Yoyo, with worn influence): all passed. Drift reached at most 0.45 m/s
 sideways and 0.97 m/s vertically. The moving dash went 5.1 m with no height loss. The standing nudge went 0.25 m.
 The ramp lifted the player 0.8 m. After 0.1 s of falling: 2.6 m/s worn, 4.7 m/s held (×0.56). After 0.6 s worn it held 6.00 m/s, and a 25 m/s fall slowed to 6.00 m/s within 0.32 s. Held, the fall reached 20 m/s after 0.4 s.
+
+2026-12-06 (ground check, standing dash): checked by hand in Scene_Tutorial Play mode, because the driver cannot
+keep the jelly carried there (the scene's carry drops without mouse input, and it snaps back teleports). Results:
+standing on the ground 2.2 m towards the view; running 6 m/s while looking 90 degrees left, 6.2 m along the
+movement and 0.1 m sideways; jump + dash, then while still airborne the dash is locked, and it is ready again on
+landing. The driver's checks were updated for the new rules but not run to a pass.
 
 ## Known limits
 
