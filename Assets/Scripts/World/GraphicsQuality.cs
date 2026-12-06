@@ -230,7 +230,8 @@ public sealed class GraphicsQuality : MonoBehaviour
     private void Update()
     {
         Keyboard keys = Keyboard.current;
-        if (keys != null && keys.f5Key.wasPressedThisFrame)
+        // Shift+F5 is the distance haze switch (AerialPerspective), not a quality step.
+        if (keys != null && keys.f5Key.wasPressedThisFrame && !keys.shiftKey.isPressed)
             Set(Current == Level.High ? Level.Medium : Current == Level.Medium ? Level.Low : Level.High);
 
         // Lights made later (landmarks build their own) get the same shadow rule.

@@ -1,0 +1,16 @@
+world complete True after 19 s
+scale decor: giants 8; landforms: 1 arches, 2 buttes, 7 spurs, 25 spires, 109 tall flora, 205 boulders (no room for the Arch Gate arch (decor cell x355, steep x121, on the mountain x39, no ground x35, excluded x29); arch Rib Spurs at (-213, 46) span 27 m, 24 m high; no room for the Hoodoo Field arch (decor cell x202, on the mountain x128, steep x46, no ground x34, collider Dense silk tree 214 - Silk tree 70 · 3 crowns + 2 buds x14); no room for the North-east pocket arch (excluded x267, decor cell x188, on the mountain x82, collider Giant stalk x23, steep x22); no room for the Lantern Grove arch (decor cell x305, steep x165, on the mountain x130); butte Rib Spurs at (-162, 70) top 28 m across, 16 m high; butte Arch Gate at (172, -100) top 20 m across, 13 m high; no room for the North-east pocket butte (uneven x168, excluded x166, collider Giant stalk x98, decor cell x59, no ground x8); spur misses: decor cell x2253, no ground x945, excluded x203, collider Arch Rib Spurs x29, collider Dense silk tree 427 - Silk tree 38 · 3 crowns + 1 buds x11); large 30; medium clumps 104 (594 medium + 450 small pieces, 258 meshes, 509k vertices)
+hero view arch_0 at (-166, 36) looking at (-213, 6, 46)
+hero view butte_0 at (-188, 136) looking at (-162, 6, 70)
+hero view butte_1 at (191, -67) looking at (172, 6, -100)
+game camera: fov 62, far 1000
+1_spawn: eye (-174.0, 7.7, -105.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z1_west_spurs: eye (-145.0, 6.9, 0.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z2_hoodoos: eye (-72.0, 9.3, -150.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z3_grove: eye (88.0, 9.5, -160.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z4_arch_gate: eye (168.0, 8.0, -138.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z5_north_east: eye (160.0, 14.6, 178.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+7_west: eye (-235.0, 35.0, 40.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_arch_0: eye (-166.4, 8.6, 36.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_butte_0: eye (-188.3, 8.4, 135.9), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_butte_1: eye (191.3, 7.9, -66.7), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True

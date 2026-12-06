@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene_World 世界尺度对比</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet review sheet from the art desk, short and factual.
+   IDEA: a light table with two prints laid over each other; drag the edge to compare. Round 6: ridge walls that split the south plain into valleys, with high and low paths.
+   PICTURE: the in-game shots, large, with a draggable divider; a plan drawing of the zones.
+   COLOUR and TYPE: the game's night: ink black, grey line-work, heat-orange accent; the three rock strata colours on the plan. Noto Sans SC.
+   LAYOUT: comparison first, then the sight maps, the wall plan, counts, limits and switches. */
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--ink:#e6e8ec;--dim:#9aa1ad;--line:#2a3040;--heat:#ff7a2f;--rose:#f09e8f;--teal:#7fe6e2;--amber:#ffc266}
+:root[data-theme=light]{--bg:#f3f3f1;--panel:#ffffff;--ink:#15171c;--dim:#5b616c;--line:#d9dbe0;--heat:#d8571a;--rose:#b5523f;--teal:#16807c;--amber:#a86a00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 12px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;margin:44px 0 10px;font-weight:600}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--dim);font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--heat);color:var(--heat)}
+.tabs.small button{min-height:36px;font-size:14px}
+.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--heat);outline-offset:2px}
+.cmp{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .rule{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--heat);transform:translateX(-1px);pointer-events:none}
+.cmp .tag{position:absolute;top:10px;padding:2px 10px;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+.cmp .tl{left:10px}.cmp .tr{right:10px}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.note{color:var(--dim);font-size:14px;margin-top:8px}
+.plan{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+.plan svg{width:100%;height:auto;display:block;border-radius:8px}
+.floor{fill:#07080b}.mtn{fill:#1d2230}.ruins{stroke:none}.hl{stroke:#2e3446;stroke-width:2}
+.area{fill:#11151d;stroke:#323a4c;stroke-width:1}.forest{fill:#13241f;stroke:#24463c}.island{fill:none;stroke:#4a5470;stroke-dasharray:4 4}
+.sight{stroke:var(--heat);stroke-width:1.5;stroke-dasharray:6 4;opacity:.8}.spawn{fill:var(--heat)}
+.zone{fill:rgba(255,122,47,.07);stroke:var(--heat);stroke-width:1.2}
+.zdot{fill:var(--bg);stroke:var(--heat);stroke-width:1.5}.zk{fill:var(--heat);font:600 13px "Noto Sans SC",sans-serif}
+.hero{fill:none;stroke:var(--rose);stroke-width:5;stroke-linecap:round}.heroFill{fill:var(--rose);opacity:.85}
+.lab{fill:#c9ced8;font:12px "Noto Sans SC",sans-serif}.lab.dim{fill:#7d8597}.lab.small{font-size:11px}.lab.hot{fill:var(--heat)}
+:root[data-theme=light] .floor{fill:#e9e9e6}:root[data-theme=light] .mtn{fill:#c8ccd4}:root[data-theme=light] .area{fill:#f7f7f5;stroke:#b8bcc6}
+:root[data-theme=light] .forest{fill:#d6e6df;stroke:#9cc0b3}:root[data-theme=light] .lab{fill:#2a2f38}:root[data-theme=light] .lab.dim{fill:#5b616c}:root[data-theme=light] .hl{stroke:#b8bcc6}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:400}
+td.num{white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul,ol{max-width:72ch;padding-left:1.3em}li{margin-bottom:6px}
+@media(max-width:760px){.plan{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--dim)}}
+.seam{stroke:var(--heat);stroke-width:10;stroke-linecap:round;opacity:.35;fill:none}.drift{stroke:var(--amber);stroke-width:2;fill:none;stroke-dasharray:3 3}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}.maps figure{margin:0}.maps img{width:100%;display:block;border-radius:8px}.maps figcaption{color:var(--dim);font-size:14px;margin-top:4px}
+.wall{stroke:#c9ced8;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}.screen{stroke:#c9ced8;stroke-width:5;stroke-linecap:round}
+.saddle{fill:var(--heat)}.gap{fill:none;stroke:var(--teal);stroke-width:2}.route{stroke:var(--amber);stroke-width:2;stroke-dasharray:5 4;fill:none}
+:root[data-theme=light] .wall,:root[data-theme=light] .screen{stroke:#3a404c}
+@media(max-width:760px){.maps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>第六轮：用岩脊把南边分成三条谷，每道岩脊一条高路、一条低路</h1>
+  <p class="lead">同一位置的游戏内截图（Play 模式，眼高 1.75 m，视角 62°，没有远景雾）。左边可以选加岩脊之前或最早的样子，右边是现在。拖动橙线对比。</p>
+
+  <div class="tabs" id="tabs" role="group" aria-label="选择位置"></div>
+  <div class="tabs small" id="mode" role="group" aria-label="左边显示">
+    <button type="button" data-m="b" aria-pressed="true">左边：加岩脊之前</button>
+    <button type="button" data-m="a" aria-pressed="false">左边：最早（72°、没有新装饰）</button>
+  </div>
+  <div class="cmp" id="cmp">
+    <img id="imgB" alt="现在">
+    <img id="imgA" class="top" alt="之前">
+    <div class="rule"></div>
+    <span class="tag tl" id="tagL">加岩脊之前</span><span class="tag tr">现在</span>
+    <input id="slider" type="range" min="0" max="100" value="50" aria-label="对比分界">
+  </div>
+  <p class="note" id="caption"></p>
+
+  <h2>站在一个点能看到多少地面</h2>
+  <p>从站点往全图每 4 m 一格的地面发射线，没被挡住的格子标成橙色（北在上，白点是站点，网格 50 m）。左边是加岩脊之前，右边是现在。南边原来是一整片 500 m 宽的平原，站在 Goo 平原中间几乎能看到南半边所有区域。</p>
+  <div class="maps">
+    <figure><img src="img6/sight_goo_before.jpg" alt="加岩脊之前，从 Goo 平原中间能看到的地面"><figcaption>Goo 平原中间，之前</figcaption></figure>
+    <figure><img src="img6/sight_goo_after.jpg" alt="现在，从 Goo 平原中间能看到的地面"><figcaption>Goo 平原中间，现在：两边的谷被岩脊挡住</figcaption></figure>
+    <figure><img src="img6/sight_spawn_before.jpg" alt="加岩脊之前，从出生点能看到的地面"><figcaption>出生点，之前</figcaption></figure>
+    <figure><img src="img6/sight_spawn_after.jpg" alt="现在，从出生点能看到的地面"><figcaption>出生点，现在：东边和北边被挡住，自己这条谷还看得到</figcaption></figure>
+  </div>
+  <table class="stack">
+    <thead><tr><th>站在</th><th>看</th><th>之前</th><th>现在</th></tr></thead>
+    <tbody>
+      <tr><td data-l="站在">Goo 平原中间</td><td data-l="看">石柱林</td><td data-l="之前" class="num">62%</td><td data-l="现在" class="num">9%</td></tr>
+      <tr><td data-l="站在">Goo 平原中间</td><td data-l="看">东南森林</td><td data-l="之前" class="num">54%</td><td data-l="现在" class="num">10%</td></tr>
+      <tr><td data-l="站在">Goo 平原中间</td><td data-l="看">出生点森林</td><td data-l="之前" class="num">46%</td><td data-l="现在" class="num">11%</td></tr>
+      <tr><td data-l="站在">Goo 平原中间</td><td data-l="看">东边石拱区</td><td data-l="之前" class="num">46%</td><td data-l="现在" class="num">0%</td></tr>
+      <tr><td data-l="站在">出生点</td><td data-l="看">东南灯笼林</td><td data-l="之前" class="num">37%</td><td data-l="现在" class="num">0%</td></tr>
+      <tr><td data-l="站在">出生点</td><td data-l="看">北边肋脊区</td><td data-l="之前" class="num">34%</td><td data-l="现在" class="num">10%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">只有带碰撞的东西算遮挡，没有碰撞的植物不算，所以实际被挡住的比这里更多。北边的蘑菇盆地本身是凹下去的，花田在坡上，原来就比较封闭，这一轮没有动。</p>
+
+  <h2>布局和高低路</h2>
+  <div class="plan">
+<svg viewBox="0 0 560 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pT pD"><title id="pT">南半边的岩脊布局</title><desc id="pD">北在上。两道南北向岩脊把南边平原分成西、中、东三条谷，西北还有一道。橙点是高路鞍部，青圈是低路缺口。</desc>
+<rect width="560" height="300" class="floor"/>
+<rect x="110" y="70" width="90" height="100" class="forest"/><text class="lab dim small" x="155" y="64" text-anchor="middle">出生点森林</text>
+<circle cx="170" cy="202" r="38" class="area"/><text class="lab dim small" x="150" y="250" text-anchor="middle">石柱林</text>
+<rect x="229" y="32" width="114" height="216" class="area"/><text class="lab" x="286" y="140" text-anchor="middle">Goo 平原</text>
+<rect x="375" y="130" width="95" height="105" class="forest"/><text class="lab dim small" x="422" y="124" text-anchor="middle">东南森林 / 灯笼林</text>
+<circle cx="472" cy="82" r="40" class="area"/><text class="lab dim small" x="472" y="86" text-anchor="middle">石拱区</text>
+<text class="lab dim small" x="70" y="18" text-anchor="middle">肋脊区（北边）</text>
+<path class="route" d="M106 115 L146 107 L270 50"/><text class="lab hot small" x="196" y="70" text-anchor="middle">原来的主路</text>
+<path class="wall" d="M220 282 L218 258 L217 234 L218 228"/><path class="wall" d="M216 216 L214 206 L211 193 L209 182 L207 168 L205 156 L203 138 L204 122 L210 112"/>
+<path class="wall" d="M352 282 L354 256 L356 224 L357 216"/><path class="wall" d="M358 202 L359 192 L361 176 L362 163 L364 149 L366 137 L371 118 L378 98 L386 84"/>
+<path class="wall" d="M14 48 L34 43 L56 38 L69 35 L83 32 L95 29 L114 25 L128 22"/>
+<line class="screen" x1="189" y1="234" x2="189" y2="210"/><line class="screen" x1="243" y1="236" x2="243" y2="212"/><line class="screen" x1="333" y1="221" x2="333" y2="197"/><line class="screen" x1="383" y1="222" x2="383" y2="198"/>
+<circle class="saddle" cx="208" cy="175" r="6"/><circle class="saddle" cx="363" cy="156" r="6"/><circle class="saddle" cx="76" cy="33" r="6"/>
+<circle class="gap" cx="217" cy="222" r="9"/><circle class="gap" cx="357" cy="209" r="9"/>
+<circle cx="106" cy="115" r="5" class="spawn"/><text class="lab hot" x="94" y="132" text-anchor="middle">出生点</text>
+</svg>    <div>
+      <p>Big Walk 的地图是照澳大利亚一个真实的国家公园做的：山丘挡住视线和声音，翻上一道山梁才看到下一片谷地，低处则是夹在两边之间、看不远的小路。这里用的是同样的想法：</p>
+      <ol>
+        <li><b>三道岩脊。</b>两道南北向的（图中灰线）把南边平原分成出生点森林、Goo 平原、东南森林三条谷，西北再一道把出生点和北边的肋脊区隔开。高 20–31 m，太陡，爬不上去。用的是地形本身的材质和碰撞，看起来就是山脚伸出来的丘陵。</li>
+        <li><b>高路（橙点）。</b>每道岩脊中间有一段降到 10 m 的宽鞍部，两边是不超过约 26° 的缓坡，可以走上去，坡顶摆了一排堆石。站到顶上先看到下一条谷，再走下去。</li>
+        <li><b>低路（青圈）。</b>两道长岩脊各有一个缺口，缺口两侧各有一段短挡墙，穿过去时路要拐弯，没有一条直线能看穿。</li>
+        <li><b>原来的主路不变。</b>从出生点去花田和盆地的路（黄虚线）从西岩脊北端绕过去。浮岛比岩脊高得多，在哪条谷里都看得到，当路标用。</li>
+        <li><b>压到的东西。</b>岩脊盖住的地方原来有别的装饰，露在坡面外的 333 个被抬到坡面上，整个埋在里面看不见的留在原处。</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>预先摆进场景</h2>
+  <p>之前所有新装饰都是进游戏后才生成的，要花好几秒，还会造成卡顿。现在加了一个烘焙流程：在测试副本里生成一次，把 664 个网格和 26 种材质存成资源（<code>Assets/Generated/WorldMap/ScaleDecor</code>），整组作为 "World Scale Decor (baked)" 直接摆进 Scene_World，抬高的那些物体也一起存进场景。场景里有这组东西时，进游戏就什么都不生成，只保留远处中小装饰的隐藏。测试副本里试过：世界 15 秒就准备好，装饰立刻在。</p>
+
+  <h2>还没做好的</h2>
+  <ul>
+    <li><b>还没存进你的 Scene_World。</b>流程在测试副本里跑通了，等你保存场景后我再正式跑一次，把场景拷回去。</li>
+    <li>鞍部和岩脊离得很近时，表面几乎是纯黑的，等高线很稀。整片地形用的是同一个材质，近看都这样。要不要给岩脊加岩层颜色，你看了截图再定。</li>
+    <li>网格资源一共约 113 MB（约 120 万个顶点）。我在 <code>.gitattributes</code> 里加了一条 Git LFS 规则，和森林网格的做法一样。</li>
+    <li>被抬高的 333 个物体里有别人摆的东西（硅树、蛋、豆荚等），位置变了。帧率还没测。</li>
+  </ul>
+
+  <h2>怎么开关</h2>
+  <p>改装饰的做法：改生成代码，在 Scene_World 里删掉 "World Scale Decor (baked)"，再跑一次 <code>WorldScaleBake.Run</code>。不用烘焙时，<code>WorldScaleDecor.UseRidges = false</code> 去掉岩脊，<code>Use = false</code> 去掉全部新装饰。远景雾仍是默认关，<code>Shift+F5</code> 切换。</p>
+  <p class="note">截图来自隔离测试副本的 Play 模式自动截图，用的是烘焙进场景的版本，没有在你开着的编辑器里跑过。第五轮页面在这一版之前的版本里。</p>
+</main>
+<script>
+{
+  const views = [
+    {id:'r3_goo_to_west', name:'Goo 平原往西', cap:'站在 Goo 平原往西看：原来能一直看到出生点森林的伞林和远处的山，现在被西岩脊挡住，只剩鞍部那一段能看过去。'},
+    {id:'r2_goo_to_east', name:'Goo 平原往东', cap:'往东看：东岩脊挡住了东南森林，只在鞍部露出一点。'},
+    {id:'r5_west_saddle_climb', name:'爬西边鞍部', cap:'从出生点森林这一侧看西岩脊：中间低下去的就是高路鞍部，缓坡可以走上去。'},
+    {id:'r4_west_saddle', name:'站在西鞍部', cap:'站在西鞍部顶上往东：脚下往下走就是 Goo 平原，这时候才看到下一条谷。'},
+    {id:'r7_east_saddle', name:'站在东鞍部', cap:'站在东鞍部顶上往东：下面是东南森林的伞林。'},
+    {id:'r8_nw_saddle', name:'站在西北鞍部', cap:'站在西北岩脊的鞍部往北：前面是北边的肋脊区。'},
+    {id:'r6_west_gap', name:'西边低路', cap:'西岩脊的缺口：两边是岩壁，正前方是一段挡墙，路要拐弯才能出去。'},
+    {id:'r1_spawn_east', name:'出生点往东', cap:'出生点森林往东看：伞林后面多了一道岩脊，远处的平原和东南森林看不到了。'},
+    {id:'r9_overview', name:'高处俯瞰', cap:'从北边 130 m 高处往南看：两道岩脊把南边分成了三块。'},
+    {id:'1_spawn', name:'出生点', cap:'出生点向东北：往浮岛和盆地方向的视线还留着，变化很小。'}
+  ];
+  let cur = 0, mode = 'b';
+  const tabs = document.getElementById('tabs'), modeBox = document.getElementById('mode'), cmp = document.getElementById('cmp'), slider = document.getElementById('slider');
+  const A = document.getElementById('imgA'), B = document.getElementById('imgB');
+  tabs.innerHTML = views.map((v,i)=>'<button type="button" data-i="'+i+'" aria-pressed="false">'+v.name+'</button>').join('');
+  function show(i){
+    cur = i;
+    const v = views[i];
+    A.src = 'img6/'+v.id+(mode === 'b' ? '_b_round5.jpg' : '_a_before.jpg');
+    B.src = 'img6/'+v.id+'_c_all.jpg';
+    document.getElementById('tagL').textContent = mode === 'b' ? '加岩脊之前' : '最早';
+    document.getElementById('caption').textContent = v.cap;
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.i == i ? 'true' : 'false');
+    for (const b of modeBox.children) b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false');
+  }
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+  modeBox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; show(cur); } });
+  slider.addEventListener('input', () => cmp.style.setProperty('--x', slider.value + '%'));
+  document.addEventListener('keydown', e => {
+    if (e.target === slider) return;
+    if (e.key === 'ArrowRight') show((cur+1) % views.length);
+    if (e.key === 'ArrowLeft') show((cur+views.length-1) % views.length);
+  });
+  show(0);
+}
+</script>
+</body>
+</html>

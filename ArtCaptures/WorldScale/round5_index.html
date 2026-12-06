@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene_World 世界尺度对比</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet review sheet from the art desk, short and factual.
+   IDEA: a light table with two prints laid over each other; drag the edge to compare. Round 5: the seams between regions.
+   PICTURE: the in-game shots, large, with a draggable divider; a plan drawing of the zones.
+   COLOUR and TYPE: the game's night: ink black, grey line-work, heat-orange accent; the three rock strata colours on the plan. Noto Sans SC.
+   LAYOUT: comparison first, then the seam plan and its three tools, then counts, limits and switches. */
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--ink:#e6e8ec;--dim:#9aa1ad;--line:#2a3040;--heat:#ff7a2f;--rose:#f09e8f;--teal:#7fe6e2;--amber:#ffc266}
+:root[data-theme=light]{--bg:#f3f3f1;--panel:#ffffff;--ink:#15171c;--dim:#5b616c;--line:#d9dbe0;--heat:#d8571a;--rose:#b5523f;--teal:#16807c;--amber:#a86a00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 12px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;margin:44px 0 10px;font-weight:600}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--dim);font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--heat);color:var(--heat)}
+.tabs.small button{min-height:36px;font-size:14px}
+.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--heat);outline-offset:2px}
+.cmp{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .rule{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--heat);transform:translateX(-1px);pointer-events:none}
+.cmp .tag{position:absolute;top:10px;padding:2px 10px;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+.cmp .tl{left:10px}.cmp .tr{right:10px}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.note{color:var(--dim);font-size:14px;margin-top:8px}
+.plan{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+.plan svg{width:100%;height:auto;display:block;border-radius:8px}
+.floor{fill:#07080b}.mtn{fill:#1d2230}.ruins{stroke:none}.hl{stroke:#2e3446;stroke-width:2}
+.area{fill:#11151d;stroke:#323a4c;stroke-width:1}.forest{fill:#13241f;stroke:#24463c}.island{fill:none;stroke:#4a5470;stroke-dasharray:4 4}
+.sight{stroke:var(--heat);stroke-width:1.5;stroke-dasharray:6 4;opacity:.8}.spawn{fill:var(--heat)}
+.zone{fill:rgba(255,122,47,.07);stroke:var(--heat);stroke-width:1.2}
+.zdot{fill:var(--bg);stroke:var(--heat);stroke-width:1.5}.zk{fill:var(--heat);font:600 13px "Noto Sans SC",sans-serif}
+.hero{fill:none;stroke:var(--rose);stroke-width:5;stroke-linecap:round}.heroFill{fill:var(--rose);opacity:.85}
+.lab{fill:#c9ced8;font:12px "Noto Sans SC",sans-serif}.lab.dim{fill:#7d8597}.lab.small{font-size:11px}.lab.hot{fill:var(--heat)}
+:root[data-theme=light] .floor{fill:#e9e9e6}:root[data-theme=light] .mtn{fill:#c8ccd4}:root[data-theme=light] .area{fill:#f7f7f5;stroke:#b8bcc6}
+:root[data-theme=light] .forest{fill:#d6e6df;stroke:#9cc0b3}:root[data-theme=light] .lab{fill:#2a2f38}:root[data-theme=light] .lab.dim{fill:#5b616c}:root[data-theme=light] .hl{stroke:#b8bcc6}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:400}
+td.num{white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul,ol{max-width:72ch;padding-left:1.3em}li{margin-bottom:6px}
+@media(max-width:760px){.plan{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--dim)}}
+.seam{stroke:var(--heat);stroke-width:10;stroke-linecap:round;opacity:.35;fill:none}.drift{stroke:var(--amber);stroke-width:2;fill:none;stroke-dasharray:3 3}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>第五轮：地区之间的过渡带，先做花田到蘑菇盆地</h1>
+  <p class="lead">同一位置的游戏内截图（Play 模式，眼高 1.75 m，视角 62°，没有远景雾）。左边可以选第四轮或最早的样子，右边是现在。拖动橙线对比。</p>
+
+  <div class="tabs" id="tabs" role="group" aria-label="选择位置"></div>
+  <div class="tabs small" id="mode" role="group" aria-label="左边显示">
+    <button type="button" data-m="b" aria-pressed="true">左边：第四轮</button>
+    <button type="button" data-m="a" aria-pressed="false">左边：最早（72°、没有新装饰）</button>
+  </div>
+  <div class="cmp" id="cmp">
+    <img id="imgB" alt="现在">
+    <img id="imgA" class="top" alt="之前">
+    <div class="rule"></div>
+    <span class="tag tl" id="tagL">第四轮</span><span class="tag tr">现在</span>
+    <input id="slider" type="range" min="0" max="100" value="50" aria-label="对比分界">
+  </div>
+  <p class="note" id="caption"></p>
+
+  <h2>为什么生硬，怎么改</h2>
+  <div class="plan">
+<svg viewBox="0 0 560 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mapT mapD"><title id="mapT">Scene_World 地区过渡带示意图</title><desc id="mapD">北在上，1 格 = 1 米。外圈是山，中间是出生点森林、花田、蘑菇盆地和 Goo 平原，北边是遗迹带。橙色宽带是这一轮处理的过渡带，虚线是装饰线的走向示意。</desc><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl"/></pattern></defs><rect width="560" height="640" class="floor"/><path class="mtn" fill-rule="evenodd" d="M0 0H560V640H0Z M48 170 C44 260 58 440 70 470 C90 525 160 542 280 544 C400 546 480 530 505 470 C520 410 524 260 518 170 Z"/><rect x="80" y="0" width="400" height="180" fill="url(#hatch)" class="ruins"/><text class="lab dim" x="280" y="58" text-anchor="middle">北边遗迹带（遗迹那边负责，不放）</text><text class="lab dim" x="22" y="340" text-anchor="middle" transform="rotate(-90 22 340)">西山</text><text class="lab dim" x="280" y="595" text-anchor="middle">南墙</text><text class="lab dim" x="540" y="360" text-anchor="middle" transform="rotate(90 540 360)">东山</text><ellipse cx="225" cy="275" rx="95" ry="85" class="area"/><text class="lab" x="225" y="280" text-anchor="middle">花田</text><circle cx="405" cy="280" r="64" class="area"/><text class="lab" x="405" y="284" text-anchor="middle">蘑菇盆地</text><rect x="229" y="342" width="114" height="216" class="area"/><text class="lab" x="286" y="440" text-anchor="middle">Goo 平原</text><text class="lab dim small" x="286" y="456" text-anchor="middle">（不放高的）</text><rect x="110" y="380" width="90" height="100" class="forest"/><text class="lab dim small" x="155" y="470" text-anchor="middle">原有森林</text><rect x="375" y="440" width="95" height="105" class="forest"/><text class="lab dim small" x="422" y="498" text-anchor="middle">原有森林</text><circle cx="312" cy="220" r="88" class="island"/><text class="lab dim small" x="312" y="142" text-anchor="middle">浮岛（在头顶）</text><line x1="106" y1="425" x2="312" y2="220" class="sight"/><line x1="106" y1="425" x2="405" y2="280" class="sight"/><line x1="146" y1="417" x2="225" y2="275" class="sight"/><path class="seam" d="M318 240 Q330 280 322 330"/><path class="seam" d="M150 370 Q170 350 190 345"/><path class="seam" d="M300 345 Q340 335 365 330"/><path class="seam" d="M230 345 Q245 352 255 348"/><path class="drift" d="M300 290 C315 270 330 300 350 285 S370 270 380 275"/><path class="drift" d="M160 360 C175 340 185 355 200 340"/><text class="lab hot" x="330" y="352" text-anchor="middle">花田—盆地过渡带</text><circle cx="106" cy="425" r="6" class="spawn"/><text class="lab hot" x="98" y="445" text-anchor="middle">出生点</text><circle cx="92" cy="275" r="60" class="zone"/><circle cx="170" cy="512" r="38" class="zone"/><circle cx="410" cy="525" r="36" class="zone"/><circle cx="472" cy="392" r="45" class="zone"/><circle cx="470" cy="205" r="38" class="zone"/><path d="M54 274 Q67 250 80 274" class="hero"/><ellipse cx="118" cy="250" rx="14" ry="11.200000000000001" class="heroFill"/><ellipse cx="452" cy="420" rx="10" ry="8.0" class="heroFill"/><circle cx="92" cy="275" r="11" class="zdot"/><text class="zk" x="92" y="280" text-anchor="middle">A</text><circle cx="170" cy="512" r="11" class="zdot"/><text class="zk" x="170" y="517" text-anchor="middle">B</text><circle cx="410" cy="525" r="11" class="zdot"/><text class="zk" x="410" y="530" text-anchor="middle">C</text><circle cx="472" cy="392" r="11" class="zdot"/><text class="zk" x="472" y="397" text-anchor="middle">D</text><circle cx="470" cy="205" r="11" class="zdot"/><text class="zk" x="470" y="210" text-anchor="middle">E</text></svg>    <div>
+      <p>原来每个地区的东西都停在自己的边界上：花田的花停在一条线上，再往外是一片空的黑地，然后突然是盆地的大蘑菇。自然地形里两种植被交界的地方是一条"过渡带"，两边的东西会互相渗进去，越靠近哪边就越像哪边。这一轮只在地区之间的带子里放东西（离较近的那个区最多 50 米），不动各区内部，因为花田、盆地、森林、Goo 平原都有各自负责的人。</p>
+      <ol>
+        <li><b>过渡丛。</b>每丛 3 到 7 件，从两个区各自的植物和颜色里挑：离盆地越近，越多盆地的蜂蜜色和紫红色蘑菇，个头也越大（盆地一侧最高 7 m）；离花田越近，越多花田的紫色和蓝紫色小植物（最高 3 m）。跑到对方地盘里的只有小个子，所以看起来像是慢慢长过去的。</li>
+        <li><b>装饰线。</b>从一个区的边缘出发，朝下一个区蜿蜒过去，顺着地面往低处走，一路时宽时窄、偶尔断开；颜色从起点那个区的配色慢慢换成终点那个区的。这一轮把它们加宽、加高到膝盖到头顶的高度，偶尔夹一根更高的，这样隔着一段距离也能看出是一条线。</li>
+        <li><b>缓坡土丘。</b>用地形本身的材质和碰撞做的低矮土丘（最高约 4 m），沿着两个区之间的方向拉长，让地面本身也带着人往下一个区走。能走上去，边缘埋在地里。</li>
+      </ol>
+      <p>花田到蘑菇盆地这一段最先放，其他地区再分剩下的空地。</p>
+    </div>
+  </div>
+
+  <h2>数量</h2>
+  <table class="stack">
+    <thead><tr><th>做法</th><th>数量</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td data-l="做法">过渡丛</td><td data-l="数量" class="num">79 丛，667 件</td><td data-l="说明">花田—盆地 16 处（丛和线一起算），其余分在 13 条交界上：Goo 平原和森林、灯笼林和东南森林、西侧肋脊和花田等。</td></tr>
+      <tr><td data-l="做法">装饰线</td><td data-l="数量" class="num">29 条，共 1233 m</td><td data-l="说明">677 件；每条至少 16 件才保留，太短太碎的就不要了。</td></tr>
+      <tr><td data-l="做法">缓坡土丘</td><td data-l="数量" class="num">8 个</td><td data-l="说明">计划最多 64 个，大部分空地上已经有装饰，土丘下面不能压着东西，所以放进去的很少。</td></tr>
+      <tr><td data-l="做法">顺带修好的</td><td data-l="数量" class="num">2 座石拱</td><td data-l="说明">浮岛上的装饰原来会把它正下方的地面也算成"已占用"，修好以后东边的大石拱（跨 37 m、高 28 m）和东南灯笼林的石拱也放进去了。在"东边石拱"和"灯笼林石拱"两页里看，左边选最早。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>还没做好的</h2>
+  <ul>
+    <li><b>"地形再操纵一点"只做到了一小部分。</b>土丘只放进去 8 个。真正把花田和盆地之间的地面改成连续的缓坡，需要改烘焙好的地形本身，而那片地上已经放了很多别人摆好的东西（巨伞、矿石、泡泡莲、蘑菇群），地面一动它们就会浮空或者被埋。想做的话，我可以先列出那一段上会受影响的东西给你看，再决定挪哪些。</li>
+    <li>花田—盆地这条缝从盆地一侧往花田看（第一页）变化最明显；从花田往盆地看，前面被花田自己的植物挡住，变化小一些。</li>
+    <li>"第四轮"那张是把这一轮的东西临时隐藏拍的。帧率还没测，这一轮加了约 61 万个顶点，合并成每块地一个网格，220 m 外隐藏。</li>
+    <li>每件都检查过脚下是地形、周围没有别的东西，但我只看了这些截图，没有逐个走过去。</li>
+  </ul>
+
+  <h2>怎么开关</h2>
+  <p><code>WorldScaleDecor.UseSeams = false</code> 回到第四轮（只关过渡带），<code>WorldScaleDecor.UseLandforms = false</code> 再关掉山脊、石拱这些，<code>WorldScaleDecor.Use = false</code> 去掉全部新装饰。都在 Scene_World 加载时自动生成，场景文件没有改动。远景雾仍是默认关，<code>Shift+F5</code> 切换。</p>
+  <p class="note">截图来自隔离测试副本的 Play 模式自动截图，没有在你开着的编辑器里跑过。第四轮的页面内容在这一版之前的版本里。</p>
+</main>
+<script>
+{
+  const views = [
+    {id:'t2_basin_to_flower', name:'盆地往花田看', cap:'站在盆地这一侧往花田看：原来蘑菇停在身后，眼前直接是花；现在盆地的蜂蜜色和紫红色蘑菇一路长进花丛里，越往花田越矮、越稀。'},
+    {id:'t3_seam_above', name:'过渡带俯视', cap:'从 26 m 高处看花田（左）到蘑菇盆地（右上）：中间多了一条紫色和橙色的装饰线，从花田边缘蜿蜒着通向盆地，沿线是过渡丛。'},
+    {id:'t1_flower_to_basin', name:'花田往盆地看', cap:'站在花田东边往盆地看：左边多了一丛紫色的过渡丛，右下有一条装饰线伸进来；前面的白色晶簇是花田原有的，挡住了一部分。'},
+    {id:'t6_west_above', name:'西边俯视', cap:'从西边高处看花田西缘：花田的粉白色植物和西侧肋脊区的颜色在边上混在一起，不再停在一条线上。'},
+    {id:'t5_forest_to_flower', name:'森林到花田', cap:'出生点森林往花田的坡：坡上多了几组小的过渡丛，变化不大。'},
+    {id:'h_arch_0', name:'东边石拱', cap:'这一轮顺带放进去的东边大石拱，青绿色岩层，跨 37 m、高 28 m，框住原有的蓝色伞林。左边选"最早"对比。', left:'a'},
+    {id:'h_arch_2', name:'灯笼林石拱', cap:'东南灯笼林的琥珀色石拱，周围是新的高植物和彩色丛。左边选"最早"对比。', left:'a'},
+    {id:'h_arch_1', name:'西边石拱', cap:'第四轮已有的西边石拱，换了一个找到的视角。左边选"最早"对比。', left:'a'}
+  ];
+  let cur = 0, mode = 'b';
+  const tabs = document.getElementById('tabs'), modeBox = document.getElementById('mode'), cmp = document.getElementById('cmp'), slider = document.getElementById('slider');
+  const A = document.getElementById('imgA'), B = document.getElementById('imgB');
+  tabs.innerHTML = views.map((v,i)=>'<button type="button" data-i="'+i+'" aria-pressed="false">'+v.name+'</button>').join('');
+  function show(i, keepMode){
+    cur = i;
+    const v = views[i];
+    if (!keepMode) mode = v.left || 'b';
+    A.src = 'img5/'+v.id+(mode === 'b' ? '_b_round4.jpg' : '_a_before.jpg');
+    B.src = 'img5/'+v.id+'_c_all.jpg';
+    document.getElementById('tagL').textContent = mode === 'b' ? '第四轮' : '最早';
+    document.getElementById('caption').textContent = v.cap;
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.i == i ? 'true' : 'false');
+    for (const b of modeBox.children) b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false');
+  }
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+  modeBox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; show(cur, true); } });
+  slider.addEventListener('input', () => cmp.style.setProperty('--x', slider.value + '%'));
+  document.addEventListener('keydown', e => {
+    if (e.target === slider) return;
+    if (e.key === 'ArrowRight') show((cur+1) % views.length);
+    if (e.key === 'ArrowLeft') show((cur+views.length-1) % views.length);
+  });
+  show(0);
+}
+</script>
+</body>
+</html>

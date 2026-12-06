@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene_World 世界尺度对比</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet review sheet from the art desk, short and factual.
+   IDEA: a light table with two prints laid over each other; drag the edge to compare. Round 4 adds the layout plan.
+   PICTURE: the in-game shots, large, with a draggable divider; a plan drawing of the zones.
+   COLOUR and TYPE: the game's night: ink black, grey line-work, heat-orange accent; the three rock strata colours on the plan. Noto Sans SC.
+   LAYOUT: comparison first, then the plan and its rules, then counts, limits and switches. */
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--ink:#e6e8ec;--dim:#9aa1ad;--line:#2a3040;--heat:#ff7a2f;--rose:#f09e8f;--teal:#7fe6e2;--amber:#ffc266}
+:root[data-theme=light]{--bg:#f3f3f1;--panel:#ffffff;--ink:#15171c;--dim:#5b616c;--line:#d9dbe0;--heat:#d8571a;--rose:#b5523f;--teal:#16807c;--amber:#a86a00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 12px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;margin:44px 0 10px;font-weight:600}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--dim);font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--heat);color:var(--heat)}
+.tabs.small button{min-height:36px;font-size:14px}
+.tabs button:focus-visible,input:focus-visible{outline:2px solid var(--heat);outline-offset:2px}
+.cmp{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;user-select:none;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .rule{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--heat);transform:translateX(-1px);pointer-events:none}
+.cmp .tag{position:absolute;top:10px;padding:2px 10px;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+.cmp .tl{left:10px}.cmp .tr{right:10px}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.note{color:var(--dim);font-size:14px;margin-top:8px}
+.plan{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+.plan svg{width:100%;height:auto;display:block;border-radius:8px}
+.floor{fill:#07080b}.mtn{fill:#1d2230}.ruins{stroke:none}.hl{stroke:#2e3446;stroke-width:2}
+.area{fill:#11151d;stroke:#323a4c;stroke-width:1}.forest{fill:#13241f;stroke:#24463c}.island{fill:none;stroke:#4a5470;stroke-dasharray:4 4}
+.sight{stroke:var(--heat);stroke-width:1.5;stroke-dasharray:6 4;opacity:.8}.spawn{fill:var(--heat)}
+.zone{fill:rgba(255,122,47,.07);stroke:var(--heat);stroke-width:1.2}
+.zdot{fill:var(--bg);stroke:var(--heat);stroke-width:1.5}.zk{fill:var(--heat);font:600 13px "Noto Sans SC",sans-serif}
+.hero{fill:none;stroke:var(--rose);stroke-width:5;stroke-linecap:round}.heroFill{fill:var(--rose);opacity:.85}
+.lab{fill:#c9ced8;font:12px "Noto Sans SC",sans-serif}.lab.dim{fill:#7d8597}.lab.small{font-size:11px}.lab.hot{fill:var(--heat)}
+:root[data-theme=light] .floor{fill:#e9e9e6}:root[data-theme=light] .mtn{fill:#c8ccd4}:root[data-theme=light] .area{fill:#f7f7f5;stroke:#b8bcc6}
+:root[data-theme=light] .forest{fill:#d6e6df;stroke:#9cc0b3}:root[data-theme=light] .lab{fill:#2a2f38}:root[data-theme=light] .lab.dim{fill:#5b616c}:root[data-theme=light] .hl{stroke:#b8bcc6}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:400}
+td.num{white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul,ol{max-width:72ch;padding-left:1.3em}li{margin-bottom:6px}
+@media(max-width:760px){.plan{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--dim)}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>第四轮：按地形设计的做法补上中高层：山脊、石拱、台地、石柱和高大植物林</h1>
+  <p class="lead">同一位置的游戏内截图（Play 模式，眼高 1.75 m，视角 62°，没有远景雾）。左边可以选第三轮或最早的样子，右边是现在。拖动橙线对比。</p>
+
+  <div class="tabs" id="tabs" role="group" aria-label="选择位置"></div>
+  <div class="tabs small" id="mode" role="group" aria-label="左边显示">
+    <button type="button" data-m="b" aria-pressed="true">左边：第三轮</button>
+    <button type="button" data-m="a" aria-pressed="false">左边：最早（72°、没有新装饰）</button>
+  </div>
+  <div class="cmp" id="cmp">
+    <img id="imgB" alt="现在">
+    <img id="imgA" class="top" alt="之前">
+    <div class="rule"></div>
+    <span class="tag tl" id="tagL">第三轮</span><span class="tag tr">现在</span>
+    <input id="slider" type="range" min="0" max="100" value="50" aria-label="对比分界">
+  </div>
+  <p class="note" id="caption"></p>
+
+  <h2>布局：先定骨架，再填层次</h2>
+  <div class="plan">
+<svg viewBox="0 0 560 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mapT mapD"><title id="mapT">Scene_World 地形布局示意图</title><desc id="mapD">北在上，1 格 = 1 米。外圈是山，中间是出生点森林、花田、蘑菇盆地和 Goo 平原，北边是遗迹带。五个分区 A 到 E 贴着山脚，三条视线从出生点出发保持通畅。</desc><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl"/></pattern></defs><rect width="560" height="640" class="floor"/><path class="mtn" fill-rule="evenodd" d="M0 0H560V640H0Z M48 170 C44 260 58 440 70 470 C90 525 160 542 280 544 C400 546 480 530 505 470 C520 410 524 260 518 170 Z"/><rect x="80" y="0" width="400" height="180" fill="url(#hatch)" class="ruins"/><text class="lab dim" x="280" y="58" text-anchor="middle">北边遗迹带（遗迹那边负责，不放）</text><text class="lab dim" x="22" y="340" text-anchor="middle" transform="rotate(-90 22 340)">西山</text><text class="lab dim" x="280" y="595" text-anchor="middle">南墙</text><text class="lab dim" x="540" y="360" text-anchor="middle" transform="rotate(90 540 360)">东山</text><ellipse cx="225" cy="275" rx="95" ry="85" class="area"/><text class="lab" x="225" y="280" text-anchor="middle">花田</text><circle cx="405" cy="280" r="64" class="area"/><text class="lab" x="405" y="284" text-anchor="middle">蘑菇盆地</text><rect x="229" y="342" width="114" height="216" class="area"/><text class="lab" x="286" y="440" text-anchor="middle">Goo 平原</text><text class="lab dim small" x="286" y="456" text-anchor="middle">（不放高的）</text><rect x="110" y="380" width="90" height="100" class="forest"/><text class="lab dim small" x="155" y="470" text-anchor="middle">原有森林</text><rect x="375" y="440" width="95" height="105" class="forest"/><text class="lab dim small" x="422" y="498" text-anchor="middle">原有森林</text><circle cx="312" cy="220" r="88" class="island"/><text class="lab dim small" x="312" y="142" text-anchor="middle">浮岛（在头顶）</text><line x1="106" y1="425" x2="312" y2="220" class="sight"/><line x1="106" y1="425" x2="405" y2="280" class="sight"/><line x1="146" y1="417" x2="225" y2="275" class="sight"/><circle cx="106" cy="425" r="6" class="spawn"/><text class="lab hot" x="98" y="445" text-anchor="middle">出生点</text><circle cx="92" cy="275" r="60" class="zone"/><circle cx="170" cy="512" r="38" class="zone"/><circle cx="410" cy="525" r="36" class="zone"/><circle cx="472" cy="392" r="45" class="zone"/><circle cx="470" cy="205" r="38" class="zone"/><path d="M54 274 Q67 250 80 274" class="hero"/><ellipse cx="118" cy="250" rx="14" ry="11.200000000000001" class="heroFill"/><ellipse cx="452" cy="420" rx="10" ry="8.0" class="heroFill"/><circle cx="92" cy="275" r="11" class="zdot"/><text class="zk" x="92" y="280" text-anchor="middle">A</text><circle cx="170" cy="512" r="11" class="zdot"/><text class="zk" x="170" y="517" text-anchor="middle">B</text><circle cx="410" cy="525" r="11" class="zdot"/><text class="zk" x="410" y="530" text-anchor="middle">C</text><circle cx="472" cy="392" r="11" class="zdot"/><text class="zk" x="472" y="397" text-anchor="middle">D</text><circle cx="470" cy="205" r="11" class="zdot"/><text class="zk" x="470" y="210" text-anchor="middle">E</text></svg>    <div>
+      <p>上一轮的问题是：近处有小装饰，远处有山和巨柱，中间 5 到 30 米这一层几乎是空的，所以眼睛找不到比例尺。地形设计一般按"大形 → 中形 → 小形"三层来排，这一轮补的就是中间这层。</p>
+      <ol>
+        <li><b>只用空地。</b>中间的出生点森林、花田、蘑菇盆地、Goo 平原和北边遗迹带已经有内容或归别人，新东西放在贴着山脚的五块平地上（图中 A–E）。</li>
+        <li><b>每区一个主题和一个主角。</b>主角是最大的那件（石拱或台地），配角是山脊和石柱，最后用高大植物林把它们连起来。</li>
+        <li><b>山脊从山脚伸出来。</b>西山和南墙脚下长出 7 条斜脊，高 7–17 m，一边陡一边缓，顶上点着亮色水晶，让山和平地之间有过渡，而不是一堵墙直接落地。</li>
+        <li><b>密度有梯度。</b>每片林子中心最密、最高，往外变稀变矮；区和区之间只有零星几棵，坡脚堆碎石，不会出现一条硬边。</li>
+        <li><b>视线留空。</b>出生点看浮岛、看蘑菇盆地、出口看花田这三条线（虚线）两侧 22 m 内不放 10 m 以上的东西。</li>
+        <li><b>颜色分区。</b>原来的岩石用和地面一样的黑色，放上去就和山混在一起看不见。现在每区的岩石有自己的岩层颜色：<span class="sw" style="background:var(--rose)"></span>西边玫瑰、<span class="sw" style="background:var(--teal)"></span>东边青绿、<span class="sw" style="background:var(--amber)"></span>南边琥珀，等高线还是同一种画法，所以仍然像地形。</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>五个区</h2>
+  <table class="stack">
+    <thead><tr><th>区</th><th>主题</th><th>放进去的</th><th>没放进去的</th></tr></thead>
+    <tbody>
+      <tr><td data-l="区">A 西侧肋脊</td><td data-l="主题">玫瑰岩层，山脊从西山伸出</td><td data-l="放进去的">石拱一座（跨 27 m、高 24 m，下面能走过去）、平顶台地一座（顶宽 28 m、高 16 m，顶上种了高植物和亮色丛）、山脊、石柱、最密的一片高植物林</td><td data-l="没放进去的">—</td></tr>
+      <tr><td data-l="区">B 西南石柱林</td><td data-l="主题">琥珀岩层，一根 30–42 m 的高柱带一圈矮柱</td><td data-l="放进去的">石柱群、南墙脚下的斜脊、高植物</td><td data-l="没放进去的">小石拱：平地上已有装饰太密</td></tr>
+      <tr><td data-l="区">C 东南灯笼林</td><td data-l="主题">高植物林</td><td data-l="放进去的">高植物、石柱几根</td><td data-l="没放进去的">石拱：原有森林占满了</td></tr>
+      <tr><td data-l="区">D 东侧</td><td data-l="主题">青绿岩层</td><td data-l="放进去的">台地一座（顶宽 20 m、高 13 m）、石柱、高植物林</td><td data-l="没放进去的">大石拱（原计划的主角）：地面起伏大，加上场景里已有的装饰和一根巨柱</td></tr>
+      <tr><td data-l="区">E 东北口袋</td><td data-l="主题">青绿岩层</td><td data-l="放进去的">石柱、高植物</td><td data-l="没放进去的">台地和石拱：一半在不能放的范围里，另一半不平</td></tr>
+    </tbody>
+  </table>
+
+  <h2>数量</h2>
+  <table class="stack">
+    <thead><tr><th>层</th><th>高度</th><th>数量</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td data-l="层">石拱、台地</td><td data-l="高度" class="num">13–24 m</td><td data-l="数量" class="num">1 拱 + 2 台地</td><td data-l="说明">和地形一样有碰撞，能走上去、能从拱下穿过。</td></tr>
+      <tr><td data-l="层">山脊</td><td data-l="高度" class="num">7–17 m</td><td data-l="数量" class="num">7 条</td><td data-l="说明">长 22–60 m，底部埋进地里 4 m，不会悬空。</td></tr>
+      <tr><td data-l="层">石柱</td><td data-l="高度" class="num">6–42 m</td><td data-l="数量" class="num">25 根</td><td data-l="说明">带横向条纹，三分之一有帽石。</td></tr>
+      <tr><td data-l="层">高植物</td><td data-l="高度" class="num">7–26 m</td><td data-l="数量" class="num">109 株</td><td data-l="说明">巨伞茎（0–2 层伞）和烛台形，树皮紫、灰蓝、骨白，主干有碰撞；不随距离隐藏，因为它们是用来看比例的。</td></tr>
+      <tr><td data-l="层">坡脚碎石</td><td data-l="高度" class="num">1–5 m</td><td data-l="数量" class="num">205 块</td><td data-l="说明">堆在平地转成坡的地方，全图都有。</td></tr>
+      <tr><td data-l="层">第三轮的</td><td data-l="高度" class="num">—</td><td data-l="数量" class="num">巨柱 8、大型 30、中型 104 丛</td><td data-l="说明">新地形先占了好位置，中型丛比第三轮少了一些（约 170 → 104）。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>还没做好的</h2>
+  <ul>
+    <li>东边原计划的大石拱没放进去，现在主角只有西边一座拱。想要的话我可以清掉东边一部分原有装饰给它腾位置，或者改到别的地方。</li>
+    <li>"第三轮"那张是把新地形临时隐藏拍的，所以山脊顶上的小水晶会浮在空中，游戏里不会这样。</li>
+    <li>帧率还没测。新地形每件都是独立网格加碰撞，数量不多；高植物合并成每 64 m 一块。</li>
+    <li>都是放置检查过的：脚下是地形、周围和头顶没有别的东西。但我只看了这些截图，没有逐个走过去看有没有穿插。</li>
+  </ul>
+
+  <h2>怎么开关</h2>
+  <p><code>WorldScaleDecor.UseLandforms = false</code> 回到第三轮（只关新地形和高植物），<code>WorldScaleDecor.Use = false</code> 去掉全部新装饰。都在 Scene_World 加载时自动生成，场景文件没有改动。远景雾仍是默认关，<code>Shift+F5</code> 切换。</p>
+  <p class="note">截图来自隔离测试副本的 Play 模式自动截图，没有在你开着的编辑器里跑过。</p>
+</main>
+<script>
+{
+  const views = [
+    {id:'h_arch_0', name:'西边石拱', cap:'A 区的石拱，跨 27 m、高 24 m，玫瑰色岩层，下面能走过去；两边是新的高植物林，左边是从西山伸出来的山脊。'},
+    {id:'7_west', name:'西边向东', cap:'站在西山脚下向东：石拱框住远处的浮岛，右边是玫瑰色的石柱，中景是高植物林和第三轮的彩色小丛。'},
+    {id:'h_butte_0', name:'西边台地', cap:'A 区的平顶台地（中间偏右）和后面的山脊，左边是高大的烛台形植物。'},
+    {id:'h_butte_1', name:'东边台地', cap:'D 区的青绿岩层台地，顶宽 20 m；周围是原有的蓝色伞形植物。'},
+    {id:'z4_arch_gate', name:'东边', cap:'D 区另一个角度：台地在左边，后面是东山。'},
+    {id:'z2_hoodoos', name:'西南石柱林', cap:'B 区：琥珀色条纹的石柱群立在原有的蓝色伞林里。'},
+    {id:'z1_west_spurs', name:'西边山脊', cap:'A 区往西：远处两侧玫瑰色的是山脊和石柱，中间是新的高植物（彩色伞顶的烛台形）。'},
+    {id:'1_spawn', name:'出生点', cap:'出生点向东北：这里留着看浮岛的视线，新东西只在远处，变化很小。'},
+    {id:'z3_grove', name:'东南', cap:'C 区：近处是一根巨柱，后面是原有森林，新东西只有少量高植物。'}
+  ];
+  let cur = 0, mode = 'b';
+  const tabs = document.getElementById('tabs'), modeBox = document.getElementById('mode'), cmp = document.getElementById('cmp'), slider = document.getElementById('slider');
+  const A = document.getElementById('imgA'), B = document.getElementById('imgB');
+  tabs.innerHTML = views.map((v,i)=>'<button type="button" data-i="'+i+'" aria-pressed="false">'+v.name+'</button>').join('');
+  function show(i){
+    cur = i;
+    const v = views[i];
+    A.src = 'img4/'+v.id+(mode === 'b' ? '_b_round3.jpg' : '_a_before.jpg');
+    B.src = 'img4/'+v.id+'_c_all.jpg';
+    document.getElementById('tagL').textContent = mode === 'b' ? '第三轮' : '最早';
+    document.getElementById('caption').textContent = v.cap;
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.i == i ? 'true' : 'false');
+    for (const b of modeBox.children) b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false');
+  }
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+  modeBox.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; show(cur); } });
+  slider.addEventListener('input', () => cmp.style.setProperty('--x', slider.value + '%'));
+  document.addEventListener('keydown', e => {
+    if (e.target === slider) return;
+    if (e.key === 'ArrowRight') show((cur+1) % views.length);
+    if (e.key === 'ArrowLeft') show((cur+views.length-1) % views.length);
+  });
+  show(0);
+}
+</script>
+</body>
+</html>

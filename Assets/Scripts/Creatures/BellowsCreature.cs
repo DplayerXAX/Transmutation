@@ -34,8 +34,15 @@ public sealed class BellowsCreature : Creature
     [Min(0.1f)] [SerializeField] private float fullRadius = 1.05f;
 
     [Header("Air Stream")]
-    [Tooltip("Push (m/s² for a 1 kg body) at the spout, full and squeezed normally. Heavier bodies move less.")]
+    [Tooltip("Strength scale of the stream (bubble tugs and ring look). Pushing bodies goes through the shared wind (gustWind).")]
     [Min(0f)] [SerializeField] private float gustForce = 40f;
+    [Tooltip("Wind speed (m/s) of the stream near the spout, full and squeezed normally. It is shared wind (Physics/Wind), so " +
+        "the player, creature motors and loose props all take it the same way; 9 holds back a sprinting player (7.5).")]
+    [Min(0f)] [SerializeField] private float gustWind = 9f;
+    [Tooltip("How quickly bodies in the stream take on its speed (1/s).")]
+    [Min(0.1f)] [SerializeField] private float gustGrip = 5f;
+    [Tooltip("Carried: the push back on the player, as a share of the stream's wind.")]
+    [Range(0f, 1f)] [SerializeField] private float carriedKick = 0.45f;
     [Min(1f)] [SerializeField] private float gustRange = 9f;
     [Range(5f, 60f)] [SerializeField] private float gustAngle = 24f;
     [Tooltip("Charge sighed out per second when squeezed normally.")]
@@ -65,6 +72,9 @@ public sealed class BellowsCreature : Creature
     private float nextRing, wheeze;
     private readonly Collider[] hits = new Collider[256];
     private readonly HashSet<Rigidbody> pushed = new HashSet<Rigidbody>();
+    // The stream as two shared wind boxes (a narrow strong one at the spout, a wider weaker one beyond, roughly
+    // the cone), and a third round the player that pushes them back while they puff it.
+    private WindArea nearWind, farWind, kickWind;
 
     private sealed class Ring { public LineRenderer line; public Vector3 origin, direction; public float age, life, speed; }
     private readonly List<Ring> rings = new List<Ring>();
@@ -326,6 +336,7 @@ public sealed class BellowsCreature : Creature
         Float();
         LastPush = 0f;
         if (Venting) Vent(Time.fixedDeltaTime);
+        else StopWind();
     }
 
     /// <summary>Takes heat from hot creatures touching it (or very nearly).</summary>
@@ -383,10 +394,12 @@ public sealed class BellowsCreature : Creature
         ventAlongView = alongView;
     }
 
+    private readonly HashSet<TrappingBubble> ventBubbles = new HashSet<TrappingBubble>();
+
     private void Vent(float deltaTime)
     {
         float charge = Charge;
-        if (charge < 0.02f) { ventLeft = 0f; return; }
+        if (charge < 0.02f) { ventLeft = 0f; ventIntensity = 0f; StopWind(); return; }
         ventLeft -= deltaTime;
         float released = Mathf.Min(charge, ventPerSecond * ventIntensity * deltaTime);
         SpendHeat(released * heatToFull);
@@ -396,14 +409,36 @@ public sealed class BellowsCreature : Creature
         Vector3 mouth = Spout + forward * 0.3f;
         float range = gustRange * Mathf.Lerp(0.6f, 1.1f, Mathf.Clamp01(charge));
         float spread = Mathf.Tan(gustAngle * Mathf.Deg2Rad);
+        // Bodies are pushed by shared wind (Physics/Wind): the player keeps steering and walking motors keep working,
+        // instead of forces that motors overwrite and flings that took the controls away every step.
+        float wind = gustWind * Mathf.Clamp(charge, 0.15f, 1.3f) * Mathf.Sqrt(ventIntensity);
+        bool carried = IsCarried;
+        // Carried, start the stream a little further out so the player holding it is never inside their own gust.
+        Vector3 start = mouth + forward * (carried ? 0.5f : 0f);
+        PlaceWind(ref nearWind, "Bellows stream (near)", start + forward * (range * 0.225f), forward,
+            new Vector3(2f * (0.4f + range * 0.3f * spread), 2f * (0.4f + range * 0.3f * spread), range * 0.45f), wind);
+        PlaceWind(ref farWind, "Bellows stream (far)", start + forward * (range * 0.725f), forward,
+            new Vector3(2f * range * 0.8f * spread, 2f * range * 0.8f * spread, range * 0.55f), wind * 0.55f);
+        Rigidbody carrierBody = carried && Carrier != null ? Carrier.PlayerBody : null;
+        if (carrierBody != null && !carrierBody.isKinematic && carriedKick > 0f)
+            PlaceWind(ref kickWind, "Bellows kick", carrierBody.worldCenterOfMass, -forward, new Vector3(1.8f, 2.6f, 1.8f), wind * carriedKick);
+        else SetWind(kickWind, false);
+        LastPush = wind;
+
+        // Bubbles drift on their own leash rule, so they are tugged directly. Bodies in the cone are noted for tests.
         int count = ReflectionPhysics.OverlapCapsuleNonAlloc(mouth, mouth + forward * range, range * spread, hits, ~0, QueryTriggerInteraction.Collide);
         pushed.Clear();
-        var bubbles = new HashSet<TrappingBubble>();
+        lastPushedFalloff = -1f;
+        HashSet<TrappingBubble> bubbles = ventBubbles;
+        bubbles.Clear();
         for (int i = 0; i < count; i++)
         {
             Collider c = hits[i];
             if (c.transform.IsChildOf(transform)) continue;
-            Vector3 to = c.ClosestPoint(mouth) - mouth;
+            // ClosestPoint only works on primitive and convex colliders (it logs an error every call otherwise, which
+            // made the game slow while a stream touched mushrooms or decor with plain mesh colliders).
+            bool exact = !(c is MeshCollider mesh) || mesh.convex;
+            Vector3 to = (exact ? c.ClosestPoint(mouth) : c.ClosestPointOnBounds(mouth)) - mouth;
             if (to.sqrMagnitude < 1e-4f) to = c.bounds.center - mouth;
             float along = Vector3.Dot(to, forward);
             if (along < -0.3f || along > range) continue;
@@ -419,31 +454,51 @@ public sealed class BellowsCreature : Creature
             }
             Rigidbody other = c.attachedRigidbody;
             if (other == null || other == body || other.isKinematic || !pushed.Add(other)) continue;
-            float push = strength * falloff / Mathf.Sqrt(Mathf.Max(0.2f, other.mass));
-            // Another Bellows is mostly air: it catches the stream like a sail.
-            if (other.GetComponent<BellowsCreature>() != null) push *= 2.2f;
-            var player = other.GetComponent<SmoothFirstPersonController>();
-            if (player != null) player.Fling(other.linearVelocity + forward * push * deltaTime, 0.2f);
-            else other.AddForce(forward * push, ForceMode.Acceleration);
-            if (push > LastPush) LastPushed = other.name;
-            LastPush = Mathf.Max(LastPush, push);
+            if (falloff > lastPushedFalloff) { LastPushed = other.name; lastPushedFalloff = falloff; }
         }
-        // Push back: a grounded bellows digs in its legs, a floating one is driven backwards, a carried one shoves the player.
-        if (IsCarried)
-        {
-            Rigidbody carrierBody = Carrier != null ? Carrier.PlayerBody : null;
-            var controller = carrierBody != null ? carrierBody.GetComponent<SmoothFirstPersonController>() : null;
-            if (controller != null && !carrierBody.isKinematic)
-                controller.Fling(carrierBody.linearVelocity - forward * strength * 0.3f * deltaTime, 0.25f);
-        }
-        else body.AddForce(-forward * strength * (Floating ? 0.18f : 0.1f), ForceMode.Acceleration);
+        // Push back: a grounded bellows digs its legs in (a nudge well under its grip on the ground), a floating one
+        // is driven backwards like a let-go balloon. Carried, the kick wind above pushes the player instead.
+        if (!carried) body.AddForce(-forward * strength * (Floating ? 0.18f : 0.03f), ForceMode.Acceleration);
 
         if (Time.time >= nextRing)
         {
             nextRing = Time.time + Mathf.Lerp(0.16f, 0.06f, Mathf.Clamp01(charge * ventIntensity));
             EmitRing(mouth, forward, range, strength);
         }
-        if (ventLeft <= 0f) ventIntensity = 0f;
+        if (ventLeft <= 0f) { ventIntensity = 0f; StopWind(); }
+    }
+
+    private float lastPushedFalloff;
+
+    private void PlaceWind(ref WindArea area, string name, Vector3 centre, Vector3 direction, Vector3 size, float speed)
+    {
+        if (area == null)
+        {
+            // Not parented to the bellows: its scale and our own look must not bend the box, and it moves every step.
+            var go = new GameObject(name);
+            go.SetActive(false); // so the area does not build its streak visuals before they are turned off
+            area = go.AddComponent<WindArea>();
+            area.ShowVisuals = false; // the bellows draws its own air rings
+            area.EdgeSoftness = 0.6f;
+        }
+        area.Grip = gustGrip;
+        area.Speed = speed;
+        area.Size = size;
+        Vector3 up = Mathf.Abs(direction.y) > 0.95f ? Vector3.forward : Vector3.up;
+        area.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(direction, up));
+        SetWind(area, true);
+    }
+
+    private static void SetWind(WindArea area, bool on)
+    {
+        if (area != null && area.gameObject.activeSelf != on) area.gameObject.SetActive(on);
+    }
+
+    private void StopWind()
+    {
+        SetWind(nearWind, false);
+        SetWind(farWind, false);
+        SetWind(kickWind, false);
     }
 
     // Rings of air: loops of dotted light leaving the spout, widening and fading as they go.
@@ -532,6 +587,8 @@ public sealed class BellowsCreature : Creature
     private void OnCollisionEnter(Collision collision)
     {
         if (IsCarried || collision.rigidbody == null) return; // the ground and other still things do not squeeze it
+        // Fire drifting in is food, not a bump: blowing it straight away again made it impossible to feed.
+        if (collision.rigidbody.GetComponent<FireBubble>() != null) return;
         float speed = collision.relativeVelocity.magnitude;
         if (speed < bumpSpeed) return;
         Squeeze(Mathf.Clamp(speed / 5f, 0.4f, 1.8f), 0f, transform.forward, alongView: false);
@@ -541,6 +598,7 @@ public sealed class BellowsCreature : Creature
     {
         base.OnDisable();
         ventLeft = 0f;
+        StopWind();
     }
 
     private void OnDrawGizmos()
@@ -554,6 +612,7 @@ public sealed class BellowsCreature : Creature
 
     private void OnDestroy()
     {
+        foreach (WindArea area in new[] { nearWind, farWind, kickWind }) if (area != null) Destroy(area.gameObject);
         foreach (Mesh m in meshes) if (m != null) Destroy(m);
         if (membraneMaterial != null) Destroy(membraneMaterial);
         if (boneMaterial != null) Destroy(boneMaterial);

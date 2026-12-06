@@ -6,7 +6,7 @@ public static class CreatureBounds
     public static bool BelongsTo(Transform child, Transform root)
     {
         for (Transform current = child; current != null && current != root; current = current.parent)
-            if (current.GetComponent<Creature>() != null || current.GetComponent<SmoothFirstPersonController>() != null)
+            if (current.TryGetComponent(out Creature _) || current.TryGetComponent(out SmoothFirstPersonController _))
                 return false;
         return child == root || child.IsChildOf(root);
     }
@@ -23,7 +23,7 @@ public static class CreatureBounds
             Include(ref bounds, ref found, renderer.bounds);
         }
         // The player's procedural body is separate from the player hierarchy. Its capsule is authoritative.
-        if (root.GetComponent<SmoothFirstPersonController>() != null || !found)
+        if (root.TryGetComponent(out SmoothFirstPersonController _) || !found)
         {
             found = false;
             foreach (Collider collider in root.GetComponentsInChildren<Collider>())

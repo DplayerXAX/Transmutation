@@ -4,7 +4,8 @@ using UnityEngine;
 /// Tone Mesa (class kept as ToneCrate): a huge flat-topped lump of living rock (a generated mesa mesh with strata
 /// ledges, drawn with the terrain's own material, on the ground layer with a mesh collider: the player walks on it and
 /// climbs it with both hands like any rock face). It lies across the way (over the holes down into the floor tunnels).
-/// Glowing crystals in its sides show its note (count and colour: E violet 1, G gold 2, B teal 3, D rose 4).
+/// Glowing slit eyes in its sides show its note (count and colour: E violet 1, G gold 2, B teal 3, D rose 4); roots
+/// tipped with its light reach over the floor round its foot (living parts in <see cref="ToneCrateBody"/>).
 /// It never turns. When the conductor baton plays its note, it shoots off in a straight line along the axis nearest to
 /// the crosshair and slides on with inertia until it hits rock, then thumps; play again to move it on. Muted (another
 /// note sounding) it does not move.
@@ -43,6 +44,7 @@ public sealed class ToneCrate : CaveGlowCreature
     private Transform body;
     private Mesh mesh;
     private MeshCollider ownCollider;
+    private ToneCrateBody look;
     private readonly RaycastHit[] castHits = new RaycastHit[16];
 
     /// <summary>Sets it down on a floor point with a note.</summary>
@@ -96,8 +98,11 @@ public sealed class ToneCrate : CaveGlowCreature
         ownCollider = body.gameObject.AddComponent<MeshCollider>();
         ownCollider.sharedMesh = mesh;
 
-        // Its note: 1 to 4 glowing crystals half sunk in each side, in the note's colour.
+        // Its note: 1 to 4 glowing slit eyes in each side, in the note's colour (sync so the new collider is where the body is).
+        Physics.SyncTransforms();
         bandGlow = GlowMaterial(glowColor * 2.2f, 0.85f, 0.8f);
+        look = new ToneCrateBody(transform, size, height);
+        Material socket = InkMaterial(new Color(0.02f, 0.018f, 0.02f));
         int count = (int)note + 1;
         for (int f = 0; f < 4; f++)
         {
@@ -110,20 +115,23 @@ public sealed class ToneCrate : CaveGlowCreature
                 // Out along the side until the surface.
                 if (ownCollider.Raycast(new Ray(transform.position + local + dir * size, -dir), out RaycastHit hit, size * 2f))
                 {
-                    var crystal = Part(PrimitiveType.Sphere, body, transform.InverseTransformPoint(hit.point), new Vector3(0.35f, 0.5f, 0.35f), bandGlow);
-                    crystal.layer = 0;
+                    look.AddEye(body, transform.InverseTransformPoint(hit.point), transform.InverseTransformDirection(hit.normal), bandGlow, socket);
                 }
             }
         }
+        var rootSkin = OrganicMesh.Membrane("Tone mesa roots", new Color(0.045f, 0.042f, 0.05f), glowColor * 0.3f, 0.08f, 1.2f, 3f);
+        look.BuildRoots(mesh, MesaAround, rootSkin, GlowMaterial(glowColor * 2.4f, 0.9f, 1f));
         AddHalo(body, new Vector3(0f, height + 0.6f, 0f), 1.6f + size * 0.12f, 0.6f);
         AddLamp(body, size * 0.9f, 1.2f);
         lastGround = transform.position;
     }
 
     /// <summary>A rounded mesa: a superellipse in plan, flat top, steep sides with strata ledges, noisy skin.</summary>
+    private const int MesaAround = 40;
+
     private static Mesh MesaMesh(float width, float tall, float seed)
     {
-        const int around = 40, rings = 14;
+        const int around = MesaAround, rings = 14;
         var vertices = new System.Collections.Generic.List<Vector3>();
         var triangles = new System.Collections.Generic.List<int>();
         float half = width * 0.5f;
@@ -137,7 +145,7 @@ public sealed class ToneCrate : CaveGlowCreature
                 float u = t / 0.8f;
                 y = u * tall;
                 // Steep sides, wider at the foot, strata ledges every metre or so.
-                scale = 1.08f - 0.16f * u + 0.05f * Mathf.Round(Mathf.Sin(u * 9f + seed) * 1.5f) / 1.5f;
+                scale = 1.06f - 0.16f * u + 0.07f * Mathf.Round(Mathf.Sin(u * 9f + seed) * 1.5f) / 1.5f;
             }
             else
             {
@@ -151,12 +159,21 @@ public sealed class ToneCrate : CaveGlowCreature
                 float c = Mathf.Cos(a), sn = Mathf.Sin(a);
                 // Superellipse: a rounded square in plan.
                 float px = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.45f), pz = Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), 0.45f);
-                float lump = 1f + (Mathf.PerlinNoise(a * 1.7f + seed, y * 0.45f + seed) - 0.5f) * 0.22f;
-                vertices.Add(new Vector3(px * half * scale * lump, y + (Mathf.PerlinNoise(px * 2f + seed, pz * 2f) - 0.5f) * 0.3f * (t > 0.8f ? 1f : 0f), pz * half * scale * lump));
+                float h = Mathf.Clamp01(y / tall);
+                float lump = 1f + (Mathf.PerlinNoise(a * 1.7f + seed, y * 0.45f + seed) - 0.5f) * 0.26f;
+                // Uneven lobes round the plan, a bulging overhang on one side, and the whole lump leans and twists as it rises.
+                float lobes = 1f + 0.06f * Mathf.Sin(2f * a + seed) + 0.04f * Mathf.Sin(3f * a + seed * 1.3f);
+                float bulge = 1f + 0.07f * Mathf.Sin(h * Mathf.PI) * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(a - seed)), 3f);
+                float k = Mathf.Min(1.1f, scale * lump * lobes * bulge);
+                float twist = 0.22f * h;
+                float tx = px * half * k, tz = pz * half * k;
+                float rx = tx * Mathf.Cos(twist) - tz * Mathf.Sin(twist), rz = tx * Mathf.Sin(twist) + tz * Mathf.Cos(twist);
+                Vector2 lean = new Vector2(Mathf.Cos(seed), Mathf.Sin(seed)) * (0.35f * h * h);
+                vertices.Add(new Vector3(rx + lean.x, y + (Mathf.PerlinNoise(px * 2f + seed, pz * 2f) - 0.5f) * 0.3f * (t > 0.8f ? 1f : 0f), rz + lean.y));
             }
         }
         int top = vertices.Count;
-        vertices.Add(new Vector3(0f, tall + 0.3f, 0f));
+        vertices.Add(new Vector3(Mathf.Cos(seed) * 0.35f, tall + 0.3f, Mathf.Sin(seed) * 0.35f));
         int bottom = vertices.Count;
         vertices.Add(new Vector3(0f, 0f, 0f));
         for (int j = 0; j < rings; j++)
@@ -275,6 +292,13 @@ public sealed class ToneCrate : CaveGlowCreature
         wobble = Mathf.MoveTowards(wobble, 0f, deltaTime * 2f);
         if (body != null) body.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 25f) * wobble * 0.03f, 0f);
         if (bandGlow != null) bandGlow.SetFloat("_Glow", shownGlow * (0.7f + flash * 2f));
+        look?.Animate(deltaTime, velocity, flash, thump, transform.position.y + 0.3f);
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        look?.Dispose();
     }
 
     // The nearest rock ahead that is not the mesa itself.

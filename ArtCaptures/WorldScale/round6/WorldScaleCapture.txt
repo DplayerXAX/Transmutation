@@ -1,0 +1,24 @@
+world complete True after 15 s
+scale decor: baked into the scene
+sight spawn (in between, eye y 8, farthest floor cell seen 501 m): between 15%, north ruins 3%
+sight spawn_exit (in between, eye y 5, farthest floor cell seen 474 m): between 11%, north ruins 4%
+sight flower_east (in between, eye y 12, farthest floor cell seen 305 m): between 9%, north ruins 3%
+sight flower_west (in mountain, eye y 37, farthest floor cell seen 356 m): between 13%, north ruins 5%
+sight basin_rim_west (in between, eye y -28, farthest floor cell seen 308 m): between 8%, north ruins 2%
+sight basin_floor (in between, eye y -21, farthest floor cell seen 396 m): between 12%, north ruins 4%
+sight goo_plain (in between, eye y 12, farthest floor cell seen 437 m): between 13%, north ruins 1%
+sight west_zone (in between, eye y 8, farthest floor cell seen 363 m): between 5%, north ruins 9%
+sight east_zone (in between, eye y 8, farthest floor cell seen 408 m): between 4%, north ruins 6%
+sight south_east_forest (in between, eye y 17, farthest floor cell seen 15 m): between 0%
+seam probe flower/basin band (x -20..20, z -10..90): no decor
+game camera: fov 62, far 1000
+1_spawn: eye (-174.0, 7.7, -105.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r1_spawn_east: eye (-134.0, 7.5, -112.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r2_goo_to_east: eye (10.0, 16.6, -160.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r3_goo_to_west: eye (-20.0, 6.8, -150.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r4_west_saddle: eye (-72.0, 16.5, -165.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r5_west_saddle_climb: eye (-112.0, 6.8, -168.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r6_west_gap: eye (-82.0, 7.4, -212.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r7_east_saddle: eye (83.0, 19.5, -146.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r8_nw_saddle: eye (-203.0, 16.6, -23.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+r9_overview: eye (0.0, 140.2, -20.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True

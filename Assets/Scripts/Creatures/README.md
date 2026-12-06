@@ -427,24 +427,54 @@ and wraps over edges); a blocked step is not taken, so they hold still instead o
 
 | Creature | Body (what it can do) | Chain | Baton guide |
 | --- | --- | --- | --- |
-| `GlimLantern` (cyan) | small floating bulb, black fins, trailing threads: a lamp that flies | drifts to Bell Snails and circles their shells; flees the Maw's voice; eaten by the Maw, buds again from a snail after `regrowSeconds` | flies straight to the crosshair at the distance it was picked at |
+| `GlimLantern` (cyan) | glowing heart in a black skin bell that swims like a jelly, trailing glowing tentacles: a lamp that flies | drifts to Bell Snails and circles their shells; flees the Maw's voice; eaten by the Maw, buds again from a snail after `regrowSeconds` | flies straight to the crosshair at the distance it was picked at |
 | `LureMaw` (magenta) | long black crawler, lit mouth and teeth, glowing lure on a stalk | hunts by ear: crawls to the loudest Glim it hears (`hearing` x their reach), eats one in reach, rests `restSeconds`; its voice scares Glims and shuts snails | crawls over floors (not walls) to the rock the crosshair points at |
-| `BellSnail` (amber) | coiled glowing shell on a slow foot: a lantern on the wall | marks the way; Glims feed round it; shuts its shell (light out) while it hears the Maw | creeps along walls and ceilings towards the crosshair point |
+| `BellSnail` (amber) | gnarled coiled shell glowing through holes in a black crust, on a soft slug body: a lantern on the wall | marks the way; Glims feed round it; shuts its shell (light out) while it hears the Maw | creeps along walls and ceilings towards the crosshair point |
 | (2026-11-18) | creatures answer the baton much faster (Glim 7, Maw 5, snail 2.6 m/s, mesa kick 9 m/s); mesas now vary in size, and heavy ones need Note Seeds of their note | | |
 | (notes) | every species has a note in `Assets/Resources/CreatureNotes.asset` (`CreatureNoteTable`): E drifting and glowing things, G growing things and grazers, B stone, water and slow bodies, D fire and hunters; mesas keep their own | changing note shows a small note over nearby creatures of that note, of any species; while a note plays, other species in reach drop out of the music | only cave glow creatures walk to the crosshair so far |
 | (guiding) | `CaveGlowCreature.GuidedTarget`: when the way is blocked or a guided creature stops making progress, it searches a route (Glims through open air; snails and the Maw along rock with their own `Crawl` rules, at most one search a frame, 700 points). No route: it goes as near as it can and waits | | |
-| `ToneCrate` = **Tone Mesa** (its note's colour) | huge flat-topped lump of living rock (generated mesa mesh about 7 x 4.5 x 7 m with strata ledges, the terrain's own material, on the ground layer with a mesh collider: walk on it, climb it with both hands), lying over the holes into the floor tunnels; 1-4 glowing crystals in each side show its note | never turns; its note slides it in a straight line along the axis nearest the crosshair, with inertia, until it hits rock and thumps; the thump brings the Lure Maw to look, shuts Bell Snails, scatters Glims | slides towards the crosshair point (one push per note, on the beat); `Play_Crate_<note>` / `Play_Crate_Thump` |
+| `ToneCrate` = **Tone Mesa** (its note's colour) | huge flat-topped lump of living rock (generated mesa mesh about 7 x 4.5 x 7 m with strata ledges, the terrain's own material, on the ground layer with a mesh collider: walk on it, climb it with both hands), lying over the holes into the floor tunnels; it leans, twists and bulges; 1-4 glowing slit eyes in each side show its note, and roots tipped with its light reach over the floor | never turns; its note slides it in a straight line along the axis nearest the crosshair, with inertia, until it hits rock and thumps; the thump brings the Lure Maw to look, shuts Bell Snails, scatters Glims | slides towards the crosshair point (one push per note, on the beat); `Play_Crate_<note>` / `Play_Crate_Thump` |
+
+Looks (2026-12-06, code-built, gameplay unchanged; helpers in `OrganicMesh`, incl. `SoftChain` for lagging tentacles/roots):
+- `GlimLanternBody`: a lumpy glowing heart inside a black membrane bell with a scalloped rim and rim lights. The bell
+  squeezes crown to rim (a jelly swim), faster the faster it flies, slow and shallow when muted; light leaks through small
+  drifting tears. Five glowing tentacles are world-space soft chains (lag behind turns, flick on each squeeze) with a bead
+  of light sliding down each. Budding again resets them. Replaces the old fins and LineRenderer threads.
+- `BellSnailBody`: a spiral tube shell with growth ridges; an amber glowing tube inside a black crust with big drifting
+  tears, so the light shows through holes that crawl. Shutting in closes the holes (`_TearAmount` 0.32 -> 0.03), draws
+  the slug body back under the shell and pulls in the two eye stalks and two feelers. A wave runs along the sole while it
+  creeps; the stalks swing against turns and spring back.
+- `ToneCrateBody`: note crystals became slit eyes in dark sockets (blink, squint while sliding, clench at a thump, open
+  wide at its note). Nine root chains from the foot lie over the floor with note-coloured tips; they drag behind a slide
+  and flinch at a thump (purely visual, no colliders). The mesa mesh itself now has uneven lobes, a bulge, a lean and a
+  twist (radius capped at 1.1 x half width, so the slide box cast still fits); the collider uses the same mesh.
+- All skip rebuilding while not seen. Membrane parts are fogged like the rock, so in the black fog only the glowing
+  parts read from far away.
 
 A Glim can be carried (RMB) as a lantern: it widens the sight in the tunnels and opens the skeleton's fist that holds
 the conductor baton (see Movement README). Playing a Glim alone calls the Maw from far away; muting a Glim hides it
 from the Maw; muting the Maw stops it and lets the snails open.
 
+**BellowsCreature** — heat-drinking bladder that blows a stream of shared wind; see [BellowsREADME.md](BellowsREADME.md).
+
 **EchoBat** (2026-11-29) — a small sleepy dark bat with glowing violet ears, carried like the Rewind Coil. One is
 placed beside every Rewind Coil a scene starts with (`EchoBat.PlaceBesideCoils`, at scene load; `AutoPlace` off stops it).
 LMB while carried: it screeches, one echo scan (`EchoSight.Scan`, see `Assets/Rendering/EchoSight/README.md`): a wave
 runs out 60 m and what it touches shows as outlines for ~4 s, then fades back to the normal view. Each screech costs a
-charge (`maxCharges` 3, the dots on its chest; one regrows every `chargeRegrowSeconds`, 10 s); with none its ears go dim. Set down, it folds its wings and stays (physics body,
+charge (`maxCharges` 3, the violet beads down its spine; one regrows every `chargeRegrowSeconds`, 10 s); with none its ears droop and dim. Set down, it folds its wings and stays (physics body,
 held still until the ground under it exists, like the coil).
+Look (`EchoBatVisuals`, 2026-12-06, built in code, no prefab): a lumpy ink body with the head grown out of it, two
+cupped ears whose hollow glows violet, membrane wings with small drifting tears stretched over pale finger bones, and the
+charge beads half sunk in the back. Skin uses the Tentacle Creature's `Capstone/Creatures/Membrane` shader (back faces
+show the coloured inner flesh), bones use `TentacleLines`. Every part follows its own smoothed target with its own delay
+(outer fingers after inner ones, one ear after the other), and wing and finger points are pushed out of the body, so it
+folds round itself without clipping. Resting it breathes, flicks an ear now and then and slowly stretches its wings every
+9-18 s; carried it holds them half open with a slow flutter. A screech runs light up the spine beads (tail to neck), flares
+the ears, throws the head back then lunges, beats the wings once with a wave out to the tips, and sends three broken violet
+rings out of the mouth (toward where the holder looks). Dead: wings half spread and limp, ears down, glow out; it settles
+for 2 s then holds still. Paused (bubble, frozen, dormant) it holds its pose. Meshes skip rebuilding while not seen.
+Shared helpers are in `OrganicMesh` (also used by the Flash Bloom). Shaders are found by name: the Membrane and
+TentacleLines shaders reach a build only through materials that use them (the Tentacle Creature prefab).
 
 **Cave Parachute** (`CaveParachute`, 2026-12-01) — a pale, see-through jelly that floats in slow boid schools.
 They drift slowly sideways and bob up faster with pulses of the bell. LMB on one startles it a short way along its drift.
@@ -455,6 +485,12 @@ ramps, slides under sloping roofs and is blocked by walls; standing still it onl
 Rewind Coil, camera (2026-12-05): the rewind moves the player from the coil's own `Update`, so it calls
 `SmoothFirstPersonController.SnapCameraToEye()` right after each move and on landing. Without it the view trailed one
 frame behind (about half a metre at reel speed) and showed the player's own capsule from outside.
+
+Rewind Coil, straight thread (2026-12-06, replaces the recorded path described above): the thread is one straight line
+from the mark to the current position (no path samples). `maxThread` (30 m) is its longest length: pulled past it, it
+rewinds by itself (takes a bead if there is one, happens anyway; if a rewind is not possible, e.g. while riding, the
+thread just snaps). From 70% of the length the line is drawn thinner and paler (taut). The way back is built at rewind
+time (`BuildReturnPath`): straight along the thread, or bowed upwards (2-16 m apex) when scenery is in the way.
 
 **CaveHarvestItem** (in `Scripts/World`) — fruit and flowers. Not alive; uses `Creature` only so pickup,
 prompts and carry work.

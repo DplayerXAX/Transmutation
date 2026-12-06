@@ -92,6 +92,7 @@ public sealed class FireFlower : Creature
     private MaterialPropertyBlock visualProperties;
     // What is actually drawn: the marching-cubes chunks built under this flower at runtime, all using the flower material.
     private readonly List<Renderer> heatRenderers = new List<Renderer>();
+    private readonly List<Renderer> rendererScan = new List<Renderer>();
     private float nextRendererScan;
 
     [Header("Runtime State (Read Only)")]
@@ -274,11 +275,15 @@ public sealed class FireFlower : Creature
     private void UpdatePresentation(float deltaTime)
     {
         // Chunks appear and are rebuilt while the shapes spread, so look for new ones now and then.
-        if (Time.time >= nextRendererScan || heatRenderers.Exists(r => r == null))
+        bool lost = false;
+        for (int i = 0; i < heatRenderers.Count && !lost; i++) lost = heatRenderers[i] == null;
+        if (Time.time >= nextRendererScan || lost)
         {
             nextRendererScan = Time.time + 0.5f;
             heatRenderers.Clear();
-            foreach (Renderer candidate in GetComponentsInChildren<Renderer>(true))
+            // Reused list: this runs twice a second per flower (it allocated a new array each time).
+            GetComponentsInChildren(true, rendererScan);
+            foreach (Renderer candidate in rendererScan)
                 if (candidate.sharedMaterial != null && candidate.sharedMaterial.HasProperty(HeatId) && CreatureBounds.BelongsTo(candidate.transform, transform))
                     heatRenderers.Add(candidate);
             if (flowerRenderer != null && !heatRenderers.Contains(flowerRenderer)) heatRenderers.Add(flowerRenderer);

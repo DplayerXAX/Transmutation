@@ -37,6 +37,7 @@ public sealed class FlashBloom : Creature
             sac.gameObject.AddComponent<GlowBeeLight>().Configure(sac.GetComponent<Renderer>(),
                 new Color(0.85f, 0.95f, 1f), 16f);
         if (!TryGetComponent<FlashBloomVisuals>(out _)) gameObject.AddComponent<FlashBloomVisuals>();
+        if (!TryGetComponent<FlashBloomBody>(out _)) gameObject.AddComponent<FlashBloomBody>();
         Damaged += OnDamaged;
     }
 

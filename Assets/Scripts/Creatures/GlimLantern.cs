@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Glim Lantern: a small floating cyan bulb with four black fins and a skirt of trailing threads. It is a living
-/// lamp: its light reaches a few metres and can be carried (RMB) to see further in the tunnels.
+/// Glim Lantern: a small floating cyan heart inside a black skin bell that swims like a jelly, trailing soft glowing
+/// tentacles (look in <see cref="GlimLanternBody"/>). It is a living lamp: its light reaches a few metres and can be carried (RMB) to see further in the tunnels.
 /// Chain: it drifts to Bell Snails (feeds round their amber shells), flees the Lure Maw's voice, and is the Maw's prey.
 /// Baton: played alone it floats straight to the guide point (it flies, so it can cross gaps and climb shafts).
 /// Eaten, it bursts and a new one buds from a Bell Snail a while later.
@@ -23,9 +23,7 @@ public sealed class GlimLantern : CaveGlowCreature
     public override Vector3 AimPoint => body != null ? body.position : transform.position;
 
     private Transform body;
-    private readonly Transform[] fins = new Transform[4];
-    private LineRenderer[] threads;
-    private Vector3[][] threadPoints;
+    private GlimLanternBody look;
     private Vector3 velocity, home, wander;
     private float wanderTimer, phase, regrow;
     private bool wasCarried;
@@ -47,33 +45,10 @@ public sealed class GlimLantern : CaveGlowCreature
         sphere = gameObject.AddComponent<SphereCollider>();
         sphere.radius = size * 0.7f;
 
-        Material glow = GlowMaterial(glowColor * 2.2f, 0.9f, 1.4f);
-        Material ink = InkMaterial(new Color(0.03f, 0.03f, 0.035f));
         body = new GameObject("Bulb").transform;
         body.SetParent(transform, false);
-        Part(PrimitiveType.Sphere, body, Vector3.zero, new Vector3(1f, 1.15f, 1f) * size, glow);
-        Part(PrimitiveType.Sphere, body, new Vector3(0f, size * 0.55f, 0f), new Vector3(0.55f, 0.3f, 0.55f) * size, ink); // cap
-        for (int i = 0; i < 4; i++)
-        {
-            var pivot = new GameObject("Fin").transform;
-            pivot.SetParent(body, false);
-            pivot.localPosition = new Vector3(0f, size * 0.3f, 0f);
-            pivot.localRotation = Quaternion.Euler(0f, i * 90f + 45f, 0f);
-            Part(PrimitiveType.Cube, pivot, new Vector3(0f, 0f, size * 0.55f), new Vector3(0.02f, size * 0.35f, size * 0.7f), ink);
-            fins[i] = pivot;
-        }
-        Material threadMat = LineGlowMaterial();
-        threads = new LineRenderer[5];
-        threadPoints = new Vector3[5][];
-        for (int i = 0; i < threads.Length; i++)
-        {
-            threads[i] = Line(transform, "Thread", threadMat, 0.012f, 7);
-            threads[i].widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0.2f);
-            threads[i].startColor = glowColor * 1.4f;
-            threads[i].endColor = glowColor * 0.3f;
-            threadPoints[i] = new Vector3[7];
-            for (int k = 0; k < 7; k++) threadPoints[i][k] = transform.position - Vector3.up * k * 0.08f;
-        }
+        look = new GlimLanternBody(body, size, GlowMaterial(glowColor * 2.2f, 0.9f, 1.4f),
+            GlowMaterial(glowColor * 0.8f, 0.5f, 1.2f), GlowMaterial(glowColor * 2.6f, 1f, 1f), glowColor);
         AddHalo(body, Vector3.zero, 2.4f, 0.9f);
         AddLamp(body, 5.5f, 1.6f);
         renderers = GetComponentsInChildren<Renderer>();
@@ -150,29 +125,14 @@ public sealed class GlimLantern : CaveGlowCreature
 
     private void Animate(float deltaTime)
     {
-        float flap = Muted ? 0.15f : 1f;
-        for (int i = 0; i < 4; i++)
-        {
-            float a = Mathf.Sin(Time.time * 4.2f + phase + i * 0.4f) * 25f * flap;
-            fins[i].localRotation = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Quaternion.Euler(-20f + a, 0f, 0f);
-        }
         body.localRotation = Quaternion.Euler(velocity.z * 12f, 0f, -velocity.x * 12f);
-        // Threads trail behind: each point follows the one before it, a little later.
-        Vector3 root = body.position - body.up * size * 0.5f;
-        for (int i = 0; i < threads.Length; i++)
-        {
-            float a = i * Mathf.PI * 2f / threads.Length;
-            Vector3[] pts = threadPoints[i];
-            pts[0] = root + (body.right * Mathf.Cos(a) + body.forward * Mathf.Sin(a)) * size * 0.3f;
-            for (int k = 1; k < pts.Length; k++)
-            {
-                Vector3 hang = pts[k - 1] - Vector3.up * 0.075f + Vector3.right * Mathf.Sin(Time.time * 1.7f + k * 0.6f + i) * 0.012f;
-                pts[k] = Follow(pts[k], hang, 9f - k, deltaTime);
-                Vector3 off = pts[k] - pts[k - 1];
-                if (off.magnitude > 0.09f) pts[k] = pts[k - 1] + off.normalized * 0.09f;
-            }
-            threads[i].SetPositions(pts);
-        }
+        look.Animate(deltaTime, velocity, Muted, shownGlow);
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        look?.Dispose();
     }
 
     /// <summary>Taken by the Lure Maw: bursts and goes dark, to bud again later.</summary>
@@ -201,8 +161,7 @@ public sealed class GlimLantern : CaveGlowCreature
         transform.position = at;
         home = wander = at;
         velocity = Vector3.zero;
-        for (int i = 0; i < threads.Length; i++)
-            for (int k = 0; k < threadPoints[i].Length; k++) threadPoints[i][k] = at - Vector3.up * k * 0.08f;
+        look.ResetArms();
         Hidden = false;
         shownGlow = 0f;
         sphere.enabled = true;

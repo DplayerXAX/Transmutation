@@ -284,26 +284,73 @@ public sealed class ReverseWaterfall : MonoBehaviour, IWaterVolume
     private static Rigidbody playerBody;
 
     /// <summary>Physics step (WaterTerrain.FixedUpdate).</summary>
+    private int ledgeCursor;
+    private bool passAllSolid;
+    private readonly List<Creature> inside = new List<Creature>();
+    private float nextInsideScan;
+
+    private static readonly Unity.Profiling.ProfilerMarker MarkLedges = new Unity.Profiling.ProfilerMarker("Fall.Ledges"),
+        MarkScan = new Unity.Profiling.ProfilerMarker("Fall.Scan"), MarkTouch = new Unity.Profiling.ProfilerMarker("Fall.Touch");
+
     public void Step(float dt)
+    {
+        using (MarkLedges.Auto()) StepLedges();
+        if (player == null) { player = FindFirstObjectByType<SmoothFirstPersonController>(); playerBody = player != null ? player.GetComponent<Rigidbody>() : null; }
+        using (MarkScan.Auto()) ScanInside();
+        using (MarkTouch.Auto()) TouchInside(dt);
+    }
+
+    private void StepLedges()
     {
         // Ledges: one small step now and then, on one ledge at a time.
         if (Time.time >= nextGrow && ledges.Count > 0)
         {
             nextGrow = Time.time + growInterval;
-            bool grew = false;
-            foreach (Ledge l in ledges)
+            // At most a few density samples per tick (each is a full density-field evaluation in a volume world):
+            // a cursor walks the ledge points, and once a whole pass finds them all solid the check slows to every
+            // 30 s (it used to sample every point of every ledge every 3 s, a periodic hitch; 2026-12-06).
+            int total = 0;
+            foreach (Ledge l in ledges) total += l.centres.Length;
+            for (int k = 0; k < 4 && total > 0; k++)
             {
-                for (int i = 0; i < l.centres.Length && !grew; i++)
-                    if (!Solid(l.centres[i])) { Grow(l, i, 0.45f); grew = true; }
-                if (grew) break;
+                if (ledgeCursor >= total) { ledgeCursor = 0; if (passAllSolid) { nextGrow = Time.time + 30f; break; } passAllSolid = true; }
+                int index = ledgeCursor++;
+                Ledge l = null; int i = index;
+                foreach (Ledge candidate in ledges) { if (i < candidate.centres.Length) { l = candidate; break; } i -= candidate.centres.Length; }
+                if (l == null || Solid(l.centres[i])) continue;
+                Grow(l, i, 0.45f);
+                passAllSolid = false;
+                ledgeCursor = index; // keep growing this point until it is rock
+                break;
             }
         }
-        if (player == null) { player = FindFirstObjectByType<SmoothFirstPersonController>(); playerBody = player != null ? player.GetComponent<Rigidbody>() : null; }
+    }
+
+    private void ScanInside()
+    {
         // The player is carried up the fall by FallLift (it used to be knocked out sideways).
-        IReadOnlyList<Creature> creatures = CreatureRegistry.All;
-        for (int i = 0; i < creatures.Count; i++)
+        // Only creatures in or near the column's bounds, listed ten times a second: scanning every creature on the
+        // map each physics step cost about 1 ms per step in Scene_World (2026-12-06).
+        if (Time.time >= nextInsideScan)
         {
-            Creature c = creatures[i];
+            nextInsideScan = Time.time + 0.1f;
+            inside.Clear();
+            Bounds near = bounds;
+            near.Expand(6f);
+            IReadOnlyList<Creature> all = CreatureRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Creature c = all[i];
+                if (c != null && !CreatureSimulation.IsDistanceDormant(c) && near.Contains(c.transform.position)) inside.Add(c);
+            }
+        }
+    }
+
+    private void TouchInside(float dt)
+    {
+        for (int i = 0; i < inside.Count; i++)
+        {
+            Creature c = inside[i];
             if (c == null || !c.isActiveAndEnabled || c.IsDead) continue;
             Vector3 p = c.transform.position;
             if (!bounds.Contains(p)) continue;

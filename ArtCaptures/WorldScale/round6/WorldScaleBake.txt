@@ -1,0 +1,41 @@
+bake started 2026/12/6 10:40:37
+built: giants 9; ridges: 9 walls, 563 m (West wall south 54 m; West wall 107 m; West gap screen W 24 m; West gap screen E 24 m; East wall south 66 m; East wall 123 m; East gap screen W 24 m; East gap screen E 24 m; North-west wall 117 m); colliders inside them: World — combined map/Dense silk tree 339 - Silk tree 67 · 3 crowns + 1 buds x5, World — combined map/Dense silk tree 688 - Silk tree 33 · 1 crowns + 0 buds x3, World — combined map/Silk tree 78 · 2 crowns + 2 buds x3, World — combined map/Dense silk tree 183 - Silk tree 07 · 1 crowns + 2 buds x3, World — combined map/Dense silk tree 217 - Silk tree 52 · 2 crowns + 0 buds x3, World — combined map/Dense silk tree 546 - Silk tree 43 · 1 crowns + 1 buds x3, World — combined map/Dense silk tree 661 - Silk tree 40 · 2 crowns + 2 buds x3, World — combined map/Dense silk tree 302 - Silk tree 34 · 3 crowns + 0 buds x2, World — combined map/Dense silk tree 249 - Silk tree 80 · 1 crowns + 1 buds x2, World — combined map/Food 47 x2; lifted 338 objects onto the walls (up to 26.7 m), 199 left deep inside; landforms: 3 arches, 2 buttes, 9 spurs, 19 spires, 103 tall flora, 196 boulders (arch Arch Gate at (209, -64) span 37 m, 21 m high; arch Rib Spurs at (-207, 84) span 31 m, 22 m high; no room for the Hoodoo Field arch (no ground x272, on the mountain x156, decor cell x68, steep x23, collider Decor_NeedleBeards_3 x9); no room for the North-east pocket arch (no ground x254, excluded x217, on the mountain x72, decor cell x33, steep x13); arch Lantern Grove at (133, -173) span 24 m, 16 m high; butte Rib Spurs at (-158, 82) top 23 m across, 19 m high; butte Arch Gate at (169, -102) top 28 m across, 12 m high; no room for the North-east pocket butte (no ground x219, excluded x151, uneven x89, collider Colony cap x32, collider Giant cap x8); spur misses: no ground x1645, decor cell x997, excluded x84, collider Arch Rib Spurs x19, collider Spur 0 x10); seams: 3 swells, 48 mixed clumps (382 pieces), 15 drift lines (567 m, 322 pieces; 313k vertices); by seam: flower field / mushroom basin 13, Rib Spurs / spawn forest 1, Lantern Grove / south-east forest 8, Goo plain / mushroom basin 3, Goo plain / flower field 10, Rib Spurs / flower field 10, Goo plain / spawn forest 11, Arch Gate / south-east forest 5, Arch Gate / mushroom basin 5; swell misses: decor cell x204, no ground x150, steep x126, excluded x96, placed x15; large 30; medium clumps 100 (575 medium + 404 small pieces, 393 meshes, 597k vertices)
+meshes: Pieces 39
+meshes: Giant stalk 0 1
+meshes: Giant stalk 1 1
+meshes: Giant stalk 2 1
+meshes: Giant stalk 3 1
+meshes: Giant stalk 4 1
+meshes: Giant stalk 5 1
+meshes: Giant stalk 6 1
+meshes: Giant stalk 7 1
+meshes: Giant stalk 8 1
+meshes: Ridges 9
+meshes: Landforms 191
+meshes: Seams 117
+meshes: Young stalk 0 1
+meshes: Young stalk 1 1
+meshes: Young stalk 2 1
+meshes: Young stalk 4 1
+meshes: Young stalk 8 1
+meshes: Young stalk 9 1
+meshes: Young stalk 10 1
+meshes: Young stalk 11 1
+meshes: Young stalk 12 1
+meshes: Young stalk 13 1
+meshes: Young stalk 14 1
+meshes: Young stalk 16 1
+meshes: Young stalk 17 1
+meshes: Young stalk 18 1
+meshes: Young stalk 20 1
+meshes: Young stalk 23 1
+meshes: Young stalk 24 1
+meshes: Young stalk 25 1
+meshes: Young stalk 27 1
+meshes: Young stalk 29 1
+meshes: Medium clumps 279
+objects lifted onto the walls: 338 (of 338)
+saved 26 materials, 664 meshes (1189k vertices), prefab ok True
+scene objects lifted onto the walls: 333, not found in the saved scene (made at runtime): 5
+placed in Assets/Scenes/Scene_World.unity: 664 renderers, 0 missing meshes or materials, baked True
+exit 0
