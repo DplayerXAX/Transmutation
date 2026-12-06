@@ -55,6 +55,7 @@ public static class WorldForestOysterTrees
             int index = 0;
             foreach (var tree in trees)
             {
+                if(tree.GetComponent<OysterBakedGiant>() != null || tree.GetComponent<OysterSlenderTree>() != null){index++;continue;}
                 var group = tree.GetComponentInParent<LODGroup>(true);
                 float height = tree.height;
                 int layers = Layers(heights[tree]);

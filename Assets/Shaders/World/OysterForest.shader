@@ -61,7 +61,7 @@ Shader "Capstone/World/Midnight Bubble Oyster"
             };
             struct Varyings {
                 float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0;
-                half3 normalWS:TEXCOORD1; float2 uv:TEXCOORD2; half zone:TEXCOORD3; float2 capDirection:TEXCOORD4;
+                half3 normalWS:TEXCOORD1; float2 uv:TEXCOORD2; half zone:TEXCOORD3; float2 capDirection:TEXCOORD4; half capOffset:TEXCOORD5;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             Varyings Vert(Attributes v)
@@ -70,7 +70,7 @@ Shader "Capstone/World/Midnight Bubble Oyster"
                 o.positionWS=TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS=TransformWorldToHClip(o.positionWS);
                 o.normalWS=TransformObjectToWorldNormal(v.normalOS);
-                o.uv=v.uv; o.zone=v.color.a;
+                o.uv=v.uv; o.zone=v.color.a; o.capOffset=v.color.r<.7?v.color.r:.85;
                 float theta=v.uv.x*6.2831853; o.capDirection=float2(cos(theta),sin(theta));
                 return o;
             }
@@ -112,8 +112,9 @@ Shader "Capstone/World/Midnight Bubble Oyster"
                 {
                     // Recover distance from the actual ellipse centre; UVs originate at the stalk tail.
                     float sine=direction.y, cosine=direction.x;
-                    float reach=.85*cosine+sqrt(max(0,1-.85*.85*sine*sine));
-                    float2 centred=float2(cosine*reach*i.uv.y-.85,sine*reach*i.uv.y);
+                    float offset=i.capOffset;
+                    float reach=offset*cosine+sqrt(max(0,1-offset*offset*sine*sine));
+                    float2 centred=float2(cosine*reach*i.uv.y-offset,sine*reach*i.uv.y);
                     float radius=saturate(length(centred));
                     half edge=smoothstep(1-_CapEdgeWidth,1,radius);
                     color=lerp(_CapCenterColor.rgb,_CapEdgeColor.rgb,edge)*diffuse;

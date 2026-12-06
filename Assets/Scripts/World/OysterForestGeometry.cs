@@ -6,8 +6,29 @@ public static class OysterForestGeometry
     public const float RadiusRatio = .21f;
     public const float DomeHeight = .30f;
     public static int Layers(float worldHeight) => worldHeight < 5.5f ? 1 : worldHeight < 9f ? 2 : worldHeight < 12.5f ? 3 : 4;
-    public static float LayerScale(int layer, int count) => count == 1 ? 1 : Mathf.Lerp(.35f, 1, layer / (float)(count - 1));
+    public static float LayerScale(int layer, int count, bool giant = false) => count == 1 || layer==count-1 ? 1 : giant ? Mathf.Lerp(.22f,.52f,count<=2?0:layer/(float)(count-2)) : Mathf.Lerp(.35f,1,layer/(float)(count-1));
+    public static float LayerLevel(int layer,int count,bool giant=false) => count==1 || layer==count-1 ? 1 : giant ? Mathf.Lerp(.16f,.62f,count<=2?0:layer/(float)(count-2)) : Mathf.Lerp(.34f,1,layer/(float)(count-1));
     public static float Aspect(int variant, int layer) => Mathf.Lerp(.64f, 1f, ((variant * 7 + layer * 3) % 11) / 10f);
+
+    // Deterministic per-layer pitch; both LODs and clearance use the same hinge rotation.
+    public static float TiltDegrees(int variant, int layer, int layers) => OysterForestSettings.Current.Tilt(variant, layer, layers);
+
+    public static Vector3 Attachment(Vector3 foot, float height, float width, int variant, float bearing, int layer, int layers, float stemRadius = 0, bool giant = false)
+    {
+        float stemHeight = height - height * RadiusRatio * width * DomeHeight;
+        float level = LayerLevel(layer,layers,giant);
+        var at = Spine(foot, stemHeight, variant * 2.399963f + bearing, level);
+        if (giant && layer < layers - 1) { float angle = variant * 2.399963f + bearing + layer * (123 + variant % 5 * 6) * Mathf.Deg2Rad; at += new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle)) * StalkRadius(stemRadius,level,true) * .90f; }
+        return at;
+    }
+
+    public static float CapOffset(bool giant,int layer,int layers) => giant && layer==layers-1 ? .45f : .85f;
+
+    public static float StalkRadius(float radius, float t, bool giant)
+    {
+        float flesh=1.05f+.48f*Mathf.Pow(1-t,5)-.26f*t;
+        return radius*(flesh+(giant?.12f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.86f,1,t)):0));
+    }
 
     static Vector3 Spine(Vector3 foot, float height, float phase, float t)
     {
@@ -15,7 +36,7 @@ public static class OysterForestGeometry
         return foot + new Vector3(Mathf.Cos(phase) * bend, height * t, Mathf.Sin(phase) * bend);
     }
 
-    public static Mesh Build(Vector3 foot, float height, float stemRadius, int variant, bool distant, bool crown, int layers, float widthScale = 1f, float bearing = 0f)
+    public static Mesh Build(Vector3 foot, float height, float stemRadius, int variant, bool distant, bool crown, int layers, float widthScale = 1f, float bearing = 0f, int onlyLayer = -1, bool collision = false, bool giant = false)
     {
         var b = new SilkForestGeometry.MeshBuffer();
         float phase = variant * 2.399963f + bearing;
@@ -25,16 +46,26 @@ public static class OysterForestGeometry
         if (!crown)
         {
             // Continuous fleshy stalk: a swollen foot, a slim neck, and subtle longitudinal fibres.
-            int rows = distant ? 9 : 17, sides = distant ? 9 : 16;
+            int rows = giant ? (distant ? 18 : 36) : (distant ? 9 : 17), sides = distant ? 9 : 16;
             for (int row = 0; row <= rows; row++)
             {
                 float t = row / (float)rows;
-                float radius = stemRadius * (1.05f + .48f * Mathf.Pow(1 - t, 5) - .26f * t);
+                float radius = StalkRadius(stemRadius,t,giant);
                 for (int s = 0; s <= sides; s++)
                 {
                     float a = s * Mathf.PI * 2 / sides;
                     float flute = 1 + .035f * Mathf.Sin(a * 7 + phase + t * 2);
-                    b.Vertex(At(t) + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * radius * flute,
+                    var offset=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*radius*flute;
+                    var centre=At(t);
+                    if(giant) {
+                        float topAngle=phase+(layers-1)*(123+variant%5*6)*Mathf.Deg2Rad;
+                        var topAcross=new Vector3(-Mathf.Sin(topAngle),0,Mathf.Cos(topAngle));
+                        float follow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,1,t));
+                        var rotation=Quaternion.AngleAxis(TiltDegrees(variant,layers-1,layers)*follow,topAcross);
+                        offset=rotation*offset;
+                        centre-=(rotation*Vector3.up)*stemRadius*.03f*follow;
+                    }
+                    b.Vertex(centre + offset,
                         new Color(.91f, .98f, .91f, 0), new Vector2(s / (float)sides, t));
                     if (row == 0 || s == 0) continue;
                     int k = row * (sides + 1) + s;
@@ -45,38 +76,43 @@ public static class OysterForestGeometry
         }
         for (int layer = 0; layer < layers; layer++)
         {
-            float level = layers == 1 ? 1 : Mathf.Lerp(.34f, 1, layer / (float)(layers - 1));
+            if (onlyLayer >= 0 && layer != onlyLayer) continue;
+            float level = LayerLevel(layer,layers,giant);
             // Consecutive bearings differ by 123..147 degrees, even after wrapping through north.
             float angle = phase + layer * (123 + variant % 5 * 6) * Mathf.Deg2Rad;
             var facing = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
             var across = new Vector3(-facing.z, 0, facing.x);
-            float radius = capRadius * LayerScale(layer, layers);
+            float tilt = TiltDegrees(variant, layer, layers) * Mathf.Deg2Rad;
+            var capUp = Vector3.up * Mathf.Cos(tilt) - facing * Mathf.Sin(tilt);
+            facing = facing * Mathf.Cos(tilt) + Vector3.up * Mathf.Sin(tilt);
+            float radius = capRadius * LayerScale(layer, layers, giant);
             float aspect = Aspect(variant, layer);
-            var attachment = At(level);
+            float offset = CapOffset(giant,layer,layers);
+            var attachment = Attachment(foot,height,widthScale,variant,bearing,layer,layers,stemRadius,giant);
             if (!crown) continue;
 
             // A closed offset ellipse: its narrow rear overlaps the stalk instead of ending at a cut.
-            int spokes = distant ? 28 : 64, bands = distant ? 7 : 12;
-            float Reach(float theta) => radius * (.85f * Mathf.Cos(theta) + Mathf.Sqrt(1 - .85f * .85f * Mathf.Sin(theta) * Mathf.Sin(theta)));
+            int spokes = collision ? 20 : distant ? 28 : 64, bands = collision ? 3 : distant ? 7 : 12;
+            float Reach(float theta) => radius * (offset * Mathf.Cos(theta) + Mathf.Sqrt(1 - offset * offset * Mathf.Sin(theta) * Mathf.Sin(theta)));
             Vector3 Surface(float u, float theta, bool bottom)
             {
                 float reach = Reach(theta);
                 float ripple = 1 + .014f * Mathf.Sin(theta * 5 + phase) * u;
-                float x = Mathf.Cos(theta) * reach * u / radius - .85f;
+                float x = Mathf.Cos(theta) * reach * u / radius - offset;
                 float z = Mathf.Sin(theta) * reach * u / radius;
                 float dome = Mathf.Sqrt(Mathf.Max(0, 1 - x * x - z * z));
-                float lift = radius * (.36f * dome - .1896f * (1 - u) + .05f * u);
+                float lift = radius * (.36f * dome - .36f * Mathf.Sqrt(1-offset*offset) * (1 - u) + .05f * u);
                 // Follow the upper dome with a fleshy thickness; the gills use this exact curved skin.
-                float underside = lift - radius * (.09f + .08f * Mathf.Sin(Mathf.PI * u)) - (1 - u) * stemRadius;
+                float underside = lift - radius * (.09f + .08f * Mathf.Sin(Mathf.PI * u)) - (1 - u) * (giant ? Mathf.Min(stemRadius*.3f,radius*.15f) : stemRadius);
                 float gill = bottom && !distant ? radius * .009f * Mathf.Pow(Mathf.Sin(theta * 24), 8) * Mathf.Sin(Mathf.PI * u) : 0;
                 return attachment + facing * (Mathf.Cos(theta) * reach * u * ripple)
                     + across * (Mathf.Sin(theta) * reach * u * ripple * aspect)
-                    + Vector3.up * (bottom ? underside - gill : lift);
+                    + capUp * (bottom ? underside - gill : lift);
             }
             for (int side = 0; side < 2; side++)
             {
                 bool bottom = side == 1;
-                Color tint = bottom ? new Color(.73f, .85f, .76f, .65f) : new Color(.94f, 1, .94f, .25f);
+                Color tint = bottom ? new Color(.73f, .85f, .76f, .65f) : new Color(offset < .7f ? offset : .94f, 1, .94f, .25f);
                 int centre = b.Vertex(Surface(0, 0, bottom), tint, Vector2.zero);
                 int start = b.vertices.Count;
                 for (int band = 1; band <= bands; band++)
@@ -114,7 +150,7 @@ public static class OysterForestGeometry
                     int k = rimStart + ring * spokes + (s + 1) % spokes, d = rimStart + ring * spokes + s;
                     b.Triangle(a, c, k); b.Triangle(a, k, d);
                 }
-            if (!distant)
+            if (!distant && !collision)
                 for (int gill = 0; gill < 42; gill++)
                 {
                     float theta = gill * Mathf.PI * 2 / 42;
@@ -122,7 +158,7 @@ public static class OysterForestGeometry
                     for (int i = 0; i < path.Length; i++)
                     {
                         float u = Mathf.Lerp(.04f, .96f, i / (float)(path.Length - 1));
-                        path[i] = Surface(u, theta, true) - Vector3.up * (.002f * radius);
+                        path[i] = Surface(u, theta, true) - capUp * (.002f * radius);
                     }
                     b.Tube(path, radius * .004f, 3, new Color(.63f, .77f, .67f, .78f), true);
                 }

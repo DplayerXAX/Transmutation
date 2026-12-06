@@ -20,7 +20,7 @@ All materials are in `Assets/Materials/World/`. Save the scene afterwards.
 Listens to `ProceduralWorld.ChunkCreated` and grows decorations on each chunk as it is built. All pieces of
 one chunk are merged into one mesh per material and parented to the chunk.
 
-- **Kinds** (`kinds` list): each kind has a shape, a material group, clusters per 1000 m², members per
+- **Kinds** (`kinds` list): each kind has a shape, a material group, clusters per 1000 m虏, members per
   cluster, scale range, the ground normal range it grows on (1 = floor, -1 = ceiling), how much it aligns to
   the normal, and patch size / coverage so the land has bare and crowded areas.
   - Surface stone: shards, arches, cairns, cages, totems, halos, pebbles, obelisks.
@@ -94,7 +94,7 @@ Scene_World's flower field is overlaid with a wildflower meadow: `FloraPatch` ti
 Drifts, colour bands and the ragged meadow rim come from world-space noise, so tiles join without seams; colours
 shift towards ice near the bone mother. Flowers grow round the `LilyField` lilies (real, pickable bubble flowers).
 
-**Lily groves** (2026-12-01, Daniel: the field decor should match the flowers, not the glitch-shader WorldDecor pieces): group "05e Lily groves — flower field vignettes" (26 vignettes, ~230 plants) replaces "09 Region decor / Flower field" (switched off, not deleted). Themes: lily giants (2.4-4.6 m stalks with two-tier cups, teal strap leaves), bud thickets (closed pointed buds), bubble gardens (bubble spheres in sepal cups), bell walks (arching stems with hanging bells), all with low arching blade fans. Materials are the lily's own (`BubbleLily_*`, `HB_Bubble`), petal tones from the nearest LilyField lilies (purple / violet / ice). One baked mesh per vignette (`Assets/Generated/WorldMap/LilyGroves`), no colliders, no shadows. Placed in 1-2 off-centre clumps per vignette with open space, ground from the lily points, rejecting overlaps with each other and with any scene collider. Rebuild / undo: write `flora` / `flora-restore` (then `save`) to `Temp/StreamFlora.request` with Scene_World open (`Editor/StreamFloraPass`). The floating stones above the field still carry WorldDecor pieces. 2026-12-02 (Daniel: bone-like decor that does not fit the field): 16 pale WorldDecor stone pieces (shards, obelisks, totems, cairns) standing among the flowers (Flame Canyon "Plateau Scatter" / "Rim — stone teeth", "Crack lips") are switched off and renamed with " [off: bone-like in flower field]"; `teeth` lists, `teeth-off` / `teeth-restore`. Silk trees of the forest at the meadow rim (porous white crowns) are untouched; `trees` / `trees-off` / `trees-restore` exist for them.
+**Lily groves** (2026-12-01, Daniel: the field decor should match the flowers, not the glitch-shader WorldDecor pieces): group "05e Lily groves 鈥?flower field vignettes" (26 vignettes, ~230 plants) replaces "09 Region decor / Flower field" (switched off, not deleted). Themes: lily giants (2.4-4.6 m stalks with two-tier cups, teal strap leaves), bud thickets (closed pointed buds), bubble gardens (bubble spheres in sepal cups), bell walks (arching stems with hanging bells), all with low arching blade fans. Materials are the lily's own (`BubbleLily_*`, `HB_Bubble`), petal tones from the nearest LilyField lilies (purple / violet / ice). One baked mesh per vignette (`Assets/Generated/WorldMap/LilyGroves`), no colliders, no shadows. Placed in 1-2 off-centre clumps per vignette with open space, ground from the lily points, rejecting overlaps with each other and with any scene collider. Rebuild / undo: write `flora` / `flora-restore` (then `save`) to `Temp/StreamFlora.request` with Scene_World open (`Editor/StreamFloraPass`). The floating stones above the field still carry WorldDecor pieces. 2026-12-02 (Daniel: bone-like decor that does not fit the field): 16 pale WorldDecor stone pieces (shards, obelisks, totems, cairns) standing among the flowers (Flame Canyon "Plateau Scatter" / "Rim 鈥?stone teeth", "Crack lips") are switched off and renamed with " [off: bone-like in flower field]"; `teeth` lists, `teeth-off` / `teeth-restore`. Silk trees of the forest at the meadow rim (porous white crowns) are untouched; `trees` / `trees-off` / `trees-restore` exist for them.
 Tiles grow one per frame when the terrain is ready (about 0.5 s for all 34), heights come from ray casts against
 the terrain chunk colliders. Far tiles draw a half, then a quarter, of their flowers. Meshes are in `FloraShapes`
 (petals are two-sided sheets so their tops are lit). Materials: `Assets/Generated/WorldMap/Flora`.
@@ -107,7 +107,7 @@ review shots to ArtCaptures/Flora).
 Scene_World's decoration groups (region decor, placeholder forest and ruins, Cistern decor) are switched off just before Play copies the open scene (and back on when Play ends), and in built scenes, so they cost nothing while it loads. The scene file is unchanged, though the open scene shows as modified after Play. `WorldStreaming` wakes each object when the player comes within its group's radius (150 to 220 m), nearest first, inside a per-frame time budget; `LoadingVeil` waits for the objects around the start. Add only groups that gameplay code does not look up: an object still asleep has not run Awake and is not found by Find calls. To check it, write `run` to `Temp/StreamCheck.request` with Scene_World open (`Editor/WorldStreamingCheck`): it visits surface spots in Play, reports near objects still off in `Temp/StreamCheck.status`, and saves shots to `ArtCaptures/Streaming`.
 
 Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
-(`Creature sleep (runtime)`, any scene with the `World — combined map` root). Tentacles pause beyond 75 m and the other
+(`Creature sleep (runtime)`, any scene with the `World 鈥?combined map` root). Tentacles pause beyond 75 m and the other
 quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
 2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
 33 ms; with those three off at the same spot, 92 ms.
@@ -217,7 +217,7 @@ from ceilings and stands flowers on floors and walls.
 
 - Each fruit / flower is a `CaveHarvestItem` (a `Creature`, so normal pickup, prompt and carry work).
   Once picked it becomes a normal falling object. Stalks stay and are merged per chunk.
-- Settings: clusters per 1000 m² for fruit and flowers, items per cluster, `stalkLength`,
+- Settings: clusters per 1000 m虏 for fruit and flowers, items per cluster, `stalkLength`,
   `clusterRadius`, `seed`, `variants`.
 
 ## Shaders (`Assets/Shaders/World`)
@@ -393,7 +393,7 @@ Every tree generates its stalk and both crown LODs from the same height, bearing
 
 The tree root and ecological anchors stay fixed; the trunk collider height, centre and radius follow the new body. Outlines and both LOD bounds use the matching generated geometry. Runtime meshes are released when the forest unloads. Edit mode shows the shared asset defaults; Play mode resolves individual heights, sizes and clearance.
 
-Verification: compile and rebuild; inspect top/side views and the dense grove; in Play mode check all 795 trees' layer counts, approximately 3.2-16 m heights, and zero final canopy/stem reservation conflicts. Captures/results are in `ArtCaptures/OysterForest/`. Crowns remain decorative, without new platform colliders. Rerun this pass after older forest art tools. The body shader is `Capstone/World/Midnight Bubble Oyster` (`OysterForest.shader`): transparent blue glass caps with pale edges, Fresnel reflection, bubble highlights, a solid bright rolled lip, deep-blue underside and white gill lines. Stalks are opaque deep blue without Fresnel or extruded outlines. Vertex alpha remains the surface contract: stalk 0, top .25, underside .65, ridge .78, lip 1. Angular coordinates interpolate directions to avoid a false UV-seam stripe.
+Verification: compile and rebuild; inspect top/side views and the dense grove; in Play mode check all 795 trees' layer counts, approximately 3.2-16 m heights, and zero final canopy/stem reservation conflicts. Captures/results are in `ArtCaptures/OysterForest/`. Caps now have runtime solid platforms and load-driven bending; see settings below. Rerun this pass after older forest art tools. The body shader is `Capstone/World/Midnight Bubble Oyster` (`OysterForest.shader`): transparent blue glass caps with pale edges, Fresnel reflection, bubble highlights, a solid bright rolled lip, deep-blue underside and white gill lines. Stalks are opaque deep blue without Fresnel or extruded outlines. Vertex alpha remains the surface contract: stalk 0, top .25, underside .65, ridge .78, lip 1. Angular coordinates interpolate directions to avoid a false UV-seam stripe.
 
 `OysterGlowOutline.shader` draws only the rolled lip, without depth writes, so it cannot fill the transparent cap with an opaque inverted hull. Cap Center Opacity, Cap Edge Opacity, Underside Opacity and Glass Reflection Strength control clarity. Color controls remain in the material Inspector. Caps use premultiplied transparency with no depth writes; stalk materials use geometry queue and depth writes. Overlapping transparent caps retain Unity renderer-sorting limitations. No scene lighting or Bloom settings are changed.
 
@@ -463,7 +463,7 @@ too steep to walk in the north and east (player slope limit 40 degrees). Baked i
   plus clumps on the open floor. `paths` flood-fills the standable 1 m grid from the floor and lists which key
   places a walking player still reaches (map in `Logs/BasinLevelPaths.txt`).
 - **Outskirts and colour** (2026-12-05): colonies run at twice the first density, and an outskirts pass
-  ("Outskirts — colonies over the rim") carries clumps and some 4.5-9 m colony mushrooms up the walls and over
+  ("Outskirts 鈥?colonies over the rim") carries clumps and some 4.5-9 m colony mushrooms up the walls and over
   the rim (r 57-108 m, out to 132 m in the west towards the flower field), thinning with distance and keeping off
   other colliders. `recolour` turns the white decor mushrooms (MAT_Decor_Organic) round the basin to Alien_Stalk and
   the lake Recycle's green moss to plum copies (`Basin_MAT_Compost_*`); Alien_CapPale and Alien_Net were re-tinted
@@ -495,7 +495,7 @@ off, not deleted. `alien` rebuilds the group and wipes hand edits in it. Do not 
 ## Amber mushroom basin and the moved sky-stone climb (2026-12-01)
 
 Baked into Scene_World by `Editor/WorldBasinRestyle` (request file, no menu: write commands to `Temp/Basin.request`
-with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `capture` → `ArtCaptures/WorldBasin`, `save`,
+with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `capture` 鈫?`ArtCaptures/WorldBasin`, `save`,
 `basin-restore`, `stones-restore`, `dump`, `overlap`). Nothing runs at Play.
 
 - **Basin look** (group "06c Amber fungal forest" under "06 Mushroom basin"): honey/cream tree mushrooms on pale curved
@@ -604,8 +604,85 @@ The flower field's own small ecosystem: two loops woven together. Boots itself w
 2026-12-05 (Daniel: in the caves the rising water pushed him away; he expected it to take him up). The old rule "the player alone is knocked out of the fall" is gone (`ReverseWaterfall.ShovePlayer` removed; `LastShove` stays -1 for old tests).
 - Works for every fall that rises: the time-water fall under the crack (`ReverseWaterfall`, cave pool -> crack -> head blob) and any `WaterBody` Fall whose end is above its start (the Sky Fall in `RegionWater`, flower field -> lip pool on the sky island). Thin columns keep their own ride (`WaterRide`).
 - In: touch the column on foot, in the air or swimming in the pool it rises from. The current speed is kept and eased into the flow (no snap).
-- Up: carried along the curve, speeding up smoothly (5 m/s²) to 8 m/s; W 10, S 5. A/D drift across the column; held long enough, you swim out of its side. Space jumps off where you look, Left Ctrl lets go. The camera is not turned.
+- Up: carried along the curve, speeding up smoothly (5 m/s虏) to 8 m/s; W 10, S 5. A/D drift across the column; held long enough, you swim out of its side. Space jumps off where you look, Left Ctrl lets go. The camera is not turned.
 - Top: it eases off and sets you down in the blob it pours into (the crack's head blob, the Sky Fall's lip pool) and you swim from there; with no blob there, a short glide onward.
 - Not while climbing, rewinding or inside a bubble (the bubble is carried, as before). Creatures, bubbles, rejuvenation and Rewind Coil refills are unchanged.
 - Tunables: `FallLift.CruiseSpeed`, `FastSpeed`, `SlowSpeed`, `Acceleration`, `JumpSpeed`. Backups: `Backups/water-lift-2026-12-05`.
 
+
+
+???????????????????????? 35?45? ???????????????????????????????? LOD ???????????????????????????????????????? Prefab ?????????????????????
+
+## Oyster forest variation and climbable layers
+
+Edit `Assets/Resources/OysterForestSettings.asset` in the Inspector. This shared asset controls the main grove and standalone platform behavior without saving scenes.
+
+| Inspector field | Default / meaning |
+| --- | --- |
+| Horizontal Tree Fraction | 0.40: all layers on these trees start horizontal |
+| Ordinary Max Tilt | 18 degrees for ordinary top layers; positive and negative pitch, biased towards small angles |
+| Middle Max Tilt | 15 degrees by default; every non-top layer has a hard 20 degree initial pitch limit |
+| Steep Tree Fraction / Rare Max Tilt | 0.025 / 45 degrees: only the top layer on a rare selected tree exceeds 35 degrees |
+| Smallest Fraction | 0.15: original smallest band, 20-40% of maximum height |
+| Shorter Fraction | 0.35: more moderately short trees, 40-54% of maximum height |
+| Tall Fraction | 0.10: tall band; tallest tree height stays unchanged |
+| Thick Stalk Count / Multiplier | 6 target / 6x stalk radius: only tall, spacious interior trees can become giants; fewer are placed if the full silhouette cannot fit |
+| Thick Interior Fraction / Max Distance | Closest 50% of trees to the dense grove core, capped at a 45m radius; both conditions must pass |
+| Thick Interior Probe Radius / Required Sectors | 30m / 6 of 8 surrounding directions occupied; reject exposed edge trees |
+| Thick Tree Separation | 12m minimum separation between thick trees; insufficient space can reduce the count |
+| Narrow Crown Count / Multiplier | 9 / 0.60: densest neighbourhoods, excluding thick trees |
+| Neighbourhood Radius | 10m density search radius |
+| Solid Caps / Allow Collapse | Enable collision platforms / permanent bending under sustained weight |
+| Maximum Tilt | 70 degrees maximum total tilt relative to world up |
+| Minimum Flexible Radius / Layer Scale | 0.8m / 0.5: smaller layers remain rigid and standable |
+| Yield Torque | 0.6 N m: no permanent bending below this torque |
+| Bend Compliance / Maximum Bend Speed | 0.35 degrees/(N m s) / 7 degrees/s |
+| Contact Friction | 0.65 |
+
+Restart Play after changing shape distributions, selection, collision geometry or friction. Collapse enable, torque threshold, bending speed and angle limit are read live. Runtime selected trees are exposed by `OysterForestVisuals.ThickStalkTrees` and `NarrowCrownTrees`. Rebuild menus update static asset previews without saving scenes.
+
+Each layer has a low-resolution convex hull and a kinematic Rigidbody pivoted at its stalk attachment. Its near/far meshes and rolled rim follow the same transform. Contacting dynamic bodies supply weight; torque is the cross product of contact lever arm and mass times current gravity. The platform yields gradually above the threshold and does not spring back after unloading. Restarting Play resets deformation. Small layers remain rigid. `IRideSurface` and the Ground layer connect the moving support to the existing player controller. Slopes beyond the player's walkable limit become slippery rather than remaining standable all the way to 70 degrees.
+
+Limits: this is a weight-driven plastic hinge approximation, not full soft-body simulation. Convex collision does not include individual gill grooves. Initial clearance does not reserve the entire future bending sweep. Platforms follow forest chunk activation, and owned meshes/shared friction are cleaned up when their owners are destroyed.
+
+Verify in Play with `Tools > Capstone > World Map > Validate Oyster Forest Physics (Play Mode)`. Report: `ArtCaptures/OysterForest/PhysicsValidation.txt`. Checks include distribution, selection counts, initial clearance, per-layer hulls, player ground masks, lever-arm response, rigid small layers, the 70 degree limit, and a dynamic body landing on a real cooked oyster hull and bending it under sustained weight.
+
+Initial non-top pitch limits apply before load deformation. Weight-driven yielding can still bend flexible layers up to the separate 70 degree physics limit. Thick tree candidates never fall back to outside the interior boundary when space is insufficient.
+
+
+Giant proportions: `Thick Minimum Source Height Fraction` (0.70) excludes short and medium source trees. Selected giants become 1.20-1.26 times the ordinary maximum height (`Thick Height Multiplier`), retaining four layers. `Thick Stalk Multiplier` is now 6, with a smooth upper neck taper that follows the top cap's plane. `Thick Crown Multiplier` is 1.6, applied on top of the increased height; avoidance never reduces a giant below 75% of that enlarged width. A giant is accepted only after its complete silhouette fits, including earlier giants; otherwise another tall candidate is tried. The default scene currently fits five giants, approximately 19.4-20.0m versus the ordinary maximum of 16m.
+
+Side layers start at the bark with a short embedded tail rather than intersecting the full trunk; the top stalk narrows beneath the cap tail. The underside root thickness scales with the cap, not the full enlarged stalk. Collision uses the generated tapered stalk mesh for giants, disabling the old oversized capsule; cap hulls and visual meshes share the same adjusted attachments. Search reach grows with canopy size to include giant crowns beyond the previous fixed 16m neighbourhood. Captures: `GiantDetail.png` (isolated generated geometry) and `GiantTrees.png` (actual scene camera).
+
+
+To find the runtime giants, use `Tools > Capstone > World Map > Visit Giant Oyster Trees`. This enters Play if needed, moves the player near the tallest generated giant, aims Game/Scene views, selects the tree and leaves Play running. Visiting does not save a scene or change the saved player spawn. Baked giants remain visible after exiting Play. Nearby forest streaming wakes after the visit.
+
+
+### Permanent giants in Edit mode
+
+The five accepted giants are now saved into `Assets/Scenes/Scene_World.unity`, with ordinary serialized mesh references under `Assets/Generated/WorldForestGiants/` (near/far canopy and stalk per giant). `OysterBakedGiant` marks those original trees and stores the inspected shape. They remain visible without Play, after exiting Play and after reopening the scene. Runtime regeneration replaces those same renderers temporarily and preserves platform bending; it does not add a second visible tree. Original source capsules are retained for stable runtime height distribution and selection. The older main forest reshaping tool skips baked giant trees so it cannot turn their saved meshes back into ordinary trees.
+
+To update saved geometry after changing giant settings: enter Play, use `Tools > Capstone > World Map > Capture Runtime Giant Shapes For Baking`, exit Play, then `Bake Inspected Giant Trees Into Scene`. This explicit bake creates/updates persistent mesh assets, assigns both LODs and saves Scene_World. It backs up the previous on-disk scene under `ArtCaptures/OysterForest/Backups/` before changing references. Ordinary Play/Visit does not save scenes. Other scene-editing tools must not overwrite these baked references.
+
+
+Giant tops no longer have the extra neck taper: the normal fleshy stalk profile continues to the top. The top cap attachment is broader (ellipse offset 0.45 rather than 0.85), keeping the full-width stalk covered. Top vertex red values below 0.7 encode this offset for the bubble shader; legacy normal caps retain the 0.85 interpretation. Both saved edit-time meshes and runtime geometry use this shape.
+
+
+Giant layer layout now uses stalk-height fractions 0.16 / 0.39 / 0.62 / 1.00, and radius fractions 0.22 / 0.37 / 0.52 / 1.00. This gives a larger clear interval beneath the dominant top cap and keeps middle caps about half its diameter. The last 14% of the stalk has a small smooth outward collar, sampled more densely in both LODs, to blend into the cap without restoring a pointed neck. Existing baked giant trees remain the candidate set during runtime rebuilding, so the authored giant locations do not move when proportions change.
+
+
+Saved giant scene objects are named `Giant Oyster Tree 01` through `05` for Hierarchy search. The baker updates existing meshes through the mesh vertex/index setters and uploads the buffers explicitly, preserving GUIDs while refreshing both visible LODs.
+
+### Authored grove layout (2026-12-06)
+
+The annotated Scene view layout is saved directly in Scene_World. Five named giants occupy the five yellow ground markers. Ordinary trees were relocated as whole LOD groups, preserving meshes, materials, collider ownership and source object IDs: the orange ground-foot region was reduced from 99 to 51 ordinary trees; the blue region received 26 ordinary trees; the three purple regions received 8, 8 and 11 sparse trees. Total source tree count stays 795. LayoutPlan.tsv in ArtCaptures/OysterForest records original and final world feet and GlobalObjectIds for review. The pre-layout scene is backed up in that folder's Backups directory.
+
+Baked giants are authoritative scene landmarks at runtime: their saved height, stem radius, layer count, shape variant, width and bearing are restored directly, bypassing automatic interior candidate selection. Automatically chosen giants in scenes without baked markers still use the settings-based interior and clearance rules. Ordinary crowns continue avoiding the authored giant volumes. Verify the saved feet in Edit mode, then check five giants, zero initial clearance conflicts and four platform layers per giant in Play. Exit Play afterwards; procedural terrain's Preview In Editor command restores its transient editor ground preview if needed.
+
+### Second grove giants and slender trees
+
+The grove visible from Scene camera position (-14.66,54.09,-191.12) now has three additional persistent giants (`Giant Oyster Tree 06` through `08`) and ten slender trees (`Slender Oyster Tree 01` through `10`). These replace the shapes of selected original trees, preserving their ground feet, source capsules, hierarchy, materials and the total 795 source trees. Tall source trees were selected with sufficient room for full giant crowns, with at least 18m separation from other giants. The first grove's five giants remain in place. The scene now contains eight authored giants; `Thick Stalk Count` limits automatic selection only when no baked giants exist.
+
+Slender trees have `OysterSlenderTree` Inspector controls: `Stalk Multiplier` defaults to 0.55 and `Crown Multiplier` to 0.60. Runtime regeneration retains these multipliers and may reduce/rotate crowns further for clearance. After changing the multipliers, restart Play; to refresh the saved Edit-mode shape, select the tree (or its parent LOD group), run `Tools > Capstone > World Map > Rebake Selected Slender Trees (No Scene Save)`, then save the scene. This explicit asset tool updates both saved LODs and the rim references; it never saves a scene on its own. The general forest reshaper skips these authored slender trees.
+
+Meshes: giants in `Assets/Generated/WorldForestGiants/Giant_06` through `Giant_08`; slender shapes in `Assets/Generated/WorldForestVariations/Slender_01` through `Slender_10` (four meshes per tree). All use the existing shared forest materials. `ArtCaptures/OysterForest/SecondGroveVariations.tsv` records source IDs and baked shape parameters. The pre-change scene is backed up in `ArtCaptures/OysterForest/Backups/`. Verification: C# compilation; eight authored giants, four platforms per giant, zero initial clearance failures/conflicts; existing oyster physics validation; ten slender trees retaining their expected stalk radii and narrow crown limits in Play. Final preview: `SecondGroveVariations.png`.

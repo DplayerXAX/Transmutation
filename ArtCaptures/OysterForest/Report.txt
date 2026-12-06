@@ -1,11 +1,1 @@
-Main forest: 795 trees; 1/2/3/4 layers: 86/337/310/62. 1936 mesh assets updated in place. Closed oval caps with rounded solid lips. Adjacent fan bearings 123..147 degrees. Runtime height range 3.1977..15.9884m (minimum = one fifth maximum); tallest unchanged. Tree roots, habitat references, scene files and outline/LOD references preserved; trunk collider height follows visual height at runtime. Near triangles: 3,345,592.
-playing=True trees=795 layer mismatches=0 height=3.197684..15.98842 ratio=0.2
-clearanceFailures=0 finalEnvelopeConflicts=0 reduced=5
-Underside radial curve rises 0.313427m above endpoint chord on the 10m sample; aspect ratios 0.64 and 1. Captured CapDetail.png.
-Current pass: low full dome profile 0.65 -> 0.36, height allowance 0.52 -> 0.30 radius; curved underside and rolled lip retained. Replaced flat shader with Capstone/World/Pearlescent Oyster: procedural organic mottling/fibres, silky specular, view-dependent pearl film, stylized thin-edge/gill transmission and emission, main-light shadows, retained depth fade. ShaderUtil reports no shader errors; both forest materials use the new shader. Script compilation passed with existing project warnings. Play check: 795 trees, both LOD layer counts match; final clearance conflicts/failures 0/0, 5 reduced crowns. Updated previews visually inspected; no scene files saved.
-Underside radial curve rises 0.313427m above endpoint chord on the 10m sample; aspect ratios 0.64 and 1. Captured CapDetail.png.
-Underside radial curve rises 0.313427m above endpoint chord on the 10m sample; aspect ratios 0.64 and 1. Captured CapDetail.png.
-playing=True trees=795 layer mismatches=0 height=3.197684..15.98842 ratio=0.2
-clearanceFailures=0 finalEnvelopeConflicts=0 reduced=5
-Underside radial curve rises 0.313427m above endpoint chord on the 10m sample; aspect ratios 0.64 and 1. Captured CapDetail.png.
-Underside radial curve rises 0.313427m above endpoint chord on the 10m sample; aspect ratios 0.64 and 1. Captured CapTop.png.
+Main forest: 795 trees; 1/2/3/4 layers: 86/352/295/62. 1936 mesh assets updated in place. Closed oval caps with rounded solid lips. Adjacent fan bearings 123..147 degrees. Runtime height range 3.1977..15.9884m (minimum = one fifth maximum); tallest unchanged. Tree roots, habitat references, scene files and outline/LOD references preserved; trunk collider height follows visual height at runtime. Near triangles: 3,332,616.
