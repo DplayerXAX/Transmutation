@@ -685,7 +685,7 @@ public sealed class TentacleCreature : Creature
         // up the moment the creature is seen again.
         // The skin is about 0.5 ms a rebuild: up close it is rebuilt every run; from 15 m every 2nd and from 30 m every
         // 3rd run (a frame or two of lag on a slow creature is a few centimetres there). Busy ones always rebuild.
-        int skinStride = busy || distance < 15f ? 1 : distance < 30f ? 2 : 3;
+        int skinStride = gpuSkin || busy || distance < 15f ? 1 : distance < 30f ? 2 : 3;
         if ((busy || seen) && ++skinRuns >= skinStride)
         {
             skinRuns = 0;
@@ -1517,12 +1517,138 @@ public sealed class TentacleCreature : Creature
         membraneMesh.SetUVs(0, surface);
         membraneMesh.SetUVs(1, limb);
 
+        // GPU skin: uv2 = body direction (w 0), or (arm, ring, angle, 1) on a tube, or (arm, last ring, 0, 2) at a tip.
+        gpuSkin = UseGpuSkin && tentacles.Length <= 12 && tentacles.Length * membraneRings <= SkinMaxRings && bodyBumps.Length <= 6;
+        if (gpuSkin)
+        {
+            var where = new List<Vector4>(membraneVertices.Length);
+            foreach (Vector3 direction in bodySkinDirections) where.Add(new Vector4(direction.x, direction.y, direction.z, 0f));
+            for (int k = 0; k < tentacles.Length; k++)
+            {
+                for (int r = 0; r < membraneRings; r++)
+                for (int s = 0; s < membraneSides; s++)
+                    where.Add(new Vector4(k, r, 2f * Mathf.PI * s / membraneSides, 1f));
+                where.Add(new Vector4(k, membraneRings - 1, 0f, 2f));
+            }
+            membraneMesh.SetUVs(2, where);
+            skinRings = new Vector4[SkinMaxRings];
+            skinFrames = new Vector4[SkinMaxRings];
+            skinRoots = new Vector4[12];
+            skinBumps = new Vector4[6];
+            skinBumpSharpness = new Vector4[2];
+            for (int b = 0; b < bodyBumps.Length; b++)
+            {
+                skinBumps[b] = new Vector4(bodyBumps[b].direction.x, bodyBumps[b].direction.y, bodyBumps[b].direction.z, bodyBumps[b].size);
+                skinBumpSharpness[b >> 2][b & 3] = bodyBumps[b].sharpness;
+            }
+            skinBlock = new MaterialPropertyBlock();
+        }
+
         var skin = new GameObject("Membrane", typeof(MeshFilter), typeof(MeshRenderer));
         skin.transform.SetParent(tentacleRoot, false);
         skin.GetComponent<MeshFilter>().sharedMesh = membraneMesh;
-        var skinRenderer = skin.GetComponent<MeshRenderer>();
-        skinRenderer.sharedMaterial = membraneMaterial;
+        skinRenderer = skin.GetComponent<MeshRenderer>();
+        skinRenderer.sharedMaterial = gpuSkin ? GpuSkinMaterial(membraneMaterial) : membraneMaterial;
         partRenderers.Add(skinRenderer);
+    }
+
+    // ---------------- GPU skin ----------------
+    // Rebuilding the skin on the CPU (vertices, normals, bounds) cost about 0.5 ms per creature per frame. With the
+    // GPU skin the script only sends each ring's centre, radius and frame plus the body pose; the shader
+    // (Capstone/Creatures/Membrane, keyword _GPU_SKIN) shapes the same lumps, pulses and swellings. False: CPU path.
+    public static bool UseGpuSkin = true;
+    private const int SkinMaxRings = 256;
+    private static readonly Dictionary<Material, Material> GpuSkinMaterials = new Dictionary<Material, Material>();
+    private static readonly int SkinCentreId = Shader.PropertyToID("_SkinCentre"), SkinRotationId = Shader.PropertyToID("_SkinRotation"),
+        SkinStretchId = Shader.PropertyToID("_SkinStretch"), SkinParamsId = Shader.PropertyToID("_SkinParams"),
+        SkinCountsId = Shader.PropertyToID("_SkinCounts"), SkinBumpsId = Shader.PropertyToID("_SkinBumps"),
+        SkinBumpSharpnessId = Shader.PropertyToID("_SkinBumpSharpness"), SkinRootsId = Shader.PropertyToID("_SkinRoots"),
+        SkinRingsId = Shader.PropertyToID("_SkinRings"), SkinFramesId = Shader.PropertyToID("_SkinFrames");
+    private bool gpuSkin;
+    private MeshRenderer skinRenderer;
+    private MaterialPropertyBlock skinBlock;
+    private Vector4[] skinRings, skinFrames, skinRoots, skinBumps, skinBumpSharpness;
+
+    /// <summary>One shared copy of the membrane material with the GPU skin turned on (the original stays as it is
+    /// for everything else that uses it).</summary>
+    private static Material GpuSkinMaterial(Material source)
+    {
+        if (GpuSkinMaterials.TryGetValue(source, out Material made) && made != null) return made;
+        made = new Material(source) { name = source.name + " (GPU skin)", hideFlags = HideFlags.DontSave };
+        made.EnableKeyword("_GPU_SKIN");
+        GpuSkinMaterials[source] = made;
+        return made;
+    }
+
+    /// <summary>Checks only (Editor/TentacleSkinCheck): switch this creature between the GPU and the CPU skin.</summary>
+    public bool SetGpuSkinForCheck(bool on)
+    {
+        if (skinRenderer == null || skinBlock == null) return false;
+        gpuSkin = on;
+        skinRenderer.sharedMaterial = on ? GpuSkinMaterial(membraneMaterial) : membraneMaterial;
+        UpdateMembrane();
+        return true;
+    }
+
+    /// <summary>Sends the pose the GPU skin is shaped from (same maths as the CPU path below).</summary>
+    private void UpdateGpuSkin()
+    {
+        float time = Time.time;
+        bool local = tentacleRoot != null && !tentacleRoot.localToWorldMatrix.isIdentity;
+        Matrix4x4 toRoot = local ? tentacleRoot.worldToLocalMatrix : Matrix4x4.identity;
+        Quaternion rootRotation = local ? Quaternion.Inverse(tentacleRoot.rotation) : Quaternion.identity;
+        Quaternion rotation = rootRotation * transform.rotation;
+        Vector3 centre = toRoot.MultiplyPoint3x4(transform.position);
+        float breath = 1f + 0.07f * Mathf.Sin(time * bobSpeed * 2f);
+        float bodySkin = bodyRadius * bodySkinScale * limbSize;
+        float tipSkinRadius = tipRadius * membraneThickness * 0.5f;
+        Vector3 low = centre - Vector3.one * (bodySkin * 2.5f), high = centre + Vector3.one * (bodySkin * 2.5f);
+
+        for (int k = 0; k < tentacles.Length; k++)
+        {
+            Tentacle tentacle = tentacles[k];
+            Vector3 rootDirection = rootRotation * (tentacle.outward + Vector3.down * 0.4f).normalized;
+            skinRoots[k] = new Vector4(rootDirection.x, rootDirection.y, rootDirection.z, tentacle.phase);
+            int start = k * membraneRings;
+            for (int r = 0; r < membraneRings; r++)
+                ringCentres[r] = EvaluateTentacle(tentacle, r / (float)(membraneRings - 1));
+            // Parallel-transport frames, exactly as the CPU path, so the rings do not twist.
+            Vector3 tangent = (ringCentres[1] - ringCentres[0]).normalized;
+            Vector3 normal = Vector3.Cross(tangent, Vector3.up);
+            if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(tangent, Vector3.right);
+            normal.Normalize();
+            for (int r = 0; r < membraneRings; r++)
+            {
+                float t = r / (float)(membraneRings - 1);
+                Vector3 newTangent = ringCentres[Mathf.Min(r + 1, membraneRings - 1)] - ringCentres[Mathf.Max(r - 1, 0)];
+                if (newTangent.sqrMagnitude > 1e-8f) tangent = newTangent.normalized;
+                Vector3 projected = Vector3.ProjectOnPlane(normal, tangent);
+                if (projected.sqrMagnitude > 1e-8f) normal = projected.normalized;
+                float radius = SkinRadius(tentacle, t);
+                Vector3 c = toRoot.MultiplyPoint3x4(ringCentres[r]);
+                Vector3 n = rootRotation * normal;
+                skinRings[start + r] = new Vector4(c.x, c.y, c.z, radius);
+                skinFrames[start + r] = new Vector4(n.x, n.y, n.z, 0f);
+                // Lumps and pulses reach about 1.25 * (1 + irregularity) of the radius.
+                float grow = radius * 1.25f * (1f + irregularity) + tipSkinRadius;
+                low = Vector3.Min(low, c - Vector3.one * grow);
+                high = Vector3.Max(high, c + Vector3.one * grow);
+            }
+        }
+
+        membraneMesh.bounds = new Bounds((low + high) * 0.5f, high - low);
+        skinRenderer.GetPropertyBlock(skinBlock);
+        skinBlock.SetVector(SkinCentreId, new Vector4(centre.x, centre.y, centre.z, bodySkin));
+        skinBlock.SetVector(SkinRotationId, new Vector4(rotation.x, rotation.y, rotation.z, rotation.w));
+        skinBlock.SetVector(SkinStretchId, new Vector4(bodyStretch.x, bodyStretch.y, bodyStretch.z, breath));
+        skinBlock.SetVector(SkinParamsId, new Vector4(time, irregularity, tipSkinRadius, membraneRings));
+        skinBlock.SetVector(SkinCountsId, new Vector4(tentacles.Length, bodyBumps.Length, 0f, 0f));
+        skinBlock.SetVectorArray(SkinBumpsId, skinBumps);
+        skinBlock.SetVectorArray(SkinBumpSharpnessId, skinBumpSharpness);
+        skinBlock.SetVectorArray(SkinRootsId, skinRoots);
+        skinBlock.SetVectorArray(SkinRingsId, skinRings);
+        skinBlock.SetVectorArray(SkinFramesId, skinFrames);
+        skinRenderer.SetPropertyBlock(skinBlock);
     }
 
     /// <summary>Adds a body triangle, flipping it if it would face into the sphere.</summary>
@@ -1539,6 +1665,7 @@ public sealed class TentacleCreature : Creature
     private void UpdateMembrane()
     {
         if (membraneMesh == null) return;
+        if (gpuSkin && skinRenderer != null) { UpdateGpuSkin(); return; }
         float time = Time.time;
         Quaternion rotation = transform.rotation;
         Vector3 centre = transform.position;
