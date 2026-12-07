@@ -59,6 +59,13 @@ crossfade stays on the beat.
 | `BGM_hungrycave` | `hungry_cave` (hungry cave) | Cave under the forest |
 | `BGM_island` | `mining_island` (mining island) | Crystal sky mining island |
 
+The island track plays 6 dB quieter since 2026-12-07 (Daniel): its Volume in Wwise went from -3 to -9 dB
+(`Default Work Unit.wwu`, MusicTrack `mining_island`). Wwise is not installed on the machine that made the change,
+so the two generated banks (`GeneratedSoundBanks/Windows` and `Mac`, `Transmutation.bnk`) were not regenerated: the
+track's volume value in them was changed in place (four bytes each, the float -3 to -9 in the track's record, id
+605322820). Generating the banks from Wwise gives the same result and replaces that edit. Not checked by ear or by
+loading the bank in Play yet; if Wwise sounds stop loading, restore the two `.bnk` files from git and regenerate.
+
 ## Scene_World
 
 Scene_World has no audio objects of its own; `SceneAudioBoot` adds them when it loads, so rebuilding the
