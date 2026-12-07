@@ -11,22 +11,25 @@ using UnityEngine.InputSystem;
 ///     the column; held long enough the player swims out of its side. Space jumps off where the player looks,
 ///     Left Ctrl lets go. The view stays free (the camera is not turned).
 ///   - Top: eased off, then set down in the blob/pool the fall pours into (head blob, lip pool), or a short glide
-///     onward when there is none.
+///     onward when there is none. A WaterBody Fall with a Set Down place carries the player only as far as the point
+///     nearest to it, then tosses them onto it (2026-12-07: the Sky Fall at Rest 4, the ground waterway at the Sink bowl).
+///     The toss is a plain arc under gravity: the keys do nothing until it lands. Leaving a fall never adds speed
+///     (it used Fling before, and holding W while flung pushed the player without a limit).
 /// Not while climbing, rewinding (kinematic or restricted) or inside a bubble (the bubble is carried instead).
 /// Creatures, bubbles, rejuvenation and Rewind Coil refills are unchanged (ReverseWaterfall / WaterSystem).
 /// Called by WaterSystem each physics step.
 /// </summary>
 public static class FallLift
 {
-    public static float CruiseSpeed = 8f, FastSpeed = 10f, SlowSpeed = 5f, Acceleration = 5f, JumpSpeed = 7f;
-    private const float Reach = 0.5f, Again = 0.8f;
+    public static float CruiseSpeed = 8f, FastSpeed = 10f, SlowSpeed = 5f, Acceleration = 7f, JumpSpeed = 7f;
+    private const float Reach = 0.8f, Again = 0.8f;
 
     /// <summary>The fall the player is being carried up, if any (a ReverseWaterfall or a WaterStream).</summary>
     public static IWaterVolume Current { get; private set; }
 
     private static SmoothFirstPersonController player;
     private static Rigidbody body;
-    private static float speed, along, offset, nextRide, stuck;
+    private static float speed, along, offset, nextRide, stuck, tossFrom, tossUntil;
     private static bool spaceHeld;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -55,7 +58,18 @@ public static class FallLift
         ((WaterStream)v).Locate(p, out metres, out axis, out tangent, out r);
     }
 
-    private static float EndAt(IWaterVolume v) => v is ReverseWaterfall f ? f.Length - 1f : ((WaterStream)v).ExitAt;
+    // Where the carrying ends: the top, or sooner where a fall has a set-down place (WaterBody.setDown).
+    private static float EndAt(IWaterVolume v)
+    {
+        if (v is ReverseWaterfall f) return f.Length - 1f;
+        var s = (WaterStream)v;
+        Transform down = SetDown(v);
+        if (down == null) return s.ExitAt;
+        s.Locate(down.position, out float m, out _, out _, out _);
+        return Mathf.Min(s.ExitAt, m);
+    }
+
+    private static Transform SetDown(IWaterVolume v) => v is WaterStream s && s.Body != null ? s.Body.setDown : null;
     private static Vector3 Top(IWaterVolume v) => v is ReverseWaterfall f ? f.Top : ((WaterStream)v).End;
 
     // ---------------- Getting on and off ----------------
@@ -65,6 +79,8 @@ public static class FallLift
     {
         if (player == null) { player = Object.FindFirstObjectByType<SmoothFirstPersonController>(); body = player != null ? player.GetComponent<Rigidbody>() : null; }
         if (player == null || body == null) return;
+        // A toss that cannot run (climbing, rewinding) or has run out is given up here.
+        if (player.ExternalMotion == (System.Func<Rigidbody, bool>)Toss && (Blocked || Time.time >= tossUntil)) EndToss();
         if (Current != null)
         {
             if (Blocked || player.ExternalMotion != (System.Func<Rigidbody, bool>)Motion) Stop();
@@ -95,7 +111,7 @@ public static class FallLift
         offset = 0f;
         stuck = 0f;
         // Keeps what it had along the flow (never less than a slow start), so getting in is not a snap.
-        speed = Mathf.Clamp(Vector3.Dot(body.linearVelocity, tangent), 1.5f, CruiseSpeed);
+        speed = Mathf.Clamp(Vector3.Dot(body.linearVelocity, tangent), 3f, CruiseSpeed);
         spaceHeld = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
         player.ExternalMotion = Motion;
         body.useGravity = false;
@@ -107,6 +123,8 @@ public static class FallLift
         Current = null;
         nextRide = Time.time + Again;
         if (player == null || body == null) return;
+        // A toss that cannot run (climbing, rewinding) or has run out is given up here.
+        if (player.ExternalMotion == (System.Func<Rigidbody, bool>)Toss && (Blocked || Time.time >= tossUntil)) EndToss();
         if (player.ExternalMotion == (System.Func<Rigidbody, bool>)Motion)
         {
             player.ExternalMotion = null;
@@ -114,8 +132,25 @@ public static class FallLift
         }
     }
 
+    // The arc onto a set-down place: gravity only, the keys do nothing, until it lands or its time is up.
+    private static bool Toss(Rigidbody rb)
+    {
+        if (Time.time < tossUntil && !(Time.time > tossFrom + 0.3f && player.Grounded)) return true;
+        EndToss();
+        return false;
+    }
+
+    private static void EndToss()
+    {
+        if (player.ExternalMotion == (System.Func<Rigidbody, bool>)Toss) player.ExternalMotion = null;
+        // What is left of the arc is kept until the landing, not cut to walking speed.
+        if (!body.isKinematic) player.AddMovementImpulse(Vector3.zero, 0.1f);
+    }
+
     /// <summary>For tests: when the player was last taken into a fall.</summary>
     public static float LastLift { get; private set; } = -1f;
+    /// <summary>For tests: when the player was last tossed onto a set-down place.</summary>
+    public static float LastSetDown { get; private set; } = -1f;
 
     // ---------------- Being carried ----------------
 
@@ -136,7 +171,7 @@ public static class FallLift
         if (input.z > 0.5f)
         {
             Stop();
-            player.Fling(view.forward * JumpSpeed + Vector3.up * 2f, 0.6f);
+            WaterRide.Release(player, rb, view.forward * JumpSpeed + Vector3.up * 2f);
             return false;
         }
         if (input.z < -0.5f)
@@ -150,7 +185,20 @@ public static class FallLift
         float end = EndAt(v);
         if (along >= end)
         {
+            Transform down = SetDown(v);
             Stop();
+            if (down != null)
+            {
+                // Tossed in an arc onto the set-down place (a stone beside the fall).
+                Vector3 to = down.position - rb.worldCenterOfMass;
+                float seconds = Mathf.Clamp(0.45f + to.magnitude * 0.07f, 0.7f, 1.6f);
+                rb.linearVelocity = to / seconds - 0.5f * Physics.gravity * seconds;
+                tossFrom = Time.time;
+                tossUntil = Time.time + seconds + 0.15f;
+                player.ExternalMotion = Toss;
+                LastSetDown = Time.time;
+                return true;
+            }
             GravityWell into = WaterSystem.Sample(Top(v), 0.5f, true).Well;
             if (into != null && into.isActiveAndEnabled)
             {
@@ -158,7 +206,7 @@ public static class FallLift
                 into.Capture();
                 return true;
             }
-            player.Fling(tangent * Mathf.Min(speed, 6f) + Vector3.up * 1.5f, 0.5f);
+            WaterRide.Release(player, rb, tangent * Mathf.Min(speed, 6f) + Vector3.up * 1.5f);
             return false;
         }
 

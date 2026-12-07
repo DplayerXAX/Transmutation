@@ -379,7 +379,7 @@ Added 2026-11-30 (approved by Daniel). Water can be placed in any scene; the cra
 Added 2026-11-30 (Daniel: "water terrain in the regions, a reverse waterfall up to the sky island, obstacles and decor, layered like Big Walk"). Boots itself when Scene_World loads (scene file unchanged) and builds once the terrain is complete, from rays against the finished ground, under the group **"Region Water"**. `RegionWater.Enabled = false` leaves it out. Coordinates at the top of `RegionWater.cs`.
 
 - **Sky Fall** ("Sky Fall" group): a reverse waterfall (WaterBody Fall, radius 1.3 m, flowing up, time water: creatures in it grow younger) from the flower field's east side (foot near x -64, z 52, outside the island's shadow) winding up the island's west flank (pushed off its rock) and curling over the edge into a **lip pool** (blob) with a shallow **lake** on the island top behind it. Four **blobs** peel off on thin columns at 28/47/64/80 % of the height.
-  - Since 2026-12-05 the fall starts from the Spring stone of the sky climb, not the field (see "Sky climb").
+  - Since 2026-12-05 the fall starts from the Spring stone of the sky climb, not the field (see "Sky climb"). Since 2026-12-07 it carries the player only as far as Rest 4 of the climb (`FallSetDownStone`); bubbles and creatures still reach the lip pool.
   - Ways up: walk into a bubble from the two Bubble Flowers at the foot; the flow catches it (`WaterSystem` generic contact: bubbles held, no time limit) and carries it up into the lip pool, where it bursts and you swim out onto the island. Or climb the rocks at the foot to the lowest blob and hop: each blob throws you to the next, the last into the lip pool. The floating-stones route is untouched.
 - **Basin Lake**: a small lake in the lowest hollow of the mushroom basin (the level grows to the largest ring still enclosed by ground), with rocks and crystal clusters on its shore (no bones: the ribcage and the vertebra arc over the basin were removed 2026-12-05).
 - **Slope Cluster**: a `WaterRegion` (10 blobs, 1 big, 40 % joined by columns) about 13 m over the flower slope's west side (x -112, z 18).
@@ -584,33 +584,149 @@ with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `captur
 ### Riding streams (`Water/WaterRide`)
 
 - A thin stream is a one-way road between blobs; chevrons on it show it can be ridden and which way. Get on by touching it in the air, or by swimming out through its mouth from the blob it leaves. W faster, S slower, A/D lean, Space jumps off along the view, Left Ctrl lets go; at the end it sets the player into the blob. Creatures and bubbles are carried by every thin stream too.
-- The two reverse waterfalls cannot be ridden by the player (bubble only).
+- Feel (2026-12-07, Daniel: getting in did not always carry you off naturally, and leaving shot you out with a strange burst of speed; not play-tested since): the stream takes hold from 1.1 m outside its surface (was 0.8), starts at 3 m/s or more along the flow, and for the first half second the pull onto its line and the change of speed are soft and firm up (`EaseIn`). Leaving never adds speed: the end of a stream and the Space jump used `SmoothFirstPersonController.Fling`, and while flung the walking keys push without a limit (`MovePlayer`'s force branch, `SpeedControl` skipped), so holding W at the end added up to 28 m/s in 0.4 s. They now use `WaterRide.Release` (the velocity is set once, then the controller's impulse motion: speed kept until landing, keys steer but never add speed above walking). Other callers of `Fling` (tentacle cords, springs) still have that push.
+- The reverse waterfalls are not ridden this way: they carry the player up themselves (`FallLift`, see "Carried up the reverse waterfalls").
 - Blobs: swimming goes where it points; with no input the body stops instead of drifting out. The launch to the next blob only happens when swimming or looking towards it.
 
-## Sky climb (Scene_World, 2026-12-02)
+## Sky climb (Scene_World, layout 2, 2026-12-07)
 
-Group "07b Sky climb level": 56 stones saved in the scene (meshes in `Assets/Generated/WorldMap/SkyClimb`), replacing
-the stones `SkyIslands` generated; `SkyIslands` now only makes the altar island. The start and the altar did not move.
+**State on 2026-12-07 (evening): the design below is in the code and in `Scene_SkyClimbTest` only.** Daniel asked to
+change the light test scene first and bring Scene_World along when everything is settled. Scene_World as saved still
+has the afternoon's version: two gravity blobs (`Sink water 1/2`) instead of the sink stream, the waterway on the
+Spring stone (object "Spring waterway (opens at the Spring)", set-down 300 degrees, mouth 335), a bubble flower on
+Rest 2, Dome launch at r 3.4 and the old spire (two steps and five ledges, every hop about 3 m up), no bubble
+crossings on the spire, no mushrooms and the old rim heights. (The stream feel is code, so it is the same in both
+scenes.) To bring it along: open Scene_World, `Temp/SkyClimb.request` with
+`state reload build check save`, then `Temp/SkyClimbTest.request` with `build`.
+
+Group "07b Sky climb level": 45 route stones (43 in Scene_World until it is brought along) and 4 outlying ones saved in the scene (meshes in
+`Assets/Generated/WorldMap/SkyClimb`); `SkyIslands` only makes the altar island. The start and the altar did not move.
+Layout 2 (Daniel: the route ran too straight, with no left/right or up/down, and too many stones that looked untidy
+from the ground) keeps everything up to Rest 2 and replaces the rest (it had 66 route stones and 18 scattered ones).
 
 - Shape language: flat rough tops can be pulled up onto by hand; bare domes have no lip (goo or another way round).
-- Five parts with a rest (quartz horns, one more per rest, Rewind Coil) between them: Threshold (no creature, tower or
-  outer line), Dome wall, Broken water (two gravity blobs reach only the islet), Twin points (a spider den with a small
-  web), Open shards. Each of the five crossings (the dome, water islet, Rest 3 brow, North point, Shard d) is wider than
-  a jump. Catch shelves hang under the crossings, with return stones.
-- 6 of the 20 bubble flowers are used; the other 14 are switched off. 6 hanging tentacles (`WorldMapHangingTentacle.Stone`),
-  8 goo (do not regrow), 1 spider.
-- `Temp/SkyClimb.request` (open editor): `build`, `check` (hop rises and measured gaps), `capture`, `save`, `restore`
-  (old stones). `build` replaces the group: hand edits inside it are lost. Backups: `Backups/sky-climb-2026-12-02`.
-- Not play-tested: crossing difficulty, tentacle reach round the domes, the blob launches.
-- **Spring branch** (2026-12-05, Daniel picked "A": the Sky Fall must not be a free lift from the field): 10 stones
-  "Spring ..." off Rest 3 (`Spring a/b`, a bare dome `Spring brow` across an 11 m gap with `Spring hook` overhead,
-  the `Spring` stone with 3 horns, a catch shelf and four return stones back up). `RegionWater.FallFromSpring` makes
-  the fall rise from a small pool on the Spring stone (`RegionWater.FallSpring`) instead of the field; the top is
-  unchanged. Ways across the brow: tentacle from the hook + goo, or a bubble from the flower on Spring b. On the
-  Spring stone a bubble flower feeds the fall: ride a bubble up to the lip pool. The two field flowers at the old foot
-  are no longer made; the foot decor stays dry. Tentacles were added under Spring hook and Shard hook (it had none).
-  `spring` (request or `SkyClimbLevel.Batch -skyClimb "spring check save"`) rebuilds only these stones and creatures.
-  Backup `Backups/sky-spring-2026-12-05`. Not play-tested: the fall curve near the island underside, the bubble catch.
+- The route, each part ending at a rest (quartz horns, one more per rest, Rewind Coil):
+  1. **Threshold** (unchanged): no creature needed; the tower ledge by ledge or the outer line, to Rest 1.
+  2. **Dome wall** (unchanged): the bare dome, to Rest 2.
+  3. **The sink**: the only descent, and the first water of the climb. A stream to ride
+     (`Sink stream (Rest 2 to the Sink bowl)`, `WaterRide`: touch it and be carried, about 4 s at 7 m/s, W faster,
+     S slower) pours off Rest 2's top and bows down 8 m into the `Sink bowl`. Arriving in the bowl opens the ground
+     waterway (below). A miss lands on `Sink catch`, whose bubble flower lifts back to the bowl. (Daniel, 2026-12-07:
+     the first water met did not carry the player along, as two floating blobs, and opened nothing.)
+  4. **The spire** (re-laid 2026-12-07; Daniel: Rest 2 to Rest 3 was a bit hard and did not grow harder as it went):
+     three steps zigzag off the bowl, then six ledges wind anticlockwise round the tower `Rest 3` from its bowl side
+     to its south side. Each hop is a little more than the one before. Measured by `check` ("hop" lines): rise 1.8,
+     2.0, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9 m with gaps 1.2, 1.4, 1.7, 1.8, 2.0, 2.1, 2.1, 2.3, 2.5 m, tops from r 3.0
+     down to r 2.0; the last hop onto the rest is easy again (2.1 up, 0.9 across). Before, all eight hops were about
+     3 m up and 3 m across onto tops of r 1.7-2.4. Stone shapes are not round, so after moving a spire stone run
+     `check` and read the gaps. Goo in the bowl for those who climb the face instead.
+     **Upper part with bubble flowers** (later on 2026-12-07; Daniel: one or two bubble-flower hops in the later
+     part): the three steps and ledges 1 to 3 keep that ladder (rise 1.8 to 2.6 m). Then ledge 3 to ledge 4 (4.8 m
+     up, 4.0 m across) and ledge 5 to ledge 6 (4.4 m up, 3.4 m across) are too high to jump: a bubble flower on the
+     near ledge sends its bubbles out beside the tower (`Beside` in the builder keeps their hanging point 4.5 m
+     off the tower wall), step into one near the flower and press Space near the far ledge (a bubble's Space throws
+     4 m up). One plain hop between them (ledge 4 to 5, 2.8 m up). Ledge 6 stands 1.5 m above Rest 3: the last move
+     is a jump down onto the rest. Ledges 4, 5, 6 are at 216, 256 and 308 degrees round the tower; Rest 3's horns
+     moved to 25 degrees to stay clear of the arrival.
+  5. **The water stretch**: a thin stream to ride (`Water slide (Rest 3 to the Spring)`) from Rest 3's
+     top, sagging over `Slide catch`, to the south rim of the `Spring` stone; then the Sky Fall out of the Spring's
+     pool, which carries the player up one stretch and tosses them onto `Rest 4` (see below). `Slide hook` overhead
+     holds a tentacle for the other way across.
+  6. **The rim arc**: seven stones round the island's west side to the altar, with one gate (Rim c to Rim d, 16 m: the
+     sky spider on Rim c spins the bridge, or the tentacle under `Rim hook`); `Rim catch` hangs under it.
+     **Mushrooms** (2026-12-07; Daniel: some mushroom design in the later part, to make it less plain), all the
+     `MushroomTree` prefab, placed by `Mushrooms` in the builder: a **bounce cap** (small static tree, coral cap
+     1.2 m high, r 1.3) on `Rim a` and on `Rim e`, on the side of the next stone, which is now too high to jump
+     (Rim b 5.0 m up, 2.7 m across; Rim f 4.4 m up, 2.4 m across; Rim e lies 1.3 m below Rim d, a jump down).
+     Stepping on a cap throws about 8 m high (22 m/s, gravity 30); hold towards the next stone. A **nursery tree**
+     on `Rest 4` (small, grown, solid plum cap, not static, at 40 degrees): it makes essence and in time drops
+     Bounce Shrooms, to carry along the rim (the same piece as the mushroom basin's gate trees). The spider moved
+     from Rim b to Rim c, because the bounce from Rim a comes down on Rim b.
+- Three gates are wider than a jump: Rest 2 to the bowl (water), Rest 3 to the Spring (water), Rim c to Rim d. No
+  return stones any more: each catch shelf has a bubble flower that lifts back up.
+- **The Sky Fall carries the player only from the Spring to Rest 4** (`RegionWater.FallSetDownStone`, `WaterBody.setDown`,
+  `FallLift`): at the point of the flow nearest to Rest 4 the player is tossed onto the stone. Bubbles and creatures
+  still go on to the lip pool, so a bubble from the Spring's flower remains a ride to the top. Empty
+  `FallSetDownStone` = the player is carried to the top as before 2026-12-07.
+- **Ground waterway** (`World/Water/SpringWaterway`; the class keeps the name of its first place. Daniel 2026-12-07:
+  reaching the middle water opens a water road between there and the ground, both ways). A component on
+  "Ground waterway (opens at the Sink bowl)" in the group's Water child holds only settings (`foot`, `setDown`,
+  `mouth`, radii). The first time the player comes within 7 m of the middle of the Sink bowl's top, it opens for good
+  (`LandmarkProgress` unlock `spring-waterway`, in `Reflection/landmarks.json`; `LandmarkProgress.ResetAll` closes it
+  again):
+  - down: a thin falling strand (33 m) from the bowl's east rim to the ground outside the petal labyrinth (foot at
+    x -18, z 18): walk into its mouth, ride it (`WaterRide`, 5 s), it sets you down 6 m beside the foot pool;
+  - up: a thick rising strand from the foot pool to the bowl: walk into the pool, be carried up (`FallLift`), tossed
+    onto the bowl.
+  The first opening shows itself: the falling strand pours at once, the pool and the rising strand follow when it has
+  reached the ground (about 5 s). The water is built at run time from the ground under `foot`. Move the ground end
+  with `foot` in the Inspector (keep it outside the labyrinth's rings, about 38 m round the clearing under the Spring).
+- On the Sink bowl, going round from +x: the waterway's mouth at 24 degrees and its set-down at 75, the goo at 170
+  and 215, the step to the spire at 275, the sink stream arriving at 318. On the Spring stone everything is kept
+  apart on purpose (the Sky Fall takes whoever is in the pool): pool at 39 degrees, flower 60, coil 100, horns
+  146-194, slide end 255.
+- 9 of the bubble flowers are used (named after their stone; none on Rest 2 any more; two on the upper spire), the
+  others switched off.
+  5 hanging tentacles (`WorldMapHangingTentacle.Stone`: Outer b, Dome launch, Dome perch, Slide hook, Rim hook),
+  8 goo (do not regrow), 1 spider (Rim c), 6 coils (the sixth on the Spring), 3 mushroom trees (two bounce caps,
+  one nursery).
+- `Temp/SkyClimb.request` (open editor, with Scene_World **or** Scene_SkyClimbTest open): `state`, `reload` (opens the
+  scene again from its file; use after a pull), `build`, `check` (hop rises, measured gaps, the water's places),
+  `capture` (12 views in `ArtCaptures/SkyClimb`, three from the ground), `closeup`, `save`, `restore` (the first
+  generated stones). `build` replaces the group: hand edits inside it are lost. In the test scene the stones' meshes
+  go to `Assets/Generated/WorldMap/SkyClimbTest/Stones`, so Scene_World's are left alone.
+  Backups: `Backups/sky-climb-2026-12-02`.
+- Checked by the test scene's automatic run (2026-12-07, below; the player is put at each water piece, not walked
+  there): the waterway is closed at the start; the sink stream carries the player 4.1 s (up to 7 m/s) and sets them
+  down on the Sink bowl 2.9 m from its middle, which opens the waterway; the falling strand (33 m, 5.2 s) lands on the
+  ground 6 m from the foot pool; the rising strand tosses back onto the bowl without taking the falling strand's
+  mouth; the slide sets down on the Spring stone (6 s ride); the Sky Fall passes 11.4 m from Rest 4 and its toss lands
+  2.2 m from the middle of Rest 4. No errors logged.
+- Dome launch (the small stone beside Rest 1, 2026-12-07, owner request "the footing on top a little bigger"):
+  r 2.2 -> 2.8 and half a metre nearer Rest 1 (21.3, 28.4, -29), so the hop from Rest 1 is about 3 m onto a 5.6 m
+  top instead of 4 m onto 4.4 m. The gate to the Dome keeps its gap (15.8 m measured). The same run also checks the
+  coil on Start: its thread has no longest length (see the Creatures README), 32 m of thread did not rewind by itself
+  and the player's own rewind came home.
+- After that run the spire was re-laid (the later stones, from Rest 3 on, changed shape with it: the generator's
+  random sequence shifted; Rest 3 to the Spring now measures 36.0 m, Rim c to Rim d 15.7 m). Only `check` ran on that
+  version (no "!!" lines); the play run was not repeated, at Daniel's wish (he tests it himself). The rig's run has
+  two new steps that have therefore never run: a carried coil put down loses its mark, and the Alt+1..5 places.
+- Later the same evening (2026-12-07): the two bubble crossings on the upper spire, the mushrooms on the rim arc and
+  Rest 4, and the stream feel (see "Riding streams" and "Carried up the reverse waterfalls": eased entry, no burst
+  of speed on leaving, the toss as a plain arc). Only compiled, built in the test scene and `check`ed (no "!!"
+  lines; gates measured: ledge 3 > 4 rise 4.8 gap 4.0, ledge 5 > 6 rise 4.4 gap 3.4, Rim a > b rise 5.0 gap 2.7,
+  Rim e > f rise 4.4 gap 2.4, Rim c > d gap 15.8). **Not played at all**: whether the bubbles are easy to take from
+  ledges 3 and 5, whether the bounce caps reach Rim b and Rim f comfortably, how the streams now feel, where the
+  tosses land without Fling. `closeup` also shoots Rim a, Rim e and the upper spire now.
+- Not play-tested by hand (layout 2): walking into the sink stream from Rest 2, the wider Dome launch, every jump
+  after the bowl, walking into the slide from Rest 3, the bubble lanes, the hanging tentacle swings, the spider gate,
+  and all of it in Scene_World itself.
+
+### Light test scene (`Scene_SkyClimbTest`, `Editor/SkyClimbTestScene`, `Dev/SkyClimbTestRig`)
+
+- `Assets/Scenes/Scene_SkyClimbTest.unity` holds only the climb: copies of the climb group, `SkyIslands`, the player,
+  the six coils, the five hanging tentacles, the sun, Wwise and the prompt HUD, plus two baked meshes that stand in
+  for the terrain (`Assets/Generated/WorldMap/SkyClimbTest`: the ground x -140..125, z -95..195 on a 2.5 m grid, the
+  crystal island on a 2 m grid). No `ProceduralWorld`, decorator, ecosystem or other regions, so it opens and plays
+  on a weak machine. It is generated: do not edit it by hand. Two ways to bring a layout change into it:
+  **(a) test scene first** (what Daniel asked for on 2026-12-07): with the test scene open, `Temp/SkyClimb.request`
+  `state build check save` rebuilds the climb inside it and leaves Scene_World alone; **(b) from Scene_World**: after a
+  `SkyClimb.request` build there, `Temp/SkyClimbTest.request` `build` copies it over again (and drops (a)'s stones).
+- `Temp/SkyClimbTest.request` (open editor; several commands in one line run in order): `world` (opens Scene_World),
+  `build` (needs Scene_World open and saved; builds the terrain preview if the editor has not, bakes, copies, saves
+  the test scene and leaves it open), `open` (opens the test scene), `play` (test scene only: enters Play, runs the
+  rig's check, writes its report to `Temp/SkyClimbTest.status`, leaves Play; shots `test_*.png` in
+  `ArtCaptures/SkyClimb`).
+- **Alt+1..5** (`Dev/SkyClimbHotkeys`, editor only, Play, in any scene with the climb's stones, so in Scene_World
+  too): Alt+1 Rest 1, Alt+2 Rest 2, Alt+3 Rest 3, Alt+4 Rest 4, Alt+5 the last stone before the altar (Rim g). Alt
+  because plain 1..5 choose the body slots (`BodyMounts`), which the digit still does. Nothing is saved in a scene.
+- Rig keys in Play (test scene only): F1 Start, F2 Rest 1, F3 Rest 2, F4 Sink bowl, F5 Rest 3, F6 Spring, F7 Rest 4, F8 Rim c,
+  F9 the waterway's ground end, F12 hides the key list. Falling below y -25 puts the player back where the last key put them.
+- What differs from Scene_World: `RegionWater` builds only the Sky Fall there (`RegionWater.SkyFallOnlyScene`), the
+  waterway's unlock is not saved (`SpringWaterway.Persist = false`, set by the rig), and the island is a height mesh
+  read from the real terrain (overhangs are lost, its underside is rough), so the Sky Fall's curve is close to, not
+  certain to equal, the real one. The first run logged one Wwise "Unknown/Dead game object ID ... SetPosition" error,
+  the second (same day) none; not looked into.
 
 - Cave ceiling water (2026-12-02): plain toon (two depth steps, a thin rim line, one ring per drop); no light webs, highlight patches or mirror (`MirrorPool.MirrorCeilings` brings the mirror render back, but the lake branch does not draw it).
 
@@ -732,8 +848,9 @@ The flower field's own small ecosystem: two loops woven together. Boots itself w
 - Works for every fall that rises: the time-water fall under the crack (`ReverseWaterfall`, cave pool -> crack -> head blob) and any `WaterBody` Fall whose end is above its start (the Sky Fall in `RegionWater`, flower field -> lip pool on the sky island). Thin columns keep their own ride (`WaterRide`).
 - In: touch the column on foot, in the air or swimming in the pool it rises from. The current speed is kept and eased into the flow (no snap).
 - Up: carried along the curve, speeding up smoothly (5 m/s虏) to 8 m/s; W 10, S 5. A/D drift across the column; held long enough, you swim out of its side. Space jumps off where you look, Left Ctrl lets go. The camera is not turned.
-- Top: it eases off and sets you down in the blob it pours into (the crack's head blob, the Sky Fall's lip pool) and you swim from there; with no blob there, a short glide onward.
+- Top: it eases off and sets you down in the blob it pours into (the crack's head blob, the Sky Fall's lip pool) and you swim from there; with no blob there, a short glide onward. A `WaterBody` Fall with a **Set Down** place (`setDown`) carries the player only as far as the point of its line nearest to that place and tosses them onto it in an arc (the Sky Fall at Rest 4, the Spring waterway at the Spring stone; 2026-12-07).
 - Not while climbing, rewinding or inside a bubble (the bubble is carried, as before). Creatures, bubbles, rejuvenation and Rewind Coil refills are unchanged.
+- 2026-12-07 (with the stream feel above; not play-tested since): takes hold from 0.8 m outside the column (was 0.5), starts at 3 m/s or more (was 1.5) and speeds up at 7 m/s per second (was 5). The toss onto a set-down place is a plain arc under gravity that ignores the keys until it lands or its time is up (`FallLift.Toss`, an `ExternalMotion`), and the Space jump and the glide off the top use `WaterRide.Release`; all three used `Fling` before, with the same unlimited push from held keys.
 - Tunables: `FallLift.CruiseSpeed`, `FastSpeed`, `SlowSpeed`, `Acceleration`, `JumpSpeed`. Backups: `Backups/water-lift-2026-12-05`.
 
 

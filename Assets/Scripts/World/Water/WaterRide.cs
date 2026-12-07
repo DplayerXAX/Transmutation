@@ -3,23 +3,26 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// The player riding a thin stream (WaterStream.Ridable): a one-way water road from one blob to the next.
-///   - In: touch it in the air, or swim towards its mouth from inside the blob it leaves.
+///   - In: touch it (on foot or in the air), or swim towards its mouth from inside the blob it leaves. The first half
+///     second is eased: the water takes hold gradually instead of snapping the player onto its line.
 ///   - On it: carried at a steady speed to the far end; W faster, S slower, A/D lean sideways. The view stays free.
-///   - Out: Space jumps off where the player looks, Left Ctrl lets go; at the end it sets the player down in the blob.
+///   - Out: Space jumps off where the player looks, Left Ctrl lets go; at the end it sets the player down in the blob,
+///     or lets go at the speed it arrived with. Leaving never adds speed (2026-12-07: it used Fling, and the keys
+///     pushed without a limit while flung, so holding W shot the player out of the end).
 /// Chevrons on the ribbon show which streams can be ridden and which way. The two reverse waterfalls cannot be.
 /// Called by WaterSystem each physics step.
 /// </summary>
 public static class WaterRide
 {
     public static float CruiseSpeed = 7f, FastSpeed = 11f, SlowSpeed = 2.5f, JumpSpeed = 8f;
-    private const float Reach = 0.8f, Again = 0.9f;
+    private const float Reach = 1.1f, Again = 0.9f, EaseIn = 0.5f;
 
     /// <summary>The stream the player is riding, if any.</summary>
     public static WaterStream Current { get; private set; }
 
     private static SmoothFirstPersonController player;
     private static Rigidbody body;
-    private static float speed, along, offset, nextRide, stuck;
+    private static float speed, along, offset, nextRide, stuck, joined;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { Current = null; player = null; body = null; nextRide = 0f; stuck = 0f; }
@@ -69,7 +72,9 @@ public static class WaterRide
         along = at;
         offset = 0f;
         stuck = 0f;
-        speed = Mathf.Clamp(Vector3.Dot(body.linearVelocity, tangent), SlowSpeed, CruiseSpeed);
+        joined = Time.time;
+        speed = Mathf.Clamp(Vector3.Dot(body.linearVelocity, tangent), 3f, CruiseSpeed);
+        spaceHeld = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
         player.ExternalMotion = Motion;
         body.useGravity = false;
     }
@@ -84,6 +89,17 @@ public static class WaterRide
             player.ExternalMotion = null;
             if (!body.isKinematic) body.useGravity = true;
         }
+    }
+
+    /// <summary>
+    /// Lets the player go with this velocity (the end of a stream or fall, a jump off). Uses the controller's impulse
+    /// motion: the speed is kept until the next landing, and the keys steer without ever adding speed above walking.
+    /// </summary>
+    public static void Release(SmoothFirstPersonController who, Rigidbody rb, Vector3 velocity)
+    {
+        if (who == null || rb == null || rb.isKinematic) return;
+        rb.linearVelocity = velocity;
+        who.AddMovementImpulse(Vector3.zero, 0.2f);
     }
 
     // Instead of walking while on a stream.
@@ -102,7 +118,7 @@ public static class WaterRide
         if (input.z > 0.5f)
         {
             Stop();
-            player.Fling(look * JumpSpeed + Vector3.up * 3f, 0.6f);
+            Release(player, rb, look * JumpSpeed + Vector3.up * 3f);
             return false;
         }
         if (input.z < -0.5f)
@@ -116,7 +132,7 @@ public static class WaterRide
             GravityWell to = s.To;
             Stop();
             if (to != null && to.isActiveAndEnabled) { rb.linearVelocity = tangent * Mathf.Min(speed, 5f); to.Capture(); return true; }
-            player.Fling(tangent * Mathf.Min(speed, 8f), 0.4f);
+            Release(player, rb, tangent * Mathf.Min(speed, 8f));
             return false;
         }
 
@@ -128,11 +144,13 @@ public static class WaterRide
         if (right.sqrMagnitude > 1e-4f) right.Normalize();
         offset = Mathf.MoveTowards(offset, input.x * (r + 0.6f), 3f * dt);
         Vector3 side = Vector3.ProjectOnPlane(axis + right * offset - p, tangent);
-        Vector3 v = tangent * speed + Vector3.ClampMagnitude(side * 5f, 6f);
+        // Just joined: the pull onto the line and the change of speed start soft and firm up.
+        float hold = Mathf.SmoothStep(0f, 1f, (Time.time - joined) / EaseIn);
+        Vector3 v = tangent * speed + Vector3.ClampMagnitude(side * Mathf.Lerp(2f, 5f, hold), 6f);
         // Held up by something for a while: let go instead of pushing on.
         stuck = rb.linearVelocity.magnitude < 0.6f ? stuck + dt : 0f;
         if (stuck > 0.7f) { Stop(); return false; }
-        rb.linearVelocity = Vector3.MoveTowards(rb.linearVelocity, v, 45f * dt);
+        rb.linearVelocity = Vector3.MoveTowards(rb.linearVelocity, v, Mathf.Lerp(16f, 45f, hold) * dt);
         return true;
     }
 

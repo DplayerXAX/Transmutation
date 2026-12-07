@@ -512,10 +512,18 @@ Rewind Coil, camera (2026-12-05): the rewind moves the player from the coil's ow
 frame behind (about half a metre at reel speed) and showed the player's own capsule from outside.
 
 Rewind Coil, straight thread (2026-12-06, replaces the recorded path described above): the thread is one straight line
-from the mark to the current position (no path samples). `maxThread` (30 m) is its longest length: pulled past it, it
-rewinds by itself (takes a bead if there is one, happens anyway; if a rewind is not possible, e.g. while riding, the
-thread just snaps). From 70% of the length the line is drawn thinner and paler (taut). The way back is built at rewind
+from the mark to the current position (no path samples). The way back is built at rewind
 time (`BuildReturnPath`): straight along the thread, or bowed upwards (2-16 m apex) when scenery is in the way.
+
+Rewind Coil, no thread limit (2026-12-07, owner request): the thread no longer has a longest length. `maxThread`, the
+rewind forced at 30 m and the thin "taut" look near the limit are removed; only the player (LMB, or MMB when the coil
+is left behind) rewinds, and that still needs a bead. A long thread still reels in at most 5 s (`rewindSeconds`). A
+jump of more than `breakJump` in one frame (a respawn) still drops the thread. Not play-tested.
+
+Rewind Coil, mark dropped with the coil (2026-12-07, owner request): putting a carried coil down, or throwing it,
+gives up its mark (thread and echo go; mark again to use it). So "set it down and rewind from anywhere with the middle
+mouse button" (tied thread, above) now only works for a mark made with LMB on a coil that already lies on the ground;
+picking that coil up and putting it down again drops the mark too. Not run or play-tested.
 
 **CaveHarvestItem** (in `Scripts/World`) — fruit and flowers. Not alive; uses `Creature` only so pickup,
 prompts and carry work.

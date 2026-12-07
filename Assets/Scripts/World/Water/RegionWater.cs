@@ -26,6 +26,9 @@ public sealed class RegionWater : MonoBehaviour
 {
     public static bool Enabled = true;
     public static RegionWater Instance { get; private set; }
+    /// <summary>A scene without the generated world that still gets the Sky Fall, alone (the sky climb test scene,
+    /// Editor/SkyClimbTestScene): the fall is built from rays against that scene's baked ground and island.</summary>
+    public const string SkyFallOnlyScene = "Scene_SkyClimbTest";
 
     // ---------------- Layout (world metres) ----------------
 
@@ -39,6 +42,12 @@ public sealed class RegionWater : MonoBehaviour
     /// </summary>
     public static bool FallFromSpring = true;
     public static readonly Vector3 FallSpring = new Vector3(-60f, 57.2f, 31.2f);
+    /// <summary>
+    /// Since 2026-12-07 (sky climb layout 2) the fall carries the player only one stretch: from the Spring to this
+    /// stone of the climb, where it tosses them off (WaterBody.setDown, FallLift); the rim arc to the altar is walked.
+    /// Bubbles and creatures still go all the way to the lip pool. Empty = the player is carried to the top as before.
+    /// </summary>
+    public static string FallSetDownStone = "Sky Climb — Rest 4";
     /// <summary>Slope cluster centre (x, z) and height above the ground.</summary>
     public static readonly Vector2 SlopeCluster = new Vector2(-112f, 18f);
     public const float SlopeClusterHeight = 13f;
@@ -68,14 +77,15 @@ public sealed class RegionWater : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!Enabled || scene.name != RegionTitles.WorldSceneName || FindFirstObjectByType<RegionWater>() != null) return;
+        bool fallOnly = scene.name == SkyFallOnlyScene;
+        if (!Enabled || (scene.name != RegionTitles.WorldSceneName && !fallOnly) || FindFirstObjectByType<RegionWater>() != null) return;
         var go = new GameObject("Region Water");
         SceneManager.MoveGameObjectToScene(go, scene);
-        go.AddComponent<RegionWater>();
+        go.AddComponent<RegionWater>().skyFallOnly = fallOnly;
     }
 
     private ProceduralWorld world;
-    private bool started;
+    private bool started, skyFallOnly;
     private int mask;
 
     private void Awake() => Instance = this;
@@ -88,6 +98,18 @@ public sealed class RegionWater : MonoBehaviour
     private void Update()
     {
         if (started) return;
+        if (skyFallOnly)
+        {
+            // No generated world here: the ground is already there (layer 7, like the world's chunks).
+            if (Time.timeSinceLevelLoad < 0.5f) return;
+            started = true;
+            mask = (1 << 7) | 1;
+            Random.State saved = Random.state;
+            Random.InitState(9031);
+            BuildSkyFall(Group("Sky Fall"));
+            Random.state = saved;
+            return;
+        }
         if (world == null) world = FindFirstObjectByType<ProceduralWorld>();
         if (world == null || !world.GenerationComplete) return;
         started = true;
@@ -145,7 +167,8 @@ public sealed class RegionWater : MonoBehaviour
         for (float d = 0f; d < 160f; d += 1.5f)
         {
             Vector2 at = FallFoot + dir2 * d;
-            if (Ground(at, 240f, out top) && top.point.y > FallBase.y + 40f) { found = true; break; }
+            // A stone of the sky climb over the foot is not the island (Rest 4 hangs close to this line since layout 2).
+            if (Ground(at, 240f, out top) && top.point.y > FallBase.y + 40f && !top.collider.name.StartsWith("Sky Climb")) { found = true; break; }
         }
         if (!found) { Notes.Add("sky fall: island edge not found"); return; }
         Vector3 inward = new Vector3(dir2.x, 0f, dir2.y);
@@ -177,6 +200,17 @@ public sealed class RegionWater : MonoBehaviour
         Fall.gravityMode = WaterBody.GravityMode.None;
         Fall.timeDirection = -0.6f;            // time water, like the crack's fall: creatures grow younger in it
         Fall.clarity = 0.75f; Fall.tintDepth = 6f;
+        GameObject balcony = FallFromSpring && !string.IsNullOrEmpty(FallSetDownStone) ? GameObject.Find(FallSetDownStone) : null;
+        if (balcony != null)
+        {
+            Transform down = new GameObject("Sky Fall set-down").transform;
+            down.SetParent(group, false);
+            down.position = balcony.transform.position + Vector3.up * 1.1f;   // a stone's position is the middle of its top
+            Fall.setDown = down;
+            float best = float.MaxValue;
+            for (float u = 0f; u <= 1f; u += 0.01f) best = Mathf.Min(best, Vector3.Distance(PointOn(pts, u), down.position));
+            Notes.Add($"sky fall: sets the player down on {balcony.name}, {best:0.0} m from the flow");
+        }
 
         // Lip pool (catches the bubble ride) and a shallow lake on the island top beyond it.
         LipPool = Body(group, "Sky Fall Lip Pool", WaterBody.Shape.Blob, poolCentre);

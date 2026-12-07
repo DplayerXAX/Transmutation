@@ -20,7 +20,7 @@ public static partial class SkyClimbLevel
         rng = new System.Random(71203);
         Directory.CreateDirectory(Backup);
         string before = Backup + "/stones_before.txt";
-        if (!File.Exists(before))
+        if (!File.Exists(before) && scene.path.EndsWith("Scene_World.unity"))
         {
             // The scene as it is in memory (unsaved edits included), and the old stones.
             const string copy = "Assets/Scene_World_SkyClimbBackup.unity";
@@ -34,7 +34,7 @@ public static partial class SkyClimbLevel
         }
         Transform old = Group(scene);
         if (old != null) Object.DestroyImmediate(old.gameObject);
-        if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder("Assets/Generated/WorldMap", "SkyClimb");
+        if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder(Path.GetDirectoryName(MeshFolder).Replace((char)92, '/'), Path.GetFileName(MeshFolder));
         foreach (string f in Directory.GetFiles(MeshFolder, "*.asset")) AssetDatabase.DeleteAsset(f.Replace((char)92, '/'));
 
         Layout();
@@ -45,32 +45,41 @@ public static partial class SkyClimbLevel
 
         foreach (Piece p in pieces) p.go = Stone(stones, p, islands);
 
-        // Outlying stones, kept well clear of the route so they are no shortcut for feet.
+        // Outlying stones: a few placed by hand (layout 2; the 18 scattered ones made the sky look untidy from the
+        // ground), kept well clear of the route so they are no shortcut for feet.
         int decoys = 0;
         var ic = new Vector2(WorldMapTerrain.IslandOffset.x, WorldMapTerrain.IslandOffset.z);
         var placed = new List<Piece>(pieces);
-        for (int k = 0; k < 600 && decoys < 18; k++)
+        var outlying = new (Vector3 at, float r)[]
         {
-            Piece near = pieces[rng.Next(pieces.Count)];
-            if (near.top.y < 20f) continue;
-            float r = rng.NextDouble() < 0.3 ? R(5f, 8f) : R(1.5f, 3.6f);
-            Vector3 at = near.top + new Vector3(R(-42f, 42f), R(-12f, 14f), R(-42f, 42f));
-            if (WorldMapBuild.IslandRadial(at.x - ic.x, at.z - ic.y) < WorldMapTerrain.IslandRadius + 8f) continue;
-            if (at.y < WorldMapTerrain.Height(at.x, at.z) + 22f || placed.Any(q => Vector3.Distance(q.top, at) < q.r + r + 17f)) continue;
+            (new Vector3(-6f, 56f, -55f), 5.5f),     // beyond the dome, high: the first curve of the route points at it
+            (new Vector3(-84f, 42f, -30f), 6.5f),    // low and wide under the spire's far side
+            (new Vector3(-95f, 68f, 24f), 3f),       // west of the Spring
+            (new Vector3(-110f, 91f, 64f), 4f),      // outside the rim arc
+        };
+        foreach ((Vector3 at, float r) in outlying)
+        {
+            if (WorldMapBuild.IslandRadial(at.x - ic.x, at.z - ic.y) < WorldMapTerrain.IslandRadius + 8f
+                || at.y < WorldMapTerrain.Height(at.x, at.z) + 22f || placed.Any(q => Vector3.Distance(q.top, at) < q.r + r + 17f))
+            {
+                log.Add("outlying stone at " + at + " left out (too close to the island, the ground or the route)");
+                continue;
+            }
             var p = new Piece { name = "Outlying " + decoys, kind = Kind.Step, top = at, r = r, depth = r * R(1.6f, 2.4f) };
             p.go = Stone(far, p, islands);
             placed.Add(p); decoys++;
         }
 
         // Landmarks: each rest carries a cluster of leaning quartz horns, one more and taller the higher it is.
+        // Rest 3's stand on its east side (the last ledge is on the south-east at 308 degrees, the slide leaves north); the Spring's on its west.
         var quartz = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SkyIslandQuartz.mat");
         string[] rests = { "Start", "Rest 1", "Rest 2", "Rest 3", "Rest 4" };
-        for (int i = 0; i < rests.Length; i++) Horns(marks, Get(rests[i]), 2 + i, 5f + i * 1.5f, quartz, islands);
+        for (int i = 0; i < rests.Length; i++) Horns(marks, Get(rests[i]), 2 + i, 5f + i * 1.5f, quartz, islands, rests[i] == "Rest 3" ? 25f : (float?)null);
 
-        Horns(marks, Get("Spring"), 3, 7f, quartz, islands);
+        Horns(marks, Get("Spring"), 3, 7f, quartz, islands, 170f);
         Water(water);
         Creatures(islands, life, log);
-        SpringCreatures(islands, life, log);
+        Mushrooms(life, log);
 
         // The old generated stones give way; the altar stays.
         int last = islands.stones.Length - 1;
@@ -215,7 +224,8 @@ public static partial class SkyClimbLevel
         }
     }
 
-    private static void Horns(Transform parent, Piece rest, int count, float height, Material quartz, SkyIslands islands)
+    // facing: where on the stone the cluster stands (degrees from +x); none = beside the way to the next stone.
+    private static void Horns(Transform parent, Piece rest, int count, float height, Material quartz, SkyIslands islands, float? facing = null)
     {
         Transform root = Child(parent, "Horns — " + rest.name);
         root.position = rest.top;
@@ -225,7 +235,7 @@ public static partial class SkyClimbLevel
         // Beside the way through, not on it.
         Piece next = pieces.FirstOrDefault(q => q.from == rest.name);
         Vector3 way = next != null ? next.top - rest.top : Vector3.forward;
-        float baseAngle = Mathf.Atan2(way.z, way.x) + Mathf.PI * 0.5f - (count - 1) * 0.21f;
+        float baseAngle = (facing.HasValue ? facing.Value * Mathf.Deg2Rad : Mathf.Atan2(way.z, way.x) + Mathf.PI * 0.5f) - (count - 1) * 0.21f;
         for (int h = 0; h < count; h++)
         {
             float a = baseAngle + h * 0.42f, tall = height * R(0.6f, 1.1f), thick = R(0.35f, 0.7f);
@@ -264,16 +274,41 @@ public static partial class SkyClimbLevel
 
     private static void Water(Transform parent)
     {
-        Transform landing = Child(parent, "Landing on the islet");
-        landing.position = Get("Water islet").top + Vector3.up * 1.2f;
-        WaterBody a = Blob(parent, "Broken water 1", new Vector3(-27f, 45.2f, -16f), 2.2f);
-        WaterBody b = Blob(parent, "Broken water 2", new Vector3(-33.5f, 48.5f, -18.5f), 1.9f);
-        a.next = b;
-        a.gravityMode = WaterBody.GravityMode.Direction;
-        a.gravityDirection = (b.transform.position - a.transform.position).normalized;
-        b.landing = landing;
-        b.gravityMode = WaterBody.GravityMode.Direction;
-        b.gravityDirection = (landing.position - b.transform.position).normalized;
+        // The sink stream, the first water of the climb: a stream to ride (WaterRide) that pours off Rest 2's top and
+        // carries the player down a bowed chute into the bowl (owner, 2026-12-07: the first water met must carry you
+        // along; two floating drops did not). It bows to the south-west, away from the waterway's strands.
+        Vector3 down = SinkEnd - SinkHead;
+        down.y = 0f;
+        down.Normalize();
+        Vector3 bow = Vector3.Cross(down, Vector3.up);   // south-west of the straight line
+        Stream(parent, "Sink stream (Rest 2 to the Sink bowl)", 0.45f, 6f, new[] { SinkHead, SinkHead + down * 4f + Vector3.down * 0.5f,
+            Vector3.Lerp(SinkHead, SinkEnd, 0.5f) + bow * 2.5f + Vector3.down * 1f, SinkEnd - down * 5f + Vector3.up * 0.6f, SinkEnd });
+
+        // The slide: a thin stream to ride from Rest 3's top, sagging over the catch shelf, to the Spring
+        // stone's south rim. It ends over the stone, not in the pool: the Sky Fall takes whoever is in the pool.
+        Vector3 flat = SlideEnd - SlideHead;
+        flat.y = 0f;
+        flat.Normalize();
+        Stream(parent, "Water slide (Rest 3 to the Spring)", 0.4f, 5f, new[] { SlideHead, SlideHead + flat * 4.5f + Vector3.down * 0.3f,
+            Vector3.Lerp(SlideHead, SlideEnd, 0.5f) + Vector3.down * 3.1f, SlideEnd - flat * 5f + Vector3.down * 0.5f, SlideEnd });
+
+        // The ground waterway, on the Sink bowl where the first stream sets the player down: only its settings are
+        // saved; it builds its water in Play once the player has been there.
+        SpringWaterway way = Child(parent, "Ground waterway (opens at the Sink bowl)").gameObject.AddComponent<SpringWaterway>();
+        way.transform.position = Get("Sink bowl").top;
+        way.foot = WaterwayFoot; way.setDown = WaterwaySetDown; way.mouth = WaterwayMouth;
+    }
+
+    // A thin stream the player rides along its line (world points), from the first to the last.
+    private static WaterBody Stream(Transform parent, string name, float radius, float flow, Vector3[] line)
+    {
+        WaterBody stream = Child(parent, name).gameObject.AddComponent<WaterBody>();
+        stream.transform.position = line[0];
+        stream.shape = WaterBody.Shape.Column;
+        stream.points = line.Select(p => p - line[0]).ToList();
+        stream.columnRadius = radius; stream.flowSpeed = flow; stream.gravityMode = WaterBody.GravityMode.None;
+        stream.clarity = 0.75f; stream.tintDepth = 4f;
+        return stream;
     }
 
     private static WaterBody Blob(Transform parent, string name, Vector3 at, float r)
@@ -294,41 +329,116 @@ public static partial class SkyClimbLevel
         return p.top + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * p.r * share + Vector3.up * 0.15f;
     }
 
+    private static (string stone, Vector3 at, Vector3 target) Toward(string stone, string toward, float share = 0.45f)
+    {
+        Piece s = Get(stone);
+        Vector3 a = s.top, b = Get(toward).top, dir = b - a;
+        dir.y = 0f;
+        return (stone, a + dir.normalized * s.r * share + Vector3.up * 0.12f, Vector3.Lerp(a, b, 0.5f));
+    }
+
+    // A crossing that passes beside a tower: the bubbles hang clear of its wall (4.5 m out), a little past half way.
+    private static (string stone, Vector3 at, Vector3 target) Beside(string stone, string toward, string tower)
+    {
+        var lane = Toward(stone, toward);
+        Piece t = Get(tower);
+        Vector3 hang = Vector3.Lerp(Get(stone).top, Get(toward).top, 0.55f);
+        Vector3 off = hang - t.top;
+        off.y = 0f;
+        float keep = t.r + 4.5f;
+        if (off.magnitude < keep) hang += off.normalized * (keep - off.magnitude);
+        return (lane.stone, lane.at, hang);
+    }
+
+    // ---------------- Mushrooms (2026-12-07) ----------------
+
+    // The later climb's mushroom pieces, all the Mushroom Tree prefab (Creatures/README):
+    //   - a bounce cap on Rim a and on Rim e: a small static tree with a coral cap on the side of the next stone,
+    //     which is too high to jump (Rim b 5 m up, Rim f 4.4 m up). Stepping on the cap throws about 8 m high.
+    //   - a nursery tree on Rest 4: small, grown, solid plum cap, not static, so it makes essence and in time drops
+    //     Bounce Shrooms to carry along the rim (the same piece as the mushroom basin's gate trees).
+    private static void Mushrooms(Transform life, List<string> log)
+    {
+        int caps = 0;
+        foreach ((string on, string to) in new[] { ("Rim a", "Rim b"), ("Rim e", "Rim f") })
+        {
+            Vector3 at = Toward(on, to, 0.55f).at;
+            at.y = Get(on).top.y - 0.05f;
+            if (Shroom(life, "Sky climb bounce cap — " + on, at, 1.2f, 1.3f, true, true)) caps++;
+        }
+        // At 40 degrees: clear of the horns (169 to 289), the way to Rim a and the coil (about 138), and the goo (190).
+        Vector3 nurse = On("Rest 4", 40f * Mathf.Deg2Rad, 0.62f) + Vector3.down * 0.2f;
+        bool nursery = Shroom(life, "Sky climb mushroom nursery — Rest 4", nurse, 1.7f, 1.3f, false, false);
+        log.Add("bounce caps " + caps + ", nursery tree " + nursery);
+    }
+
+    private static bool Shroom(Transform parent, string name, Vector3 at, float height, float capRadius, bool bouncy, bool scenery)
+    {
+        GameObject go = Place("Assets/Prefabs/Creatures/MushroomTree.prefab", parent, at, name);
+        if (go == null) return false;
+        if (!go.TryGetComponent(out MushroomTree tree)) { Object.DestroyImmediate(go); return false; }
+        // A turn of its own, without drawing from the stones' random numbers.
+        go.transform.rotation = Quaternion.Euler(0f, Mathf.Abs(name.GetHashCode() % 360), 0f);
+        var so = new SerializedObject(tree);
+        so.FindProperty("isStatic").boolValue = scenery;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        tree.Configure(height, capRadius, bouncy, 1f);
+        EditorUtility.SetDirty(tree);
+        return true;
+    }
+
     private static void Creatures(SkyIslands islands, Transform life, List<string> log)
     {
-        // Bubble flowers: the existing ones, on the near side of each crossing; their bubbles drift out over the gap.
-        var flowers = islands.GetComponentsInChildren<BubbleFlower>(true);
+        // Bubble flowers: the existing ones, on the near side of each crossing (their bubbles drift out over the gap)
+        // and on each catch shelf (back up to the stone that was missed). The Spring's feeds the Sky Fall.
+        var flowers = islands.GetComponentsInChildren<BubbleFlower>(true).ToList();
         var guide = islands.GetComponentInChildren<SkyIslandBubbleGuide>(true);
-        var spots = new (string stone, string toward)[] { ("Rest 1", "Dome perch"), ("Rest 2", "Water perch"), ("Water islet", "Rest 3 brow"),
-            ("West top", "Twin hook"), ("Shard c", "Shard d"), ("Fork", "Dome catch") };
+        var spots = new (string stone, Vector3 at, Vector3 target)[]
+        {
+            // None on Rest 2: the sink stream carries the player across there. Two on the upper spire (2026-12-07):
+            // ledge 3 > 4 and ledge 5 > 6 are bubble crossings beside the Rest 3 tower.
+            Toward("Rest 1", "Dome perch"), Toward("Fork", "Dome catch"), Toward("Sink catch", "Sink bowl"),
+            Beside("Spire ledge 3", "Spire ledge 4", "Rest 3"), Beside("Spire ledge 5", "Spire ledge 6", "Rest 3"),
+            Toward("Slide catch", "Spring"), Toward("Rim c", "Rim d"), Toward("Rim catch", "Rim c"),
+            ("Spring", On("Spring", 60f * Mathf.Deg2Rad, 0.7f), RegionWater.FallSpring + Vector3.up * 3f),
+        };
+        var flowerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Creatures/Bubbles/BubbleFlower.prefab");
+        while (flowers.Count > 0 && flowers.Count < spots.Length && flowerPrefab != null)
+        {
+            var made = (GameObject)PrefabUtility.InstantiatePrefab(flowerPrefab, flowers[0].transform.parent);
+            BubbleFlower flower = made.GetComponent<BubbleFlower>();
+            if (flower == null) { Object.DestroyImmediate(made); break; }
+            flowers.Add(flower);
+        }
         if (guide != null) guide.lanes.Clear();
-        for (int i = 0; i < flowers.Length; i++)
+        for (int i = 0; i < flowers.Count; i++)
         {
             bool used = i < spots.Length;
             flowers[i].gameObject.SetActive(used);
             EditorUtility.SetDirty(flowers[i].gameObject);
             if (!used) continue;
-            Vector3 a = Get(spots[i].stone).top, b = Get(spots[i].toward).top, dir = b - a;
-            dir.y = 0f;
-            flowers[i].transform.position = a + dir.normalized * Get(spots[i].stone).r * 0.45f + Vector3.up * 0.12f;
-            if (guide != null) guide.lanes.Add(new SkyIslandBubbleGuide.Lane { flower = flowers[i], target = Vector3.Lerp(a, b, 0.5f) });
+            flowers[i].name = "Bubble Flower — " + spots[i].stone;
+            flowers[i].transform.position = spots[i].at;
+            if (guide != null) guide.lanes.Add(new SkyIslandBubbleGuide.Lane { flower = flowers[i], target = spots[i].target });
             EditorUtility.SetDirty(flowers[i].transform);
         }
         if (guide != null) EditorUtility.SetDirty(guide);
 
-        // Rewind coils, one per rest (the spare on the islet).
+        // Rewind coils, one per rest; the spare by the Spring's pool.
         var coils = Object.FindObjectsByType<RewindCoil>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Where(c => c.name.StartsWith("Rewind Coil (Sky Stone")).OrderBy(c => c.name).ToArray();
         string[] rests = { "Start", "Rest 1", "Rest 2", "Rest 3", "Rest 4" };
         for (int i = 0; i < coils.Length; i++)
         {
-            coils[i].transform.position = On(i < rests.Length ? rests[i] : "Water islet", 2.4f, 0.3f) + Vector3.up * 0.4f;
+            coils[i].transform.position = (i < rests.Length ? On(rests[i], 2.4f, 0.3f) : On("Spring", 100f * Mathf.Deg2Rad, 0.5f)) + Vector3.up * 0.4f;
             EditorUtility.SetDirty(coils[i].transform);
         }
 
-        // Tentacles hang under stones they can be taken from.
-        var hanging = Object.FindObjectsByType<WorldMapHangingTentacle>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        string[] hosts = { "Outer b", "Dome launch", "Dome perch", "Water perch", "Twin step b", "Twin hook", "Shard hook", "Rest 4" };
+        // Tentacles hang under stones they can be taken from: before the dome, and under the hook over each later gate.
+        // Only the climb's own ("Hanging tentacle ..."): other places hang tentacles too (the ruins' hearth lintel).
+        var hanging = Object.FindObjectsByType<WorldMapHangingTentacle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(h => h.name.StartsWith("Hanging tentacle")).OrderBy(h => h.name).ToArray();
+        string[] hosts = { "Outer b", "Dome launch", "Dome perch", "Slide hook", "Rim hook" };
         for (int i = 0; i < hanging.Length; i++)
         {
             bool used = i < hosts.Length;
@@ -343,109 +453,24 @@ public static partial class SkyClimbLevel
             EditorUtility.SetDirty(hanging[i].transform);
         }
 
-        // Goo before each bare wall; one spider at its den.
+        // Goo before each bare wall (two in the bowl, for the spire's face); one spider on the rim arc before its gate.
+        // The bowl's two stand on its west side (170 and 215 degrees), clear of the step to the spire and of the waterway's set-down and mouth.
         int goo = 0;
-        foreach (string s in new[] { "Fork", "Rest 1", "Rest 1", "Rest 2", "Water islet", "Rest 3", "West top", "Rest 4" })
-            if (Place("Assets/Prefabs/Creatures/Traversal/GooCreature.prefab", life, On(s, 4f + goo * 0.8f, 0.4f) + Vector3.up * 0.4f, "Sky climb goo — " + s) != null) goo++;
-        GameObject spider = Place("Assets/Prefabs/Creatures/Spiders/SkySpider.prefab", life, Get("Spider den").top + Vector3.up * 2.6f, "Sky climb spider");
+        foreach (string s in new[] { "Fork", "Rest 1", "Rest 1", "Rest 2", "Sink bowl", "Sink bowl", "Rest 3", "Rest 4" })
+        {
+            float angle = s == "Sink bowl" ? (goo == 4 ? 170f : 215f) * Mathf.Deg2Rad : 4f + goo * 0.8f;
+            if (Place("Assets/Prefabs/Creatures/Traversal/GooCreature.prefab", life, On(s, angle, 0.55f) + Vector3.up * 0.4f, "Sky climb goo — " + s) != null) goo++;
+        }
+        // On Rim c since 2026-12-07 (it was over Rim b, which is now where the bounce from Rim a comes down).
+        GameObject spider = Place("Assets/Prefabs/Creatures/Spiders/SkySpider.prefab", life, Get("Rim c").top + Vector3.up * 2.6f, "Sky climb spider");
         if (spider != null && spider.TryGetComponent(out SkySpider sky))
         {
             var so = new SerializedObject(sky);
             so.FindProperty("webScale").floatValue = 0.6f;   // the den web stays small: the crossing is the player's to spin
             so.ApplyModifiedPropertiesWithoutUndo();
         }
-        log.Add("flowers " + flowers.Length + " (spots " + spots.Length + "), coils " + coils.Length + ", hanging tentacles " + hanging.Length +
+        log.Add("flowers " + flowers.Count + " (spots " + spots.Length + "), coils " + coils.Length + ", hanging tentacles " + hanging.Length +
             " (hosts " + hosts.Length + "), goo " + goo + ", spider " + (spider != null));
-    }
-
-    // ---------------- The spring branch (2026-12-05) ----------------
-
-    // Adds (or rebuilds) only the "Spring ..." stones and their creatures in the existing group; the rest stays as it is.
-    private static void Spring(Scene scene, List<string> log)
-    {
-        SkyIslands islands = Islands();
-        Transform group = Group(scene);
-        if (islands == null || group == null) { log.Add("no SkyIslands or no climb group: run build"); return; }
-        rng = new System.Random(51205);
-        Layout();
-        Transform stones = group.Find("Stones"), marks = group.Find("Landmarks"), life = group.Find("Creatures");
-        int made = 0;
-        foreach (Piece p in pieces)
-        {
-            Transform old = stones.Find("Sky Climb — " + p.name);
-            if (!p.name.StartsWith("Spring")) { if (old != null) p.go = old.gameObject; continue; }
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            AssetDatabase.DeleteAsset(MeshFolder + "/" + p.name + ".asset");
-            p.go = Stone(stones, p, islands);
-            made++;
-        }
-        Transform horns = marks.Find("Horns — Spring");
-        if (horns != null) Object.DestroyImmediate(horns.gameObject);
-        AssetDatabase.DeleteAsset(MeshFolder + "/Horns Spring.asset");
-        Horns(marks, Get("Spring"), 3, 7f, AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SkyIslandQuartz.mat"), islands);
-        SpringCreatures(islands, life, log);
-        AssetDatabase.SaveAssets();
-        EditorSceneManager.MarkSceneDirty(scene);
-        log.Add("spring stones " + made);
-    }
-
-    private static void SpringCreatures(SkyIslands islands, Transform life, List<string> log)
-    {
-        // Two of the switched-off bubble flowers: one on Spring b facing the brow, one on the spring stone beside the
-        // pool, whose bubbles the rising fall catches.
-        var guide = islands.GetComponentInChildren<SkyIslandBubbleGuide>(true);
-        var flowers = islands.GetComponentsInChildren<BubbleFlower>(true);
-        var free = flowers.Where(f => f.name.StartsWith("Bubble Flower — Spring") || !f.gameObject.activeSelf).OrderByDescending(f => f.name.StartsWith("Bubble Flower — Spring")).ToList();
-        Vector3 pool = RegionWater.FallSpring;
-        var spots = new (string name, Vector3 at, Vector3 target)[]
-        {
-            ("Spring b", On("Spring b", Angle("Spring b", "Spring brow"), 0.45f), Vector3.Lerp(Get("Spring b").top, Get("Spring brow").top, 0.5f) + Vector3.up * 2f),
-            ("Spring", On("Spring", Angle("Spring", "Spring brow"), 0.5f), pool + Vector3.up * 3f),
-        };
-        for (int i = 0; i < spots.Length && i < free.Count; i++)
-        {
-            BubbleFlower f = free[i];
-            f.gameObject.SetActive(true);
-            f.name = "Bubble Flower — " + spots[i].name;
-            f.transform.position = spots[i].at;
-            if (guide != null)
-            {
-                guide.lanes.RemoveAll(l => l.flower == f);
-                guide.lanes.Add(new SkyIslandBubbleGuide.Lane { flower = f, target = spots[i].target });
-            }
-            EditorUtility.SetDirty(f.gameObject);
-            EditorUtility.SetDirty(f.transform);
-        }
-        if (guide != null) EditorUtility.SetDirty(guide);
-
-        // A tentacle under the hook over the gap; Shard hook had none (only six tentacles were in the scene).
-        var hanging = Object.FindObjectsByType<WorldMapHangingTentacle>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        WorldMapHangingTentacle model = hanging.FirstOrDefault(h => h.gameObject.activeSelf);
-        int tentacles = 0;
-        foreach (string host in new[] { "Spring hook", "Shard hook" })
-        {
-            Piece h = Get(host);
-            if (h.go == null || model == null) continue;
-            string name = "Hanging tentacle — " + host;
-            WorldMapHangingTentacle t = hanging.FirstOrDefault(x => x.name == name);
-            if (t == null)
-            {
-                t = Object.Instantiate(model, model.transform.parent);
-                t.name = name;
-            }
-            t.gameObject.SetActive(true);
-            t.Stone = h.go.transform;
-            t.transform.position = h.top + Vector3.down * (h.depth + 1.35f);
-            EditorUtility.SetDirty(t);
-            EditorUtility.SetDirty(t.transform);
-            tentacles++;
-        }
-
-        // Goo for the bare brow, at the start of the branch.
-        int goo = 0;
-        if (life != null && life.Find("Sky climb goo — Spring a") == null
-            && Place("Assets/Prefabs/Creatures/Traversal/GooCreature.prefab", life, On("Spring a", 1f, 0.4f) + Vector3.up * 0.4f, "Sky climb goo — Spring a") != null) goo++;
-        log.Add("spring: flowers " + Mathf.Min(spots.Length, free.Count) + ", tentacles " + tentacles + ", new goo " + goo);
     }
 
     private static float Angle(string from, string toward)

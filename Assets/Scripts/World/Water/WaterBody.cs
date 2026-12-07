@@ -57,6 +57,8 @@ public sealed class WaterBody : MonoBehaviour
     public WaterBody next;
     [Tooltip("Blob: where the player is thrown when there is no Next.")]
     public Transform landing;
+    [Tooltip("Rising Fall: the player is carried only as far as the point of the line nearest to this place, then tossed onto it (FallLift). Bubbles and creatures go on to the end. None = carried to the end.")]
+    public Transform setDown;
 
     [Header("Look")]
     [Range(0f, 1f)] public float clarity = 0.8f;

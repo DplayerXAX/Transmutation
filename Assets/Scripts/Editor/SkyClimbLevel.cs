@@ -11,7 +11,8 @@ using UnityEngine.SceneManagement;
 /// The designed climb from the ground between the flower field and the mushroom basin up to the altar on the crystal
 /// island (Scene_World). Everything is saved in the scene as ordinary objects (group "07b Sky climb level").
 /// Request file, no menu: Temp/SkyClimb.request with Scene_World open, result in Temp/SkyClimb.status.
-///   state, build, check, capture, save, restore. Building again replaces the group (hand edits inside it are lost).
+///   state, reload, build, check, capture, closeup, save, restore. Building again replaces the group (hand edits inside it are
+///   lost). Layout 2 (2026-12-07): the sink with its stream and the ground waterway, the spire, the water stretch, the rim arc.
 /// Design: World/README.md, "Sky climb". Layout and checks are here, the building is in SkyClimbLevel.Build.cs.
 /// </summary>
 [InitializeOnLoad]
@@ -19,7 +20,10 @@ public static partial class SkyClimbLevel
 {
     private const string Request = "Temp/SkyClimb.request", Status = "Temp/SkyClimb.status";
     private const string GroupName = "07b Sky climb level", Backup = "Backups/sky-climb-2026-12-02";
-    private const string MeshFolder = "Assets/Generated/WorldMap/SkyClimb";
+    // The stones' meshes. The light test scene keeps its own set, so that building there leaves Scene_World's alone.
+    private const string WorldMeshFolder = "Assets/Generated/WorldMap/SkyClimb", TestMeshFolder = "Assets/Generated/WorldMap/SkyClimbTest/Stones";
+    private const string TestScene = "Scene_SkyClimbTest.unity";
+    private static string MeshFolder = WorldMeshFolder;
 
     private enum Kind { Step, Shelf, Tower, Dome }
 
@@ -41,7 +45,7 @@ public static partial class SkyClimbLevel
         File.WriteAllText(Status, Run(SceneManager.GetActiveScene(), command));
     }
 
-    /// <summary>Batch: -executeMethod SkyClimbLevel.Batch -skyClimb "spring check save" (opens Scene_World first).
+    /// <summary>Batch: -executeMethod SkyClimbLevel.Batch -skyClimb "build check save" (opens Scene_World first).
     /// Result in Logs/SkyClimb.status.</summary>
     public static void Batch()
     {
@@ -58,13 +62,24 @@ public static partial class SkyClimbLevel
         var log = new List<string>();
         try
         {
-            if (!scene.path.EndsWith("Scene_World.unity")) return "open Scene_World first";
+            // Scene_World, or the light test scene (a design is tried there first; the same build then brings it to
+            // Scene_World, since the layout lives in this code).
+            bool test = scene.path.EndsWith(TestScene);
+            if (!test && !scene.path.EndsWith("Scene_World.unity")) return "open Scene_World or Scene_SkyClimbTest first";
+            MeshFolder = test ? TestMeshFolder : WorldMeshFolder;
             foreach (string c in command.Split(' '))
             {
                 if (c == "state") log.Add("dirty " + scene.isDirty);
+                else if (c == "reload")
+                {
+                    // Opens the scene again from the file (after a pull or merge changed it on disk), so that a later
+                    // save cannot write an older copy still held in memory over it. Never with unsaved edits.
+                    if (scene.isDirty) { log.Add("unsaved edits in the scene: not reloaded, stopping"); break; }
+                    scene = EditorSceneManager.OpenScene(scene.path, OpenSceneMode.Single);
+                    log.Add("reloaded " + scene.path);
+                }
                 else if (c == "build") Build(scene, log);
                 else if (c == "check") Check(scene, log);
-                else if (c == "spring") Spring(scene, log);
                 else if (c == "capture") Capture(log);
                 else if (c == "closeup") Closeups(log);
                 else if (c == "save") { AssetDatabase.SaveAssets(); log.Add("saved " + EditorSceneManager.SaveScene(scene)); }
@@ -100,64 +115,77 @@ public static partial class SkyClimbLevel
         P("Outer c", Kind.Step, 23.5f, 22.2f, -44.5f, 3.4f, 6f, "Outer b");
         P("Outer d", Kind.Step, 32f, 25f, -44.5f, 3f, 6f, "Outer c");
         // 2. The dome wall.
-        P("Dome launch", Kind.Step, 20.8f, 28.4f, -28.8f, 2.2f, 5f, "Rest 1");
+        // A little wider (r 2.2 before) and half a metre nearer Rest 1: it was the one small landing on the way up
+        // (owner, 2026-12-07: "the footing on top a little bigger").
+        P("Dome launch", Kind.Step, 21.3f, 28.4f, -29f, 2.8f, 5f, "Rest 1");
         P("Dome", Kind.Dome, 0f, 41f, -25f, 7.5f, 23f, "Dome launch", true);
         P("Dome perch", Kind.Step, 10f, 31f, -6f, 1.8f, 5f);
         P("Dome catch", Kind.Shelf, 6.5f, 17.8f, -34.5f, 4.6f, 7f, "Outer a");
         P("Dome step", Kind.Step, -7.2f, 40.2f, -19.6f, 2.6f, 5f, "Dome");
         P("Rest 2", Kind.Shelf, -17f, 42.4f, -12.8f, 6f, 9f, "Dome step");
-        // 3. Broken water: the drops only reach the islet; the second half is open.
-        P("Water islet", Kind.Shelf, -42f, 50f, -23f, 3.4f, 8f, "Rest 2", true);
-        P("Water perch", Kind.Step, -30f, 46.5f, 4f, 1.8f, 5f);
-        P("Water catch", Kind.Shelf, -35f, 36f, -13f, 6.5f, 10f);
-        P("Water return a", Kind.Step, -26.5f, 38.6f, -20.5f, 2.6f, 6f, "Water catch");
-        P("Water return b", Kind.Step, -20f, 40.9f, -22.5f, 1.9f, 4f, "Water return a");
-        P("Rest 3 brow", Kind.Dome, -65f, 59.5f, -14f, 5.6f, 16f, "Water islet", true);
-        P("Rest 3", Kind.Shelf, -72.8f, 58.8f, -8.2f, 5.6f, 9f, "Rest 3 brow");
-        // 3b. The spring (2026-12-05): a branch off Rest 3 to the stone the Sky Fall now rises from
-        // (RegionWater.FallSpring). A bare dome brow guards it: tentacle from the hook overhead + goo, or a bubble.
-        P("Spring a", Kind.Step, -67f, 60.4f, -1f, 2.4f, 6f, "Rest 3");
-        P("Spring b", Kind.Step, -64f, 61.8f, 6f, 2.2f, 5f, "Spring a");
-        P("Spring hook", Kind.Step, -60.5f, 69f, 13.5f, 1.8f, 4.5f);
-        P("Spring brow", Kind.Dome, -63f, 60.8f, 21.5f, 4.2f, 13f, "Spring b", true);
-        P("Spring", Kind.Shelf, -61.5f, 57.2f, 30f, 5f, 9f, "Spring brow");
-        P("Spring catch", Kind.Shelf, -67f, 46f, 12f, 5.5f, 9f);
-        P("Spring return a", Kind.Step, -71.5f, 49.2f, 5.5f, 2.4f, 6f, "Spring catch");
-        P("Spring return b", Kind.Step, -66.5f, 51.8f, 3.5f, 2f, 5f, "Spring return a");
-        P("Spring return c", Kind.Step, -62f, 54.4f, -1.5f, 2f, 5f, "Spring return b");
-        P("Spring return d", Kind.Step, -60.5f, 57.2f, -5.5f, 2f, 5f, "Spring return c");
-        // 4. The spider's twin points.
-        P("Spider den", Kind.Step, -75.5f, 61f, 2.2f, 2.6f, 6f, "Rest 3");
-        P("Twin step a", Kind.Step, -83.5f, 61f, -7f, 2.2f, 5f, "Rest 3");
-        P("Twin step b", Kind.Step, -91f, 63f, -3f, 2.6f, 6f, "Twin step a");
-        P("West top", Kind.Tower, -100f, 71f, 11f, 3.2f, 18f);
-        P("West ledge 1", Kind.Step, -96f, 65.4f, 3.2f, 1.6f, 2.2f, "Twin step b");
-        P("West ledge 2", Kind.Step, -95.5f, 68.4f, 9f, 1.5f, 2f, "West ledge 1");
-        P("North point", Kind.Tower, -111f, 81f, 31f, 3.4f, 24f, "West top", true);
-        P("Twin hook", Kind.Step, -118f, 77f, 18f, 1.5f, 5f);
-        P("Twin catch", Kind.Shelf, -104f, 58f, 30f, 6f, 10f);
-        P("Twin return a", Kind.Step, -94.5f, 60f, 24f, 2.5f, 6f, "Twin catch");
-        P("Twin return b", Kind.Step, -89f, 61f, 18f, 2.2f, 6f, "Twin return a");
-        P("Twin return c", Kind.Step, -83f, 61.2f, 12f, 2.4f, 6f, "Twin return b");
-        P("Twin return d", Kind.Step, -78.5f, 61.2f, 7.3f, 1.8f, 5f, "Twin return c");
-        P("Rest step", Kind.Step, -108.5f, 81.8f, 40f, 2.2f, 5f, "North point");
-        P("Rest 4", Kind.Shelf, -102f, 83f, 49.6f, 6f, 9f, "Rest step");
-        // 5. Open shards.
-        P("Shard a", Kind.Step, -98.5f, 84f, 60f, 1.9f, 5f, "Rest 4");
-        P("Shard b", Kind.Step, -94.8f, 85.2f, 65.8f, 1.6f, 4f, "Shard a");
-        P("Shard c", Kind.Step, -97f, 86.4f, 72.5f, 2.2f, 6f, "Shard b");
-        P("Shard hook", Kind.Step, -92f, 95f, 83f, 1.8f, 4.5f);
-        P("Shard catch", Kind.Shelf, -91f, 75f, 83f, 5.5f, 9f);
-        P("Shard return a", Kind.Step, -98.5f, 77.2f, 75.5f, 2.2f, 5f, "Shard catch");
-        P("Shard return b", Kind.Step, -103.5f, 79.6f, 71f, 2f, 5f, "Shard return a");
-        P("Shard return c", Kind.Step, -104.5f, 82f, 64f, 2f, 5f, "Shard return b");
-        P("Shard d", Kind.Step, -86.5f, 89f, 92f, 2.2f, 6f, "Shard c", true);
-        P("Shard e", Kind.Step, -81.5f, 90f, 97.5f, 1.7f, 4f, "Shard d");
-        P("Shard f", Kind.Step, -76.5f, 91f, 103f, 2f, 5f, "Shard e");
-        P("Shard g", Kind.Step, -71f, 91.2f, 109f, 2.2f, 5f, "Shard f");
-        P("Shard h", Kind.Step, -66f, 91.5f, 114.5f, 2.2f, 5f, "Shard g");
-        P("Shard i", Kind.Step, -62.5f, 91.9f, 120f, 1.6f, 4f, "Shard h");
+        // 3. The sink (layout 2, 2026-12-07): the route drops for once. A stream off Rest 2 carries you down into the
+        // bowl (the first water of the climb); arriving opens the waterway between the bowl and the ground
+        // (World/Water/SpringWaterway). A miss lands on the catch shelf, whose flower lifts you back to the bowl.
+        P("Sink bowl", Kind.Shelf, -40f, 34f, 8f, 6.5f, 10f, "Rest 2", true);
+        P("Sink catch", Kind.Shelf, -29f, 27f, -3f, 6f, 9f);
+        // 4. The spire: steps off the bowl, then ledges winding round the tower to Rest 3, the high point of the middle.
+        // Re-laid 2026-12-07 (owner: Rest 2 to Rest 3 was a bit hard and did not grow harder as it went; every hop
+        // was about 3 m up and 3 m across onto a top of r 1.7-2.4). Now each hop is a little more than the last:
+        //   rise 1.8 > 2.9 m, gap 1.4 > 2.8 m, top r 3.0 > 2.0 m; the last hop onto the rest is easy again (2.1 up).
+        // Three steps zigzag off the bowl, then six ledges wind anticlockwise round the tower from its bowl side
+        // (60 degrees from +x) to its south-east side (308).
+        // 2026-12-07, later the same day (owner: one or two bubble-flower hops in the later part): ledges 1 to 3 keep the
+        // rising ladder; then two bubble crossings with one plain hop between them. Ledge 3 > 4 and ledge 5 > 6 are
+        // too high to jump (4.8 and 4.4 m up, 4 to 5 m across): a flower on the near ledge sends its bubbles out
+        // beside the tower. Ledge 6 stands 1.5 m above Rest 3, so the last move is a jump down onto the rest.
+        P("Spire step a", Kind.Step, -39.24f, 35.8f, -1.44f, 3f, 5f, "Sink bowl");
+        P("Spire step b", Kind.Step, -46.27f, 37.8f, -1.51f, 2.8f, 5f, "Spire step a");
+        P("Spire step c", Kind.Step, -42.39f, 40f, -7.31f, 2.7f, 5f, "Spire step b");
+        P("Spire ledge 1", Kind.Step, -49.7f, 42.4f, -8.55f, 2.5f, 2.8f, "Spire step c");
+        P("Spire ledge 2", Kind.Step, -56.43f, 44.9f, -7.85f, 2.4f, 2.8f, "Spire ledge 1");
+        P("Spire ledge 3", Kind.Step, -61.77f, 47.5f, -12.82f, 2.3f, 2.6f, "Spire ledge 2");
+        P("Spire ledge 4", Kind.Step, -61.28f, 52.3f, -21.29f, 2.4f, 2.6f, "Spire ledge 3", true);
+        P("Spire ledge 5", Kind.Step, -56.08f, 55.1f, -24.34f, 2.2f, 2.4f, "Spire ledge 4");
+        P("Spire ledge 6", Kind.Step, -48.46f, 59.5f, -23.09f, 2.3f, 2.4f, "Spire ledge 5", true);
+        P("Rest 3", Kind.Tower, -54f, 58f, -16f, 5.6f, 26f);
+        // 5. The water stretch: a slide from Rest 3 to the Spring (RegionWater.FallSpring), then the Sky Fall up to
+        // Rest 4. A tentacle hook over the slide and a catch shelf under it.
+        P("Slide hook", Kind.Step, -50.5f, 66f, 6f, 1.8f, 4.5f);
+        P("Slide catch", Kind.Shelf, -59f, 46.5f, 9f, 5.5f, 9f);
+        P("Spring", Kind.Shelf, -61.5f, 57.2f, 30f, 6f, 10f, "Rest 3", true);
+        P("Rest 4", Kind.Shelf, -67.5f, 76.5f, 46.5f, 5.5f, 9f);
+        // 6. The rim arc: round the island's west side to the altar, one spider gate in the middle.
+        // 2026-12-07 (owner: some mushroom design in the later part, to make it less plain): two bounce caps (static
+        // Mushroom Trees with a coral cap, Build.Mushrooms). Rim a's throws up to Rim b (5 m up), Rim e's up to Rim f
+        // (4.4 m up; Rim e now lies 1.3 m below Rim d, a jump down). A cap throws about 8 m high (22 m/s, gravity 30).
+        P("Rim a", Kind.Step, -74.5f, 78.8f, 52.5f, 3f, 6f, "Rest 4");
+        P("Rim b", Kind.Step, -80f, 83.8f, 59f, 2.6f, 5f, "Rim a", true);
+        P("Rim c", Kind.Step, -84f, 84.6f, 67f, 3f, 6f, "Rim b");
+        P("Rim hook", Kind.Step, -89f, 95f, 78f, 1.8f, 4.5f);
+        P("Rim catch", Kind.Shelf, -80.5f, 75.5f, 80f, 5.5f, 9f);
+        P("Rim d", Kind.Step, -80f, 87.5f, 89f, 3.2f, 6f, "Rim c", true);
+        P("Rim e", Kind.Step, -76.5f, 86.2f, 98.5f, 3.8f, 6f, "Rim d");
+        P("Rim f", Kind.Step, -70.5f, 90.6f, 107f, 3.8f, 7f, "Rim e", true);
+        P("Rim g", Kind.Step, -64f, 91.4f, 115.5f, 3.8f, 7f, "Rim f");
     }
+
+    // ---------------- The water stretch (world metres) ----------------
+
+    // On the Spring stone (top 57.2, middle -61.5, 30), going round from +x: the pool with the Sky Fall at 39 degrees,
+    // a bubble flower at 60, the coil at 100, the horns from 146 to 194, the slide's end at 255. Kept apart so that
+    // nothing takes the player before they choose it.
+    /// <summary>The slide leaves Rest 3 here (on its top, towards the Spring) and ends over the Spring stone's south rim.</summary>
+    private static readonly Vector3 SlideHead = new Vector3(-54.9f, 58.9f, -11.7f), SlideEnd = new Vector3(-62.6f, 58.5f, 25.75f);
+
+    // On the Sink bowl (top 34, middle -40, 8), going round from +x: the waterway's mouth at 24 degrees and its
+    // set-down at 75 (both on the side of the ground end), the goo at 170 and 215, the step to the spire at 275, the
+    // sink stream arriving at 318.
+    /// <summary>The sink stream (the first water of the climb): leaves Rest 2's top towards the bowl, ends over the bowl.</summary>
+    private static readonly Vector3 SinkHead = new Vector3(-20.4f, 43.3f, -9.7f), SinkEnd = new Vector3(-37.4f, 35f, 5.65f);
+    /// <summary>The ground waterway (World/Water/SpringWaterway, on the Sink bowl): where its rising strand sets the player
+    /// down on the bowl, where its falling strand leaves the bowl, and its ground end outside the petal labyrinth (x, z).</summary>
+    private static readonly Vector3 WaterwaySetDown = new Vector3(-38.96f, 35.1f, 11.86f), WaterwayMouth = new Vector3(-35.43f, 34.9f, 10.03f);
+    private static readonly Vector2 WaterwayFoot = new Vector2(-18f, 18f);
 
     private static Piece Get(string name) => pieces.First(p => p.name == name);
 
@@ -182,17 +210,42 @@ public static partial class SkyClimbLevel
             string text = f.name + " > " + name + " rise " + rise.ToString("0.0") + " gap " + gap.ToString("0.0");
             if (gate == easy) log.Add("!! " + (gate ? "gate too easy " : "too hard ") + text);
             else if (gate) log.Add("gate " + text);
+            // The spire is meant to grow harder hop by hop: its ladder is listed.
+            else if (name.StartsWith("Spire") || f.name.StartsWith("Spire")) log.Add("hop " + text);
         }
         foreach (Piece p in pieces.Where(q => q.from != null)) Hop(Get(p.from), p.top, p.r * (p.kind == Kind.Dome ? 1f : 0.85f), p.name, p.gate);
         Hop(Get("Tower top step"), Get("Rest 1").top, 5.2f, "Rest 1", false);
         Hop(Get("Outer d"), Get("Rest 1").top, 5.2f, "Rest 1", false);
-        Hop(Get("West ledge 2"), Get("West top").top, 2.7f, "West top", false);
-        Hop(Get("Water return b"), Get("Rest 2").top, 5.1f, "Rest 2", false);
-        Hop(Get("Twin return d"), Get("Spider den").top, 2.2f, "Spider den", false);
-        Hop(Get("Shard return c"), Get("Shard a").top, 1.6f, "Shard a", false);
-        Hop(Get("Spring return d"), Get("Spring a").top, 2f, "Spring a", false);
+        Hop(Get("Spire ledge 6"), Get("Rest 3").top, 4.7f, "Rest 3", false);
         SkyIslands islands = Islands();
-        if (islands != null && islands.stones.Length > 0) Hop(Get("Shard i"), islands.AltarPoint, islands.radii[islands.radii.Length - 1] * 0.85f, "altar", false);
+        if (islands != null && islands.stones.Length > 0) Hop(Get("Rim g"), islands.AltarPoint, islands.radii[islands.radii.Length - 1] * 0.85f, "altar", false);
+
+        // The water: each stream's ends over their stones, the waterway's places on the Sink bowl.
+        Piece rest2 = Get("Rest 2"), bowl = Get("Sink bowl"), rest3 = Get("Rest 3"), spring = Get("Spring");
+        void Over(string what, Vector3 p, Piece stone, float within)
+        {
+            float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(stone.top.x, stone.top.z));
+            if (d > within || p.y < stone.top.y + 0.3f) log.Add("!! " + what + " is not over " + stone.name + " (" + d.ToString("0.0") + " m from its middle, " + (p.y - stone.top.y).ToString("0.0") + " m above)");
+        }
+        Over("slide head", SlideHead, rest3, rest3.r * 0.85f);
+        Over("slide end", SlideEnd, spring, spring.r * 0.85f);
+        Over("sink stream head", SinkHead, rest2, rest2.r * 0.85f);
+        Over("sink stream end", SinkEnd, bowl, bowl.r * 0.85f);
+        Over("waterway set-down", WaterwaySetDown, bowl, bowl.r * 0.75f);
+        Over("waterway mouth", WaterwayMouth, bowl, bowl.r * 0.9f);
+        // The stream's end, the set-down and the mouth each take or leave the player: apart, so none is entered by chance.
+        var places = new[] { ("sink stream end", SinkEnd), ("waterway set-down", WaterwaySetDown), ("waterway mouth", WaterwayMouth) };
+        for (int i = 0; i < places.Length; i++)
+            for (int j = i + 1; j < places.Length; j++)
+            {
+                float apart = Vector3.Distance(places[i].Item2, places[j].Item2);
+                if (apart < 3.5f) log.Add("!! " + places[i].Item1 + " and " + places[j].Item1 + " are only " + apart.ToString("0.0") + " m apart");
+            }
+        Vector3 pool = RegionWater.FallSpring;
+        Over("spring pool", pool + Vector3.up * 0.4f, spring, spring.r * 0.6f);
+        if (Vector2.Distance(new Vector2(SlideEnd.x, SlideEnd.z), new Vector2(pool.x, pool.z)) < 2.8f) log.Add("!! slide end is in the spring pool (the Sky Fall would take the player at once)");
+        float ground = WorldMapTerrain.Height(WaterwayFoot.x, WaterwayFoot.y);
+        log.Add("waterway foot " + WaterwayFoot + ", ground about " + ground.ToString("0.0") + ", " + Vector2.Distance(WaterwayFoot, new Vector2(pool.x, pool.z)).ToString("0") + " m from the clearing's middle (labyrinth rings reach about 38 m)");
 
         // Stones overlapping one another (ledges are meant to touch their tower).
         for (int i = 0; i < pieces.Count; i++)
@@ -246,17 +299,21 @@ public static partial class SkyClimbLevel
     private static void Capture(List<string> log)
     {
         Directory.CreateDirectory("ArtCaptures/SkyClimb");
+        float Eye(float x, float z) => WorldMapTerrain.Height(x, z) + 1.7f;
         var shots = new (string name, Vector3 from, Vector3 look)[]
         {
             ("01_start", new Vector3(58f, 9f, 18f), new Vector3(30f, 20f, -25f)),
             ("02_dome_from_rest1", new Vector3(34f, 30f, -33f), new Vector3(0f, 37f, -24f)),
-            ("03_water_from_rest2", new Vector3(-13f, 46f, -9f), new Vector3(-44f, 48f, -18f)),
-            ("04_twin_points", new Vector3(-72f, 64f, -5f), new Vector3(-108f, 73f, 24f)),
-            ("05_shards", new Vector3(-103f, 87f, 50f), new Vector3(-80f, 89f, 105f)),
-            ("06_overview_south", new Vector3(-30f, 70f, -150f), new Vector3(-35f, 45f, 20f)),
-            ("07_overview_west", new Vector3(-220f, 75f, 60f), new Vector3(-70f, 60f, 40f)),
-            ("08_spring_from_rest3", new Vector3(-74f, 63f, -14f), new Vector3(-62f, 60f, 22f)),
-            ("09_spring_side", new Vector3(-100f, 66f, 14f), new Vector3(-62f, 56f, 16f)),
+            ("03_sink_from_rest2", new Vector3(-13f, 46f, -11f), new Vector3(-40f, 36f, 6f)),
+            ("04_spire_from_bowl", new Vector3(-37f, 37f, 13f), new Vector3(-53f, 50f, -16f)),
+            ("05_slide_from_rest3", new Vector3(-52f, 61.5f, -20f), new Vector3(-61f, 57f, 28f)),
+            ("06_rim_from_rest4", new Vector3(-65f, 79.5f, 42f), new Vector3(-80f, 86f, 86f)),
+            ("07_overview_south", new Vector3(-30f, 70f, -150f), new Vector3(-35f, 45f, 20f)),
+            ("08_overview_west", new Vector3(-220f, 75f, 60f), new Vector3(-70f, 60f, 40f)),
+            ("09_overview_top", new Vector3(-30f, 260f, 30f), new Vector3(-30f, 40f, 31f)),
+            ("10_ground_from_start", new Vector3(62f, Eye(62f, 12f), 12f), new Vector3(-25f, 48f, 5f)),
+            ("11_ground_from_field", new Vector3(-20f, Eye(-20f, 70f), 70f), new Vector3(-50f, 55f, 10f)),
+            ("12_ground_from_south", new Vector3(-15f, Eye(-15f, -75f), -75f), new Vector3(-40f, 55f, 20f)),
         };
         Shoot(shots, log);
     }
@@ -266,12 +323,14 @@ public static partial class SkyClimbLevel
     {
         if (pieces.Count == 0) Layout();
         var shots = new List<(string name, Vector3 from, Vector3 look)>();
-        foreach (string n in new[] { "Fork", "Outer b", "Rest 2", "Water catch", "Spring", "Rest 4", "Shard c" })
+        foreach (string n in new[] { "Fork", "Outer b", "Rest 2", "Sink bowl", "Rest 3", "Spring", "Rest 4", "Rim a", "Rim c", "Rim e" })
         {
             Piece p = Get(n);
             Vector3 dir = new Vector3(0.8f, 0f, -0.6f);
             shots.Add(("close_" + n.Replace(' ', '_'), p.top + dir * (p.r + 4f) + Vector3.up * 2.2f, p.top + Vector3.up * 0.4f));
         }
+        // The upper spire from outside: the two bubble crossings (ledges 3 to 6) below Rest 3.
+        shots.Add(("close_Spire_upper", new Vector3(-66f, 61f, -42f), new Vector3(-55f, 53.5f, -19f)));
         Shoot(shots.ToArray(), log);
     }
 

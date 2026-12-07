@@ -848,22 +848,22 @@ public sealed class ClimbTestDriver : MonoBehaviour
         yield return new WaitForSeconds(0.3f);
         Log($"    rewound without holding (started {started}): {Vector3.Distance(body.position, groundMark):0.00} m from the mark, kinematic {body.isKinematic}, restricted {controller.Restricted}, beads {coil.Beads}");
 
-        // Pulled past its length, the thread rewinds by itself.
+        // The thread has no longest length: walking on never rewinds by itself; the player's rewind still works.
         typeof(RewindCoil).GetField("beadCharge", Private).SetValue(coil, 3f);
-        typeof(RewindCoil).GetField("maxThread", Private).SetValue(coil, 9f);
         yield return new WaitForSeconds(0.6f);
         coil.ReceiveInteraction(new CreatureInteraction(controller.gameObject, coil.transform.position, flat));
         Vector3 limitMark = coil.MarkPosition;
         controller.ScriptedMove = new Vector2(0f, 1f);
         float limitStart = Time.time, longest = 0f;
-        while (!coil.Rewinding && coil.Recording && Time.time - limitStart < 8f) { longest = Mathf.Max(longest, coil.ThreadLength); yield return null; }
-        bool forcedRewind = coil.Rewinding;
+        bool selfRewind = false;
+        while (coil.Recording && Time.time - limitStart < 8f) { longest = Mathf.Max(longest, coil.ThreadLength); selfRewind |= coil.Rewinding; yield return null; }
         controller.ScriptedMove = Vector2.zero;
+        bool stillTied = coil.TiedToPlayer;
+        started = coil.Rewind();
         t0 = Time.time;
         while (coil.Rewinding && Time.time - t0 < 8f) yield return null;
         yield return new WaitForSeconds(0.3f);
-        Log($"    thread limit 9 m: longest {longest:0.0} m, forced rewind {forcedRewind}, ended {Vector3.Distance(body.position, limitMark):0.00} m from the mark, kinematic {body.isKinematic}, beads {coil.Beads}, recording {coil.Recording}");
-        typeof(RewindCoil).GetField("maxThread", Private).SetValue(coil, 30f);
+        Log($"    no thread limit: longest {longest:0.0} m, rewound by itself {selfRewind}, still tied {stillTied}, own rewind started {started}, ended {Vector3.Distance(body.position, limitMark):0.00} m from the mark, kinematic {body.isKinematic}, beads {coil.Beads}, recording {coil.Recording}");
 
         // Inside a bubble: rewinding bursts out of it and leaves the player free.
         typeof(RewindCoil).GetField("beadCharge", Private).SetValue(coil, 3f);

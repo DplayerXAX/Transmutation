@@ -15,6 +15,7 @@ public static class LandmarkProgress
         public List<string> seeds = new List<string>();
         public List<string> glyphs = new List<string>();
         public List<string> rests = new List<string>();
+        public List<string> unlocks = new List<string>();
     }
 
     private static Data data;
@@ -38,6 +39,17 @@ public static class LandmarkProgress
         if (string.IsNullOrEmpty(kind) || HasRested(kind)) return;
         if (Current.rests == null) Current.rests = new List<string>();
         Current.rests.Add(kind);
+        Save();
+    }
+
+    /// <summary>Things in the world opened for good (the ground waterway of the sky climb, World/Water/SpringWaterway).</summary>
+    public static bool HasUnlock(string id) => Current.unlocks != null && Current.unlocks.Contains(id);
+
+    public static void AddUnlock(string id)
+    {
+        if (string.IsNullOrEmpty(id) || HasUnlock(id)) return;
+        if (Current.unlocks == null) Current.unlocks = new List<string>();
+        Current.unlocks.Add(id);
         Save();
     }
 

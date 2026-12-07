@@ -7,10 +7,11 @@ using UnityEngine;
 ///
 /// LMB (held or on the ground) marks a moment: it sheds a ghost copy of its shell on the spot (the echo) and from then
 /// on holds one straight blue thread from the mark to where it (or the tied player) is now, while its ticks count the
-/// seconds. The thread has a longest length: pulled past it, it rewinds by itself.
+/// seconds. The thread has no longest length: it never rewinds by itself, however far it is pulled.
 /// LMB again while carried rewinds: the player is reeled back along the thread, with lines of light streaming past along the thread, to the echo,
 /// the view turning back to where it looked; the thread winds into the shell and the echo is taken back.
 /// LMB again on the ground calls only the coil itself home along its thread.
+/// Putting a carried coil down (or throwing it) drops its mark: the thread and the echo go, and it has to be marked again.
 ///
 /// Each rewind spends one of the glowing beads in its chambers. Beads regrow slowly by themselves, and at once when
 /// it drinks the heat of a fire bubble or fire source that touches it (heat freezes into time).
@@ -35,8 +36,6 @@ public sealed class RewindCoil : Creature
     [Min(0f)] [SerializeField] private float absorbPerSecond = 6f;
 
     [Header("Thread")]
-    [Tooltip("Longest the thread stretches (straight from the mark, m). Pulled further, it rewinds by itself.")]
-    [Min(2f)] [SerializeField] private float maxThread = 30f;
     [Tooltip("A jump bigger than this in one frame (a respawn) breaks the thread.")]
     [Min(1f)] [SerializeField] private float breakJump = 12f;
     [Tooltip("The thread is drawn this far below the remembered body centre.")]
@@ -70,7 +69,7 @@ public sealed class RewindCoil : Creature
     private Vector3 lastRecorded;
     private float recordedSeconds, shownHand, echoAlpha, warmFlash, dryShudder, cooldown;
     private float beadCharge;
-    private bool recording, rewinding, rewindPlayer;
+    private bool recording, rewinding, rewindPlayer, wasCarried;
     private float rewindTime, rewindDuration, rewindFrom;
     private SmoothFirstPersonController controller;
     private Rigidbody playerBody;
@@ -91,7 +90,6 @@ public sealed class RewindCoil : Creature
     /// <summary>Length of the thread paid out so far (m).</summary>
     public float ThreadLength => rewinding ? (lengths.Count > 0 ? lengths[lengths.Count - 1] : 0f)
         : recording && samples.Count > 0 ? Vector3.Distance(samples[0].position, RememberedPoint()) : 0f;
-    public float MaxThread => maxThread;
     /// <summary>Where the mark was made (remembered body centre), for tests.</summary>
     public Vector3 MarkPosition => samples.Count > 0 ? samples[0].position : transform.position;
 
@@ -376,6 +374,10 @@ public sealed class RewindCoil : Creature
     protected override void TickCreature(float deltaTime)
     {
         cooldown = Mathf.Max(0f, cooldown - deltaTime);
+        // Put down or thrown: the mark is given up with it, and has to be made again (owner, 2026-12-07).
+        // A mark made on a coil that lies on the ground is not affected: that coil was never let go of.
+        if (wasCarried && !IsCarried && recording && !rewinding) { StopRecording(); cooldown = Mathf.Max(cooldown, 0.35f); }
+        wasCarried = IsCarried;
         if (beadCharge < maxBeads) beadCharge = Mathf.Min(maxBeads, beadCharge + deltaTime / beadRegrowSeconds);
         if (rewinding) StepRewind(deltaTime);
         else if (recording)
@@ -548,11 +550,8 @@ public sealed class RewindCoil : Creature
         Vector3 point = RememberedPoint();
         float moved = Vector3.Distance(point, lastRecorded);
         if (moved > breakJump) { StopRecording(); return; }
+        // The thread is one straight line from the mark. It has no longest length: only the player rewinds it.
         lastRecorded = point;
-        // The thread is one straight line from the mark; stretched past its length it pulls back by itself
-        // (and simply snaps if a rewind is not possible right now).
-        if (samples.Count > 0 && Vector3.Distance(samples[0].position, point) > maxThread && cooldown <= 0f && !Rewind(forced: true))
-            StopRecording();
     }
 
     /// <summary>Marks this moment: sheds the echo here and starts paying out the thread.</summary>
@@ -587,13 +586,12 @@ public sealed class RewindCoil : Creature
     }
 
     /// <summary>Rewinds along the thread: the player when carried (and a bead is left), otherwise the coil alone.</summary>
-    public bool Rewind(bool forced = false)
+    public bool Rewind()
     {
         if (IsDead || rewinding || !recording || cooldown > 0f) return false;
         if (tetherBody != null && tetherController != null)
         {
-            // A forced rewind (thread pulled to its end) takes a bead when there is one, and happens anyway.
-            if (Beads < 1 && !forced) { dryShudder = 0.6f; return false; }
+            if (Beads < 1) { dryShudder = 0.6f; return false; }
             playerBody = tetherBody;
             controller = tetherController;
             if (BoneRide.Busy || controller.FishingInputOwner != null ||
@@ -830,15 +828,13 @@ public sealed class RewindCoil : Creature
         // A brighter pulse runs along it from the echo towards the shell (and back while rewinding).
         float pulse = Mathf.Repeat(Time.time * (rewinding ? -1.6f : 0.35f), 1f);
         var gradient = new Gradient();
-        // Near its full length the thread is drawn thin and pale: stretched taut.
-        float taut = rewinding ? 0f : Mathf.InverseLerp(0.7f, 1f, ThreadLength / maxThread);
-        Color dim = Color.Lerp(new Color(0.25f, 0.6f, 1f), new Color(0.95f, 1f, 1f), taut), bright = new Color(0.85f, 1f, 1f);
+        Color dim = new Color(0.25f, 0.6f, 1f), bright = new Color(0.85f, 1f, 1f);
         gradient.SetKeys(
             new[] { new GradientColorKey(bright, 0f), new GradientColorKey(dim, Mathf.Max(0.01f, pulse - 0.08f)),
                     new GradientColorKey(bright, pulse), new GradientColorKey(dim, Mathf.Min(0.99f, pulse + 0.08f)), new GradientColorKey(dim, 1f) },
             new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(rewinding ? 0.95f : 0.55f, 0.5f), new GradientAlphaKey(0.9f, 1f) });
         thread.colorGradient = gradient;
-        thread.widthMultiplier = rewinding ? 0.05f : Mathf.Lerp(0.03f, 0.014f, taut);
+        thread.widthMultiplier = rewinding ? 0.05f : 0.03f;
     }
 
     // Speed lines while the player is reeled back: thin streaks that run along the thread on orbits round it,
