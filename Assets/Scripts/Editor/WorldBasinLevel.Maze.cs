@@ -45,6 +45,9 @@ public static partial class WorldBasinLevel
         Transform old = group.Find(MazeName);
         if (old != null) Object.DestroyImmediate(old.gameObject);
         foreach (string f in System.IO.Directory.GetFiles(MeshFolder, "Maze_*.asset")) AssetDatabase.DeleteAsset(f.Replace('\\', '/'));
+        // Each build's merged meshes carry a build stamp, so a scene saved from an older build never draws a newer
+        // build's meshes under the same GUID.
+        BuildStamp = System.DateTime.Now.ToString("MMddHHmm");
         Physics.SyncTransforms();
 
         cap = AssetDatabase.LoadAssetAtPath<Material>(AlienFolder + "Alien_Cap.mat");
@@ -250,7 +253,7 @@ public static partial class WorldBasinLevel
         }
         Vector3 origin = v[v.Count / 2];
         for (int i = 0; i < v.Count; i++) v[i] -= origin;
-        var mesh = new Mesh { name = "Maze_" + Safe(name), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        var mesh = new Mesh { name = "Maze_" + BuildStamp + "_" + Safe(name), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
         // The sweep can wind either way; make the faces point up.
         mesh.RecalculateNormals();
@@ -276,6 +279,7 @@ public static partial class WorldBasinLevel
     /// stems merged per ridge, glowing beads. Along both sides and the top of every ridge, plus clumps in the open.
     /// </summary>
     private static int giantCount;
+    private static string BuildStamp = "0";
 
     private static int Colonies(Transform parent, List<(List<Vector2> line, float height)> ridges, List<Clear> clears, Mesh[] capMeshes, System.Random rng)
     {
@@ -294,7 +298,17 @@ public static partial class WorldBasinLevel
         void Shroom(Transform under, Vector3 foot, float height, float capR, Vector3 lean, bool medium)
         {
             Vector3 top = foot + Vector3.up * height + lean * height * 0.25f;
-            stems.parts.Add(new CombineInstance { mesh = Stem(foot, top, Mathf.Max(0.05f, capR * 0.16f)), transform = Matrix4x4.identity });
+            // Daniel 2026-12-05: caps looked like they floated and the player fell through them. Stems are thicker now,
+            // medium caps carry a convex collider, and tall stems a capsule.
+            float stemR = Mathf.Max(0.06f, capR * 0.22f);
+            stems.parts.Add(new CombineInstance { mesh = Stem(foot, top, stemR), transform = Matrix4x4.identity });
+            if (medium && height > 3.5f)
+            {
+                var trunk = new GameObject("Stalk collider", typeof(CapsuleCollider));
+                trunk.transform.SetParent(under, false);
+                trunk.transform.SetPositionAndRotation((foot + top) * 0.5f, Quaternion.FromToRotation(Vector3.up, top - foot));
+                var cc = trunk.GetComponent<CapsuleCollider>(); cc.radius = stemR; cc.height = (top - foot).magnitude;
+            }
             Quaternion tilt = Quaternion.FromToRotation(Vector3.up, (Vector3.up + lean * 0.4f).normalized) * Quaternion.Euler(0f, R(0f, 360f), 0f);
             if (medium && capMeshes.Length > 0)
             {
@@ -304,6 +318,7 @@ public static partial class WorldBasinLevel
                 go.transform.localScale = Vector3.one * capR;
                 go.GetComponent<MeshFilter>().sharedMesh = capMeshes[rng.Next(capMeshes.Length)];
                 go.GetComponent<MeshRenderer>().sharedMaterial = rng.Next(4) == 0 ? capPale : cap;
+                go.AddComponent<MeshCollider>().convex = true;
                 // Not batching-static: static batching bakes vertices to world space and the cap pattern is in object space.
             }
             else small.parts.Add(new CombineInstance { mesh = smallCap, transform = Matrix4x4.TRS(top, tilt, new Vector3(capR, capR * 0.8f, capR)) });
@@ -378,8 +393,7 @@ public static partial class WorldBasinLevel
         Flush(outer);
 
         // Giant canopy (Daniel 2026-12-05: the mushrooms felt too short for a big world): 14-30 m mushrooms with solid
-        // stalks over the floor and the outskirts. Caps have no colliders and sit well above every jump and launch,
-        // so they shade the routes without opening a shortcut; stalks keep off the hard clears.
+        // stalks over the floor and the outskirts; caps are landable (convex colliders), stalks keep off the hard clears.
         var giants = new GameObject("Giant canopy").transform;
         giants.SetParent(parent, false);
         var giantStalks = new Pile();
@@ -394,7 +408,7 @@ public static partial class WorldBasinLevel
             if (!TerrainY(p, out float g, out Vector3 n) || n.y < 0.7f) continue;
             if (Physics.CheckSphere(new Vector3(p.x, g + 2.5f, p.y), 2f, ~(1 << world.TerrainLayer), QueryTriggerInteraction.Ignore)) continue;
             if (inside) insideCount++;
-            float height = inside ? R(16f, 30f) : R(14f, 26f), capR = height * R(0.24f, 0.34f), stalkR = 0.45f + capR * 0.09f;
+            float height = inside ? R(16f, 30f) : R(14f, 26f), capR = height * R(0.24f, 0.34f), stalkR = 0.6f + capR * 0.13f;
             Vector3 foot = new Vector3(p.x, g - 0.4f, p.y), lean = Random3(rng) * 0.25f;
             Vector3 top = foot + Vector3.up * height + new Vector3(lean.x, 0f, lean.z) * height * 0.25f;
             giantStalks.parts.Add(new CombineInstance { mesh = Stem(foot, top, stalkR), transform = Matrix4x4.identity });
@@ -409,6 +423,7 @@ public static partial class WorldBasinLevel
             go.transform.localScale = Vector3.one * capR;
             go.GetComponent<MeshFilter>().sharedMesh = capMeshes[rng.Next(capMeshes.Length)];
             go.GetComponent<MeshRenderer>().sharedMaterial = rng.Next(3) == 0 ? capPale : cap;
+            go.AddComponent<MeshCollider>().convex = true;
             // A ring of small caps and beads round the foot so the giants grow out of the colony.
             Clump(giants, p, g, Vector3.up, rng.Next(5, 9), R(1.2f, 2f));
             placed.Add(p);
@@ -433,12 +448,15 @@ public static partial class WorldBasinLevel
     private static void Merge(Transform parent, string name, Pile batch, Material material)
     {
         if (batch.parts.Count == 0 || material == null) { batch.parts.Clear(); return; }
-        var mesh = new Mesh { name = "Maze_" + Safe(parent.name + " " + name), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        var mesh = new Mesh { name = "Maze_" + BuildStamp + "_" + Safe(parent.name + " " + name), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.CombineMeshes(batch.parts.ToArray(), true, true);
         mesh.RecalculateBounds();
         AssetDatabase.CreateAsset(mesh, MeshFolder + "/" + mesh.name + ".asset");
         var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
         go.transform.SetParent(parent, false);
+        // The merged vertices are in world space, but the basin group sits at (125, -36, 40): without this every merged
+        // stem, small cap and bead was drawn 125 m east and 36 m low, leaving the separate caps floating (2026-12-06).
+        go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         go.GetComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = material;

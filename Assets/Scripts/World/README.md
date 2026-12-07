@@ -266,6 +266,45 @@ On the Procedural World object. There is no haze near the player, then a long ge
 and warmer looking into the sun, cooler away; Mie-style phase), and a separate violet haze in the inner world.
 Line detail fades at given haze strengths. While chunks load, the haze is thickened to hide the unloaded edge.
 
+## Distance haze in Scene_World (`DistanceHaze`, `WorldDistanceHaze`)
+
+Added 2026-12-05 so the world reads deeper. Scene_World has no `AerialPerspective`; its own scene fog (linear 180-470 m, blue-grey) stays as it is. `WorldDistanceHaze` boots itself when Scene_World loads (scene file unchanged) and drives `DistanceHaze`, a full-screen pass added from script (`RenderPipelineManager.beginCameraRendering` + `EnqueuePass`, no renderer asset change) before transparents, for the main camera only. Haze = strength x (1 - exp(-optical depth)), from 15 m out, in the fog colour, thinning with height (scale height 70 m), skipping the sky. Transparent things (glowing caps, fire, water) are drawn after it and keep their colour. It fades out with `DarkTunnels.Darkness` underground.
+
+- OFF by default since 2026-12-05 round 3 (Daniel found it murky; `DistanceHaze.On` starts false). Shift+F5 in Play turns it on and off (plain F5 is still the graphics preset). `WorldDistanceHaze.Use = false` removes the driver.
+- Settings on the runtime object: strength 0.65, reach 180 m, near clear 8 m, scale height 70 m (about a quarter at 100 m, 40% at 200 m; round 1 was 0.5 / 350 m / 15 m and Daniel saw little difference; 0.75 / 150 m washed out views from height). Shader `Hidden/Capstone/DistanceHaze` (in `Shaders/World/Resources`).
+- Check: `Editor/WorldScaleCapture.Run` (batch, isolated copy) enters Play and shoots four fixed viewpoints plus three standing beside the busiest scale-decor clumps, three ways and without haze: `_a_before` (field of view 72, no scale decor), `_b_view` (62), `_c_all` (62, scale decor), to `ArtCaptures/WorldScale`. Notes in `Logs/WorldScaleCapture.txt`.
+- Player view: eye 1.75 m, vertical field of view 62 since 2026-12-05 (about 95 degrees across at 16:9; was 72, about 104), set on PlayerObjects' `SmoothFirstPersonController`, so every scene using that prefab changes. Not yet checked: how held creatures sit in the narrower view.
+
+## Scale decor in Scene_World (`WorldScaleDecor`)
+
+Added 2026-12-05 so the world reads bigger. Boots itself when Scene_World loads (scene file unchanged), waits for the world, then places three layers on ground that `Editor/WorldDecorSurvey.Run` found bare (batch map `ArtCaptures/WorldScale/decor_map.png`, counts in `Logs/DecorSurvey.txt`):
+
+- Giant: bone-pale stalks 110-170 m tall on the mountain ring, at least 95 m apart, leaning in 4-12 degrees, crowned with a lens cap, drooping filaments or a spoked halo (ice or rose). Mesh colliders. Asks for 12; 8 currently find room.
+- Large: 30 pieces 10-24 m, half young stalks, half `DecorShapes` (Arch, Obelisk, Needles, Fronds, ShellTentacle, Halo; two thirds in the bright tints), footprint capped at 0.45 x height. Colliders.
+- Medium and small (round 3, "denser, brighter"): about 170 clumps (asks 340; bare ground runs out) of 5-11 pieces 1.8-5.5 m, taller in the middle, plus a skirt of up to 9 pieces 0.5-1.5 m; each member checks it touches nothing but terrain. Each clump takes one bright tint (organic: coral, teal, amber, lilac, rose; stone: ice, jade, sand rose; shaded side and lines in the same hue). Merged per 64 m cell and tint (about 270 meshes, 760k vertices), no colliders or shadows, hidden beyond 220 m. Frame cost not yet measured.
+- Kept out of: spawn (30 m), cave mouth, canyon edge, mushroom basin, flower field, the north ruins band (z > 140, |x| < 200), walked routes (8 m), and the Goo exterior for tall pieces. Each piece needs terrain under all of its footprint (no floating), a clear capsule and sky above it, and room from existing decor (8 m busy cells).
+- Materials are copies of `MAT_Decor_Organic` / `MAT_Decor_Stone` with finer line patterns. `WorldScaleDecor.Use = false` is the old look; seed 1205 on the runtime object.
+- Landforms and tall flora (round 4, `WorldScaleDecor.Landforms.cs`; Daniel: "no mid-height terrain, plants or structures"). Built before the large layer so they get the best ground. Five zones on the flat floor beside the mountain foot, each with its own recipe: Rib Spurs (west, (-188, 45)): spurs off the west wall, an arch, a flat-topped butte planted on top, a dense grove; Hoodoo Field (south-west, (-110, -192)): banded spires in clusters round a tall one, a small arch; Lantern Grove (south-east, (130, -205)): tall flora; Arch Gate (east, (192, -72)): tries for the biggest arch (30-42 m span) and a butte, spires, a grove; North-east pocket ((190, 115)): tries for an arch and a butte, spires, a grove. Lantern Grove also tries for an arch. Between zones a thin scatter of tall flora (fading with distance) and talus boulders where flat ground meets a slope, all round the world.
+  - Rock forms (spurs, arches, spires, buttes, boulders) use the terrain shader (`BlackFlowContours`, world-space contour lines; boulders keep the terrain's own colours) and mesh colliders on the terrain layer, so they read and walk as terrain. Legs and feet are buried 3-5 m; every footprint checks terrain under it, a clear column and no existing decor. Crests get bright crystals, feet get polyps and creepers in the round 3 tints.
+  - Tall flora: 7-26 m (tallest at a grove's heart) Colossus stalks (0-2 crowns) and Candelabras, bark in plum, slate or bone, capsule colliders on the trunk; merged per 64 m cell and never hidden by distance (they set the scale).
+  - Sightlines kept open (nothing over 10 m within 22 m): spawn to the sky island, spawn to the mushroom basin, spawn exit to the flower field. Tall pieces stay out of the Goo exterior.
+  - Not everything fits: the log line `landforms: ...` lists counts, each arch/butte placed, and why the rest had no room (`decor cell`, `steep`, `uneven`, a collider's name). Last run: 1 arch, 2 buttes, 7 spurs, 25 spires, 109 tall flora, 205 boulders; the east zone's big arch has never fitted (existing scene decor and bumpy ground). Rock forms wear copies of the terrain shader in zone strata colours (rose west, teal east and north-east, amber south), arches and buttes only on the open floor (ground under 20 m). Giants are built before landforms (the other way round left only 4 giants). `WorldScaleDecor.UseLandforms = false` gives the round 3 look. `WorldScaleDecor.Heroes` lists the arches and buttes placed.
+- Region seams (round 5, `WorldScaleDecor.Seams.cs`; Daniel: "the turn from one region to the next, mushroom basin to flower field above all, is too abrupt; not enough decor lines; shape the terrain more"). Works only in the bands between regions (up to 50 m outside the nearer one), never inside them. Regions: flower field (oval 0.45, its labyrinth core stays clear), mushroom basin (112 m, out to its colonies), spawn forest, south-east forest, Goo plain and the five landform zones, each with a kit (shapes, tints, tallest piece: basin 7 m, forest 5, flower 3). Three elements:
+  - Swells: low lobed mounds (up to about 4 m) in the terrain shader with mesh colliders, stretched along the line between the two regions so the ground leads across. Rim buried, top follows the slope under it; only on bare ground (no decor cell or collider under the inner 60%).
+  - Mixed clumps: 3-7 pieces from either region's kit, the nearer region winning more often and its pieces bigger; strays far from home are small.
+  - Drift lines: winding ribbons (1.8 m steps, toward the next region and downhill, Perlin meander) of knee-to-head-high pieces, colour shifting from the first region's kit to the second's; committed only with 16+ pieces.
+  - The flower field / mushroom basin seam gets its own passes first (x -30..30, z -25..105). `UseSeams = false` gives the round 4 look; the log line `seams: ...` gives counts per region pair and why swells missed. `SeamSpots` records where clumps and lines landed; `ProbeSeams` explains why a band takes nothing.
+  - Two fixes came with it: `MarkExistingDecor` ignores hidden renderers and decor floating 20 m over the generated ground (the sky island's decor used to mark the ground under it busy), and `Ground` aims under the sky island (the column's top is the island's top there; it raycasts from the generated height instead).
+- Build cost (2026-12-06 stutter fix): the whole build runs in every Play. `Ground` used to call `world.ColumnHeights`, which marches the density field three times per call in Scene_World (a volume recipe), so the build took 20+ s of 20-40 ms frames (single frames up to 1 s) after the loading veil lifted. It now reads the column's top from the baked chunk colliders (`TopSurface`: one downward `RaycastNonAlloc` on the terrain layer) and the build takes about 8 s. The coroutines yield on a time slice instead of a try count (`Slice()`: 45 ms per frame while `LoadingVeil.Showing`, 3 ms after), and the loading veil waits for `WorldScaleDecor.BuildProgress`, so the build finishes behind it (veil about 13.5 s instead of 8.6 s). The log line now starts `built in N s (M s of build work)`. Do not put density-field queries (`ColumnHeights`, `TryFindSurface*`) back into bulk placement loops.
+- Ridge walls with high and low paths (round 6, `WorldScaleDecor.Ridges.cs`; Daniel: "outside the caves and the flower field you see a whole region at a glance"; "add high and low paths, like Big Walk"). Built right after the giants. Designed lines (`Walls`), not random: a west wall (spawn forest and Hoodoo Field | Goo plain, x about -60..-77), an east wall (Goo plain | Lantern Grove and the south-east forest, x about 72..106) and a north-west wall off the west mountain (Rib Spurs | spawn forest, z about -38..-12). Steep, 20-31 m, terrain material and mesh colliders on the terrain layer, so they read and walk as foothills.
+  - High path: a broad saddle (10 m, cosine hump about 26 degrees at most, cairns across it) in each wall: west z -172..-158, east z -153..-139, north-west x -211..-197. From the top you see the next valley.
+  - Low path: a gap in each long wall (west z about -212, east z about -199) with a short screen wall on each side, so the way bends and nothing lines up through it.
+  - The walked route from spawn keeps passing north of the west wall's end. The sky island stays visible over every wall.
+  - Objects the walls were laid over and that stuck out of a flank are lifted onto the wall's surface (`Reseat`, `WorldScaleDecor.Reseated`); things deep inside a wall are left. The log line `ridges: ...` lists lengths, colliders inside the walls and lift counts.
+  - Measured with `Editor/WorldSightStudy` (rays from 10 standpoints to every 4 m cell; `-sightOnly`, maps in `ArtCaptures/WorldSight`): from the Goo plain, Hoodoo Field 62% -> 9% in view, south-east forest 54% -> 10%, Arch Gate 46% -> 0%, spawn forest 46% -> 11%; from spawn, Lantern Grove 37% -> 0%, Rib Spurs 34% -> 10%. Plants without colliders do not count as cover. `UseRidges = false` is the round 5 look.
+- Baked into the scene (round 6; Daniel: "these should all be placed in advance, not loaded when the time comes"): `Editor/WorldScaleBake.Run` (batch, isolated copy) plays Scene_World until the decor is built, saves every mesh (one `<group> meshes.asset` per group) and material in `Assets/Generated/WorldMap/ScaleDecor`, saves the object as `World Scale Decor.prefab` with `baked` on, puts it into Scene_World as "World Scale Decor (baked)", repeats the wall lifts on the scene's objects and saves the scene. A baked copy builds nothing in Play (only the medium clumps' 220 m distance hiding runs), and no runtime copy is made while it is in the scene. To change the decor: change the builder, remove the baked object from Scene_World, run the bake again. About 1.2 M vertices, 113 MB of mesh assets (Git LFS rule in `.gitattributes`).
+- Check: `Editor/WorldScaleCapture.Run` in the isolated copy (it turns `EchoBat.AutoPlace` off, which broke the batch world). Each view saves `_a_before` (original, view 72), `_b_round5` (ridge walls hidden) and `_c_all`; it adds a view of every hero landform (`h_arch_0`, ...), in round 6 the views on the walls (`r1`-`r9`), the sight study and `south_map_before/after.png` (orthographic, walls off/on); round 5's seam views live in `AddSeamViews`. `-probeOnly` stops after the seam probe. Frame cost of landforms and seams not yet measured.
+
 ## Creature song (`CreatureSong`, `ChordDoor`)
 
 Replaces the conductor baton in Scene_World, for every living creature. `DarkTunnels.UseBaton = true` brings the baton back; its code is all still here.
@@ -298,6 +337,7 @@ Added 2026-11-23 (design approved by Daniel). Boots itself when Scene_World load
   - Creatures touching it get younger: their remaining lifespan fills back towards what it was when the level started (opposite of erosive water's contact ageing). A Rewind Coil's beads fill at once (`RewindCoil.RefillBeads`).
   - Bubbles (with whoever is inside) and loose creatures are carried up to the top. The player is carried up too (`FallLift`, since 2026-12-05; before that the flow knocked the player out sideways).
   - It regrows rock: 5 small irregular ledges on the chamber walls (`ProceduralWorld.Deposit`, the counterpart of `Erode`), 65% grown at load, the rest one small step every 3 s.
+  - Cost (2026-12-06): the creatures inside are re-listed every 0.1 s from those near its bounds (dormant ones skipped); ledge growth checks at most 4 density samples per tick and, once every ledge point is solid, checks only every 30 s. Markers `Fall.Ledges`, `Fall.Scan`, `Fall.Touch`.
 - **Gravity water** (`GravityWell`): 6 floating blobs, each a few soft spheres blended into one shape, each with its own "down". One hangs low over the south rim (jump in from the ground), one is the head of the fall, four wander north-east over the crack towards the tower side; the last throws you onto the ruin plateau.
   - Inside, the player swims: the blob's gravity (78% cancelled by buoyancy) and drag replace walking. W/S/A/D swim along the view, Space swims against the blob's gravity. No new keys; the camera does not turn. Uses the player controller's `ExternalMotion` hook.
   - Leaving through the blob's down side throws the player to the next blob (a ballistic launch, so upward throws work); leaving elsewhere keeps the swimming speed.
@@ -328,6 +368,7 @@ Added 2026-11-30 (approved by Daniel). Water can be placed in any scene; the cra
 
 - **`WaterBody`** (add to any object). Shape: **Blob** (soft spheres "lobes", ray-marched, a `GravityWell` is built from it), **Lake** (a flat rippled surface at the object's height over Lake Depth metres; rock above the level hides it, so it fills a hollow; shader `Capstone/World/WaterSurface`), **Column** and **Fall** (a flowing tube through the points, `WaterStream`; Flow Speed's sign picks the direction). Forces: gravity Down / Direction / Toward Centre / None, gravity strength, buoyancy, drag, flow, **time direction** (-1 younger, +1 older, Time Rate per second), heat (warm water does not cool fire), Next / Landing for blob launches. Look: **Clarity, Tint Colour, Tint Depth, Caustic Strength**. Scene-view handles (`Editor/WaterBodyEditor`): drag lobes and their radius rings, column/fall points, the lake radius; buttons add/remove lobes and points; saved with the scene. Forces and look can be changed in the Inspector during Play.
 - **`WaterSystem`** (made by itself when water exists): keeps every water volume (`IWaterVolume`: blobs, lakes, columns, the reverse waterfall) and answers **`WaterSystem.Sample(position)`** -> inside, depth, gravity, flow, time direction, heat, body. Runs the blobs every frame (shared lobe buffer, distance culling and cheap far shading follow the camera and the GraphicsQuality preset; it took this over from `WaterTerrain`) and their physics step, owns the one `WaterDrops` (`WaterSystem.Drops`). Blob contact (swimming and launches, creature drift, bubbles popping, fire boiling it, snails drinking/spraying) stays in `GravityWell` but finds the blob through Sample; the reverse waterfall keeps its own contact (rejuvenating, Rewind Coil refill, carrying bubbles, shoving the player). Lakes and authored columns/falls get the generic contact here: creatures float/drift with gravity, buoyancy, drag and flow, are aged or made younger, fire bubbles are cooled, Rewind Coils refilled in time water, bubbles carried by a flow; the player swims in lakes. The crack region's own columns have no contact (as before). Other code (e.g. the erosive fluid droplets) can call Sample; `ErosiveFluidSystem` itself is unchanged.
+  - Cost (2026-12-06): volumes sit in a 40 m grid (rebuilt on register/unregister or every 0.25 s), so `Sample` and the near-water scan only test the volumes in the point's cell; distance-dormant creatures are skipped. Profiler markers `Water.NearScan`, `Water.Rides`, `Water.Wells`, `Water.Generic`.
 - **`WaterRegion`**: a box (Size), number of blobs, how many big ones, radius ranges, share joined by columns, seed. Scatters loose irregular groups (small ones gather round bigger ones), off rock (colliders present at that time) and off each other; small ones' gravity points at a bigger neighbour (Next), some are joined by a column. Builds itself at Start when it has no child WaterBodies; Inspector button **Bake to child WaterBodies** makes them in the editor (undo works), then each can be edited.
 - **Crack region**: the blobs and columns built by `WaterTerrain` now sit under a **"Crack Water Region"** group, and each blob (and the fall pool) carries a `WaterBody` (Wrapped: shows and tunes forces/look, does not rebuild). Same look and behaviour as before. The earlier code is in `Backups/water-generic-2026-11-30` (and older layouts behind `WaterTerrain.UseRegionalLayout`).
 - **Player controls in water**: blobs (and the cave fall pool) - W/S/A/D swim along the view, **Space** swims against the blob's own gravity, **Left Ctrl** dives along it (new), no jump; leaving through the blob's "down" side throws you to the next blob. Lakes - the same keys (Space up, Left Ctrl down); Space at the surface lifts you out. Reverse waterfalls carry the player up (`FallLift`, see below); thin columns can be ridden (`WaterRide`). Hanging lakes in the caves are scenery.
@@ -472,6 +513,18 @@ too steep to walk in the north and east (player slope limit 40 degrees). Baked i
 - **Giant canopy** (2026-12-05): 50 mushrooms of 14-30 m (22 on the floor, the rest over the rim), solid stalks
   with capsule colliders on the terrain layer, caps without colliders and above every jump or launch, so they shade
   the routes without opening a shortcut. Ridge-top and outskirts tall mushrooms were raised to 5-9 m and 7-14 m.
+  Later the same day (Daniel: caps looked like they floated, the player fell through them): stems are thicker
+  (capR x0.22), every medium and giant cap has a convex MeshCollider (landable), stems over 3.5 m a capsule.
+- **Stems fix (2026-12-06)**: the merged meshes (stems, small caps, beads, giant stalks) are built in world space
+  but were parented with local identity under "06 Mushroom basin" at (125, -36, 40), so they drew 125 m east and
+  36 m underground and the separate caps looked stemless. `Merge` now zeroes the world pose, and merged mesh assets
+  carry a build stamp (`Maze_<MMddHHmm>_...`) so an older saved scene never draws a newer build's meshes.
+  `stemcheck` lists caps with no drawn stem under them (`Logs/BasinStemless.txt`); `stemfix` adds stems to them.
+  After the fix: 28 left, all wall brackets, shelf fungi and the grove's hanging lamps (no stem by design).
+- **Floating decor check**: `floaters` (read-only) lists placed decor (Decor_* and prefab roots, hanging and flying
+  things skipped by name) whose ground is more than 0.7 m below it, in `Logs/BasinFloaters.txt`; `ground` moves
+  the ones with a gap up to 15 m down onto it (larger gaps are buried items or holes, left alone). `ray:x,z;...`
+  lists every collider straight down.
 - **Known limits**: reach numbers are from the controller's jump speed, gravity and launch speed, not play-tested;
   a planted tree alone also clears the east stair (the long way: carry it and wait two minutes).
 
@@ -561,6 +614,46 @@ the stones `SkyIslands` generated; `SkyIslands` now only makes the altar island.
 
 - Cave ceiling water (2026-12-02): plain toon (two depth steps, a thin rim line, one ring per drop); no light webs, highlight patches or mirror (`MirrorPool.MirrorCeilings` brings the mirror render back, but the lake branch does not draw it).
 
+## Creature communities (`WorldEcosystem`, 2026-12-06)
+
+Daniel: "a few steps into Scene_World I barely see creatures; make it richer, like an ecosystem". `WorldEcosystem`
+boots itself in Scene_World (scene file unchanged) and plants 10 small vignettes of existing species, each a visible
+chain (producer, consumer, player use). Members gather round 2-3 loose knots inside the vignette (never rows).
+
+| Vignette | Centre | Chain |
+| --- | --- | --- |
+| Spawn hearth | (-136, -84) | fire source, fire flower, fire eater, fuzz, bellows, bubble flowers |
+| Lantern glade | (-96, -104) | afterglow pods, moths, flash blooms, a tentacle |
+| Web and compost | (-40, -86) | bubble flowers, sky spider (spins its own web), corrupt seeds, compost, goo |
+| Ridge outpost | (58, -74) | fire source, flower, fire eaters, fuzz, rewind coil, echo bat |
+| Basin grazers | (108, 22) | tentacles, bounce shrooms, compost, goo, flash bloom, moths |
+| Basin bellows | (146, 58) | fire source, flower, two bellows, bubble flowers, fire eater |
+| Seed flats | (150, -150) | birds, corrupt seeds, compost, sky spider, bubble flowers |
+| Field edge glow | (-112, 18) | afterglow pods, moths, tentacles |
+| West rim hearth | (-214, 40) | fire source, flower, fire eater, fuzz, goo |
+| Crack-side bellows | (36, 112) | fire source, flower, two bellows, sky spider, tentacles |
+
+- Prefabs come from `Resources/EcosystemPrefabs.asset` (`EcosystemPrefabs`), which `Editor/EcosystemPrefabsSync` fills
+  from `Assets/Prefabs/Creatures` after each compile. Fire eaters are cloned from one in the scene (there is no
+  prefab); bellows, rewind coils and echo bats are built in code like elsewhere.
+- When: every vignette is planted once behind the loading veil, after the world and `WorldScaleDecor` are built
+  (Daniel 2026-12-06: pre-placed, not appearing as you walk up; before that each was built on approach within 110 m).
+  Time-sliced (30 ms per frame under the veil, 3 ms after); the veil waits for it (`WorldEcosystem.Planting`,
+  `BuildProgress`). Measured: all 10 in 2.3 s. Never removed; creatures fall under `CreatureSleep` distance dormancy
+  like the rest of the map.
+- Cost: 94 creatures, 6 of them fire flowers (`MarchingCubesVolume`, the largest cost: about 4 ms per frame while several
+  heat near the player). Walk replay `route_s3` (75 s): 68 ms average profile with the vignettes, 53 ms without
+  (editor, noisy).
+- Placement: raycast from 22 m above `WorldMapTerrain.Height`; ground must be the terrain or a broad floor (over 25 m,
+  such as the basin mesh or a seam swell), not a cap or bracket top; within 4.5 m of the vignette centre's height;
+  dry; gentle (round bodies that roll need normal y 0.94); and clear of other colliders. Built after `WorldScaleDecor`.
+- `WorldEcosystem.Use = false` turns it off. `Vignettes` holds the plan and, once built, the placed counts.
+- Check in the open editor: write anything to `Temp/EcoShots.request` (`Editor/EcoShots`): Play, visit each vignette,
+  shot to `ArtCaptures/Ecosystem`, report `Logs/EcoShots.txt` (placed counts, anything that fell, species within
+  16 m). `Temp/EcoCensus.request` (seconds) writes `Logs/EcoCensus.txt`: every creature by type, region and 40 m cell.
+- Last check: all 10 placed in full; chains seen running (fire bubbles at the hearths, trapping bubbles, a recycle
+  flower grown by the compost). Corrupt seeds can still roll a little downhill.
+
 ## Added creatures, fishing island and Asura ruins (Scene_World, 2026-12-03, `Editor/WorldPopulate`)
 
 Root groups 12 (creatures by habitat), 13 (yoyo's flying sea angel island) and 14 (Asura). `Temp/Populate.request`
@@ -573,6 +666,40 @@ Root groups 12 (creatures by habitat), 13 (yoyo's flying sea angel island) and 1
   and the lip of the crack. Bake again after changing the ruin terrain.
 - A home far from the player sleeps: it neither spawns nor links nodes.
 - Not play-tested by hand. Batch Play (standing at the east side): 0 errors; one fighter still fell into the crack.
+
+## Ruins city: north-west trial district (Scene_World, 2026-12-05, `Editor/RuinsCity`)
+
+Daniel asked for tall ancient-civilisation buildings in the tower ruins / Asura region, starting with traversal.
+Group "15 Ruins city — NW trial district (2026-12-05)" (scene root, beside group 14): six eroded, leaning towers at
+the foot of the north-west mountain, between the light Asura home and the slope (x -140..-48, z 242..272), with street
+walls, balconies and the creatures the gates need. No terrain change (Daniel: do not push out the plateau for now).
+
+- **Shape**: towers are stacks of uneven drums (each with its own inset, belly or neck and flared rim, pushed off the
+  one below), on a leaning, slightly bowed axis, with a broken crown edge. Every drum seam is a ledge about 1 m wide.
+  Smooth dark drums low down (`SlipperySurface`, `MAT_RuinGlaze`) have no ledges. **Collars**: wide rings with a flat
+  underside; hands cannot hold a ceiling, so nobody climbs past one from below, and their tops are landings.
+  Pale stone `MAT_RuinStone` (SpireStone shader, no script, no glitch, no glow). Meshes and materials in
+  `Assets/Generated/WorldMap/RuinsCity`; colliders on layer 7.
+- **Climbing costs goo** (`PlayerGooCoating`: 20 s a blob, 30 s at most), so height is paid for in goo and gaps need
+  something else. Route (each step has two ways, and no single creature does the whole climb):
+  1. Gate tower (38 m, no collar): goo on a block at its foot, climb seam by seam; more goo on its balcony.
+  2. Into the hearth tower (hollow, door at the foot, window at 28 m, collar just above the gate balcony):
+     **fire** from the walled pocket behind it (FireSource on a block at about (-78, 273)) set on the hearth inside
+     the door warms it (`RuinHearth`, heat 25 = full) and the shaft draft lifts you to the window; **or** a bubble
+     from the flower on the gate balcony, guided over the gap to the collar, then goo up the wall.
+  3. Window to crown (28 m of wall): goo (a blob waits on the window sill).
+  4. Hearth crown to the leaning pair's perch (15.8 m open, 1 m drop): the **tentacle** hanging under the crooked
+     lintel on the crown (cord or reel), **or** a bubble from the crown's flower (guided lane to the gap's middle).
+  5. Perch to the summit: goo (blob on the perch), then the two crowns almost touch (2.5 m).
+- `Temp/RuinsCity.request` (open editor): `state`, `survey` (ground heights and everything standing in the district),
+  `build` (replaces the group; hand edits inside are lost), `check` (feet, crowns, gaps, what the pieces run into),
+  `capture` (ArtCaptures/RuinsCity), `remove` (also switches the region decor back on), `save`.
+- Region decor pieces ("09 Region decor / Ruins") standing inside the new towers are switched off and renamed
+  " [off: ruins city]". Three old placeholder ruin colliders (low stubs at (-73, 249/250) and (-73, 264)) still touch
+  the hearth and gate tower feet (batched with other placeholders, so left).
+- Backup of the scene before the first build: `Backups/ruins-city-2026-12-05/Scene_World_before_build.unity`.
+- Not play-tested: the draft ride, bubble lanes, the tentacle reach across step 4, how far one goo coat really climbs.
+  Asura may wander into the district (their walkable map was baked before it).
 
 ## Showcase water look and light beads (2026-12-03, `World/Water/WaterLights`)
 

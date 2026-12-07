@@ -44,7 +44,18 @@ public sealed class WindArea : MonoBehaviour
     public float Grip { get => grip; set => grip = Mathf.Max(0.1f, value); }
     public float EdgeSoftness { get => edgeSoftness; set => edgeSoftness = Mathf.Max(0f, value); }
     public Vector3 Direction => transform.forward;
-    public bool ShowVisuals => showVisuals;
+    /// <summary>Areas made from code (such as a Bellows stream that moves every step) can turn the streaks off.</summary>
+    public bool ShowVisuals
+    {
+        get => showVisuals;
+        set
+        {
+            if (showVisuals == value) return;
+            showVisuals = value;
+            if (!value) { visuals?.Destroy(); visuals = null; }
+            else if (Application.isPlaying && isActiveAndEnabled) { if (visuals == null) visuals = new WindVisuals(this); visuals.Rebuild(); }
+        }
+    }
     public Material StreakMaterial => streakMaterial;
     public Color StreakColor => streakColor;
     public Color InkColor => inkColor;

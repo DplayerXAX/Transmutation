@@ -1,5 +1,38 @@
 # Asura prototype
 
+## Body look (2026-12-06, `AsuraBody`, `AsuraNodeBody`, `AsuraLook`)
+
+Visual only: colliders, combat timing, the motor and the prefabs are unchanged. At runtime `AsuraPresentation` adds
+`AsuraBody` to the four fighters and `AsuraLinkage` adds `AsuraNodeBody` to outposts and homes; the old cubes and
+spheres stay in the prefab but are hidden. Parts are shared static meshes moved by transforms (no per-frame mesh
+rebuild); materials are one shared set per polarity (light: gold skin, ivory bone, coral flesh, amber glow; dark:
+indigo skin, lilac bone, magenta flesh, violet glow; grey once dead). The main body's contour rings speed up while it fights.
+
+- **Melee, knuckle brute**: headless hunched torso, a vertical glowing maw with bone fangs down its chest, a crust of
+  small eyes, back spurs; walks on two knuckles, one small fist and one hammer fist with a bone pauldron. Fists come up
+  into a guard when it closes in, cock back on the windup and the next fist pistons out on each hit.
+- **Ranged, spitting stalk**: ammunition sac on three insect stilts with four glowing blisters; a vertebra neck arches
+  over its back to a toothed funnel just behind the real muzzle (it follows the firing pivot). On the windup a bead runs
+  up the neck, bulging it; the shot flares the funnel and empties one blister, which refills over about a second.
+- **General, mortar matriarch**: heavy dome on four stumps, bone back plates, a crown of horns, a row of brow eyes.
+  Its front is a fleshy maw on the firing pivot, closed by six bone claws, with the blast core (what it drops) glowing
+  inside. Windup: claws open and the core heats to white; the shot kicks the maw back.
+- **Rolling bomber, fuse pillbug**: eight curled armour plates round a glowing core, an eye on each hub. Armed: the
+  plates bristle open and the core flickers white; carried or captured (disarmed for good): the core goes dark.
+- **Nodes (outposts, homes)**: a lopsided heart in a cage of five bone roots that grip the ground and close over its
+  top. Three glowing slits beat with it, faster and redder the more it is hurt; a beacon bead on top shines while it is
+  linked to its home (always on homes). Forming nodes start small and dim; cut-off nodes beat weakly.
+
+Parts that never move against their joint are folded into one mesh per material at spawn (cached per kind), so a
+fighter is about 15-25 renderers (Scene_World ruins: 32 fighters, 669 renderers). Membrane (skin/flesh) renderers carry
+a property block for the ring centre; without one they drew flat blue in the batch test. Bone and glow parts have none.
+
+Verification: batch captures in the test copy (empty arena: gallery and a fight burst; Scene_World ruins: close-ups,
+census, no errors). The fight ran the same with the old look (same hits at the same times). Not yet checked by hand in
+the open editor. Limits: a fighter's pose freezes while it is off screen; bone parts' contour rings are not centred
+on the creature.
+
+
 ## Contact feel and showcase
 
 Open `Assets/Scenes/Scene_AsuraShowcase.unity` and press Play for the revised contact combat.

@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Bell Snail: a slow snail with a coiled amber shell that glows like a lantern, creeping over the tunnel walls and
+/// Bell Snail: a slow snail with a gnarled coiled shell whose amber light shows through holes in a black crust (look in
+/// <see cref="BellSnailBody"/>), creeping over the tunnel walls and
 /// ceilings. The snails are the tunnels' fixed lights: they mark the way, and Glims gather round their shells.
 /// Chain: it hears the Lure Maw's voice and shuts itself into its shell (the light goes out) until the Maw is gone.
 /// Baton: played alone it crawls along the rock towards the guide point (walls and ceilings too), slowly.
@@ -23,8 +24,10 @@ public sealed class BellSnail : CaveGlowCreature
 
     private Vector3 normal = Vector3.up, heading = Vector3.forward, home, wanderDir;
     private float closed, calmTimer, wanderTimer, phase;
-    private Transform shell, foot;
-    private readonly Transform[] stalks = new Transform[2];
+    private Transform shell;
+    private BellSnailBody look;
+    private Vector3 lastPosition;
+    private float moving;
     private bool placed;
 
     /// <summary>Puts the snail on a rock surface.</summary>
@@ -51,33 +54,12 @@ public sealed class BellSnail : CaveGlowCreature
         col.center = new Vector3(0f, size * 0.45f, 0f);
         col.radius = size * 0.45f;
 
-        Material glow = GlowMaterial(glowColor * 2.4f, 0.75f, 1.3f);
-        Material deep = GlowMaterial(glowColor * 0.9f, 0.6f, 0.6f);
-        Material ink = InkMaterial(new Color(0.035f, 0.03f, 0.03f));
-        foot = Part(PrimitiveType.Sphere, transform, new Vector3(0f, size * 0.08f, 0f), new Vector3(0.55f, 0.16f, 1.25f) * size, ink).transform;
-
         shell = new GameObject("Shell").transform;
         shell.SetParent(transform, false);
         shell.localPosition = new Vector3(0f, size * 0.45f, -size * 0.12f);
-        // A coil of shrinking glowing chambers, each ringed by a dark seam: the bell.
-        for (int i = 0; i < 9; i++)
-        {
-            float t = i / 8f;
-            float a = t * Mathf.PI * 3.2f;
-            float r = Mathf.Lerp(0.32f, 0.02f, t) * size;
-            Vector3 at = new Vector3(0f, Mathf.Sin(a) * r, Mathf.Cos(a) * r);
-            float s = Mathf.Lerp(0.5f, 0.12f, t) * size;
-            Part(PrimitiveType.Sphere, shell, at, new Vector3(0.85f, 1f, 1f) * s, i % 2 == 0 ? glow : deep);
-            Part(PrimitiveType.Sphere, shell, at + Vector3.right * s * 0.36f, new Vector3(0.2f, 1.05f, 1.05f) * s, ink);
-        }
-        for (int i = 0; i < 2; i++)
-        {
-            stalks[i] = new GameObject("Stalk").transform;
-            stalks[i].SetParent(transform, false);
-            stalks[i].localPosition = new Vector3((i - 0.5f) * size * 0.22f, size * 0.15f, size * 0.55f);
-            Part(PrimitiveType.Cylinder, stalks[i], new Vector3(0f, size * 0.18f, 0f), new Vector3(0.03f, 0.18f, 0.03f) * size, ink);
-            Part(PrimitiveType.Sphere, stalks[i], new Vector3(0f, size * 0.38f, 0f), Vector3.one * 0.07f * size, glow);
-        }
+        look = new BellSnailBody(transform, shell, size, GlowMaterial(glowColor * 1.6f, 0.75f, 1.3f),
+            GlowMaterial(glowColor * 2.2f, 0.9f, 1f), glowColor);
+        lastPosition = transform.position;
         AddHalo(shell, Vector3.zero, 2.8f, 0.8f);
         AddLamp(shell, 6f, 1.8f);
         if (!placed) { home = transform.position; normal = transform.up; heading = transform.forward; }
@@ -135,16 +117,20 @@ public sealed class BellSnail : CaveGlowCreature
 
     private void Animate()
     {
-        // The foot and stalks draw into the shell as it shuts.
+        // The body draws into the shell as it shuts.
         float open = 1f - closed;
         float pulse = 1f + Mathf.Sin(Time.time * 0.9f + phase) * 0.04f * open;
         shell.localScale = Vector3.one * pulse;
         shell.localPosition = new Vector3(0f, size * Mathf.Lerp(0.3f, 0.45f, open), -size * 0.12f);
-        foot.localScale = new Vector3(0.55f, 0.16f, Mathf.Lerp(0.5f, 1.25f, open) * (1f + Mathf.Sin(Time.time * 2f + phase) * 0.05f)) * size;
-        for (int i = 0; i < 2; i++)
-        {
-            stalks[i].localScale = Vector3.one * Mathf.Max(0.01f, open);
-            stalks[i].localRotation = Quaternion.Euler(20f + Mathf.Sin(Time.time * 1.1f + i + phase) * 12f, (i - 0.5f) * 30f, 0f);
-        }
+        float dt = Time.deltaTime;
+        if (dt > 0f) moving = Mathf.Lerp(moving, Vector3.Distance(transform.position, lastPosition) / dt, 1f - Mathf.Exp(-4f * dt));
+        lastPosition = transform.position;
+        look.Animate(dt, open, moving);
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        look?.Dispose();
     }
 }

@@ -56,16 +56,17 @@ public sealed class WaterSystem : MonoBehaviour
     public static IReadOnlyList<IWaterVolume> Volumes => volumes;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { volumes.Clear(); nearWater.Clear(); Instance = null; drops = null; }
+    private static void ResetStatics() { volumes.Clear(); grid.Clear(); gridDirty = true; nearWater.Clear(); Instance = null; drops = null; }
 
     public static void Register(IWaterVolume v)
     {
         if (v == null || volumes.Contains(v)) return;
         volumes.Add(v);
+        gridDirty = true;
         Ensure();
     }
 
-    public static void Unregister(IWaterVolume v) => volumes.Remove(v);
+    public static void Unregister(IWaterVolume v) { if (volumes.Remove(v)) gridDirty = true; }
 
     /// <summary>Makes the system if there is none (only while playing).</summary>
     public static WaterSystem Ensure()
@@ -99,9 +100,10 @@ public sealed class WaterSystem : MonoBehaviour
     {
         var best = new WaterSample();
         float bestDepth = float.NegativeInfinity;
-        for (int i = 0; i < volumes.Count; i++)
+        List<IWaterVolume> list = margin <= NearMargin ? CandidatesAt(p) : volumes;
+        for (int i = 0; i < list.Count; i++)
         {
-            IWaterVolume v = volumes[i];
+            IWaterVolume v = list[i];
             if (blobsOnly && !(v is GravityWell)) continue;
             Bounds b = v.WaterBounds;
             b.Expand(margin * 2f);
@@ -151,32 +153,81 @@ public sealed class WaterSystem : MonoBehaviour
     private const float NearMargin = 4f, NearRefresh = 0.1f;
     private float nextNearScan;
 
+    // Volumes bucketed on a coarse x/z grid by their bounds (grown by NearMargin each side), rebuilt every refresh and
+    // whenever a volume is added or removed. Sample and the near-water scan then test only the volumes in the point's
+    // cell instead of all of them (2026-12-06: with ~2000 creatures and ~100 volumes the plain loops cost several ms
+    // per frame in Scene_World). Volumes move at most a few metres between refreshes, inside the margin.
+    private const float NearCell = 40f;
+    private static readonly Dictionary<long, List<IWaterVolume>> grid = new Dictionary<long, List<IWaterVolume>>();
+    private static readonly Stack<List<IWaterVolume>> gridPool = new Stack<List<IWaterVolume>>();
+    private static bool gridDirty = true;
+    private static float gridBuilt = float.NegativeInfinity;
+    private static readonly List<IWaterVolume> noVolumes = new List<IWaterVolume>();
+
+    private static long CellKey(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+    private static void RebuildGrid()
+    {
+        gridDirty = false;
+        gridBuilt = Time.time;
+        foreach (var list in grid.Values) { list.Clear(); gridPool.Push(list); }
+        grid.Clear();
+        for (int v = 0; v < volumes.Count; v++)
+        {
+            Bounds b = volumes[v].WaterBounds;
+            b.Expand(NearMargin * 2f);
+            int x0 = Mathf.FloorToInt(b.min.x / NearCell), x1 = Mathf.FloorToInt(b.max.x / NearCell);
+            int z0 = Mathf.FloorToInt(b.min.z / NearCell), z1 = Mathf.FloorToInt(b.max.z / NearCell);
+            for (int x = x0; x <= x1; x++)
+                for (int z = z0; z <= z1; z++)
+                {
+                    long key = CellKey(x, z);
+                    if (!grid.TryGetValue(key, out var list)) grid[key] = list = gridPool.Count > 0 ? gridPool.Pop() : new List<IWaterVolume>();
+                    list.Add(volumes[v]);
+                }
+        }
+    }
+
+    /// <summary>Volumes whose (grown) bounds reach p's grid cell.</summary>
+    private static List<IWaterVolume> CandidatesAt(Vector3 p)
+    {
+        if (gridDirty || Time.time - gridBuilt > 0.25f || Time.time < gridBuilt) RebuildGrid();
+        return grid.TryGetValue(CellKey(Mathf.FloorToInt(p.x / NearCell), Mathf.FloorToInt(p.z / NearCell)), out var list) ? list : noVolumes;
+    }
+
     private void RefreshNearWater()
     {
         nearWater.Clear();
+        RebuildGrid();
+        if (grid.Count == 0) return;
         IReadOnlyList<Creature> creatures = CreatureRegistry.All;
         for (int i = 0; i < creatures.Count; i++)
         {
             Creature c = creatures[i];
-            if (c == null || !c.isActiveAndEnabled || c.IsDead) continue;
+            // Far, sleeping creatures are frozen anyway: water need not touch them every physics step.
+            if (c == null || !c.isActiveAndEnabled || c.IsDead || CreatureSimulation.IsDistanceDormant(c)) continue;
             Vector3 p = c.transform.position;
-            for (int v = 0; v < volumes.Count; v++)
+            List<IWaterVolume> cell = CandidatesAt(p);
+            for (int k = 0; k < cell.Count; k++)
             {
-                Bounds b = volumes[v].WaterBounds;
+                Bounds b = cell[k].WaterBounds;
                 b.Expand(NearMargin * 2f);
                 if (b.Contains(p)) { nearWater.Add(c); break; }
             }
         }
     }
 
+    private static readonly Unity.Profiling.ProfilerMarker MarkNear = new Unity.Profiling.ProfilerMarker("Water.NearScan"),
+        MarkRides = new Unity.Profiling.ProfilerMarker("Water.Rides"), MarkWells = new Unity.Profiling.ProfilerMarker("Water.Wells"),
+        MarkGeneric = new Unity.Profiling.ProfilerMarker("Water.Generic");
+
     private void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
-        if (Time.time >= nextNearScan) { nextNearScan = Time.time + NearRefresh; RefreshNearWater(); }
-        WaterRide.Step();
-        FallLift.Step();
-        if (GravityWell.All.Count > 0) GravityWell.StepAll(dt, Drops);
-        StepGeneric(dt);
+        if (Time.time >= nextNearScan) { nextNearScan = Time.time + NearRefresh; using (MarkNear.Auto()) RefreshNearWater(); }
+        using (MarkRides.Auto()) { WaterRide.Step(); FallLift.Step(); }
+        if (GravityWell.All.Count > 0) using (MarkWells.Auto()) GravityWell.StepAll(dt, Drops);
+        using (MarkGeneric.Auto()) StepGeneric(dt);
     }
 
     // ---------------- Lakes and authored columns ----------------

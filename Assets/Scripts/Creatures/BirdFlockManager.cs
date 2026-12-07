@@ -22,6 +22,10 @@ public sealed class BirdFlockManager : MonoBehaviour
     private readonly BirdOctree octree = new BirdOctree();
     private readonly List<Creature> foods = new List<Creature>(256);
     private readonly List<Vector3> foodPositionsWS = new List<Vector3>(256);
+    private readonly List<Creature> allFoods = new List<Creature>(1024);
+    private readonly List<Vector3> allFoodPositionsWS = new List<Vector3>(1024);
+    private float nextFoodSnapshot = float.NegativeInfinity, lastFoodSnapshot = float.NegativeInfinity;
+    private bool snapshotUntagged;
     private readonly List<BirdCreature> mealRecipients = new List<BirdCreature>(256);
     private BirdCreature[] activeBirds = new BirdCreature[256];
     private Vector3[] positionsWS = new Vector3[256];
@@ -72,6 +76,9 @@ public sealed class BirdFlockManager : MonoBehaviour
         birds.Clear();
         foods.Clear();
         foodPositionsWS.Clear();
+        allFoods.Clear();
+        allFoodPositionsWS.Clear();
+        nextFoodSnapshot = lastFoodSnapshot = float.NegativeInfinity;
         mealRecipients.Clear();
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
             foreach (BirdCreature bird in root.GetComponentsInChildren<BirdCreature>())
@@ -85,6 +92,9 @@ public sealed class BirdFlockManager : MonoBehaviour
         birds.Clear();
         foods.Clear();
         foodPositionsWS.Clear();
+        allFoods.Clear();
+        allFoodPositionsWS.Clear();
+        nextFoodSnapshot = lastFoodSnapshot = float.NegativeInfinity;
         mealRecipients.Clear();
     }
 
@@ -149,7 +159,27 @@ public sealed class BirdFlockManager : MonoBehaviour
                 velocitiesWS[index] = velocity;
             }
             for (int i = FlyingBirdCount; i < previousCount; i++) activeBirds[i] = null;
-            CreatureRegistry.SnapshotFood(gameObject.scene, includeUntaggedFood, foods, foodPositionsWS);
+            // All food is listed ten times a second (it walks every creature of the scene), and each step only the
+            // food within hunting reach of the flock's box is handed to the birds: every bird tested every food
+            // creature of the map each physics step, several ms a frame in Scene_World (2026-12-06).
+            if (simulationTime >= nextFoodSnapshot || simulationTime < lastFoodSnapshot || includeUntaggedFood != snapshotUntagged)
+            {
+                CreatureRegistry.SnapshotFood(gameObject.scene, includeUntaggedFood, allFoods, allFoodPositionsWS);
+                lastFoodSnapshot = simulationTime;
+                nextFoodSnapshot = simulationTime + 0.1f;
+                snapshotUntagged = includeUntaggedFood;
+            }
+            foods.Clear();
+            foodPositionsWS.Clear();
+            if (FlyingBirdCount > 0)
+            {
+                Bounds reach = new Bounds(positionsWS[0], Vector3.zero);
+                float hunt = 0f;
+                for (int i = 0; i < FlyingBirdCount; i++) { reach.Encapsulate(positionsWS[i]); hunt = Mathf.Max(hunt, activeBirds[i].HuntRadius); }
+                reach.Expand(hunt * 2f + 2f);
+                for (int i = 0; i < allFoods.Count; i++)
+                    if (reach.Contains(allFoodPositionsWS[i])) { foods.Add(allFoods[i]); foodPositionsWS.Add(allFoodPositionsWS[i]); }
+            }
             octree.Rebuild(positionsWS, FlyingBirdCount);
             CandidateChecks = 0;
             using (queryMarker.Auto())

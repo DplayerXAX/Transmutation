@@ -78,6 +78,7 @@ rock walls at its height and leaned a little on one wall, then the other; ribs b
 neck and tail go down the canyon floor fissure. `BoneKiln.UseCrackPose = false` restores the sinkhole dive. Check:
 `-executeMethod MotherCrackProbe.Run -motherOut name` in an isolated copy (gaps, buried bones, pictures in
 ArtCaptures/MotherCrack). Ribs are shortened to the room they have (or left out) and no bone scraps are scattered. Known limits: a few rib pieces sway into rock; the awakening launch from the crack is not tested.
+Bone children skip their Update while more than 110 m from the camera, unless flying (2026-12-06, frame cost).
 
 ## Bone mother's ground scar (BoneScar)
 

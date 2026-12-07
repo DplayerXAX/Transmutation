@@ -8,9 +8,11 @@ using UnityEditorInternal;
 using UnityEngine;
 
 /// <summary>
-/// Request-file capture of a slow-down that builds up over time (no menu). Write "x y z seconds" to Temp/Stall.request:
+/// Request-file capture of a slow-down that builds up over time (no menu). Write "x y z seconds [yaw]" to Temp/Stall.request:
 /// the editor enters Play, puts the player at that point and waits. Every 20 s it notes what is awake; when frames stay
 /// slow, or the time is up, it profiles a few seconds, stops Play and writes Logs/StallReport.txt.
+/// "route FILE seconds": FILE has lines "t x y z" (seconds, position, e.g. taken from Logs/HitchLog.txt); the player is
+/// moved along it in real time (a walk replay), then stands at its end; notes also count live scripts by type.
 /// </summary>
 [InitializeOnLoad]
 public static class StallCapture
@@ -23,6 +25,7 @@ public static class StallCapture
     private static float average, slowFor;
     private static readonly StringBuilder notes = new StringBuilder();
     private static string trigger;
+    private static List<Vector4> route;
 
     static StallCapture()
     {
@@ -59,13 +62,41 @@ public static class StallCapture
             if (now < nextNote) return;
             Rigidbody body = Player();
             if (body == null) throw new System.InvalidOperationException("no player body");
-            body.position = new Vector3(float.Parse(args[0], culture), float.Parse(args[1], culture), float.Parse(args[2], culture));
+            route = null;
+            if (args[0] == "route")
+            {
+                route = new List<Vector4>();
+                foreach (string line in File.ReadAllLines(args[1]))
+                {
+                    string[] v = line.Trim().Split(' ');
+                    if (v.Length >= 4) route.Add(new Vector4(float.Parse(v[1], culture), float.Parse(v[2], culture), float.Parse(v[3], culture), float.Parse(v[0], culture)));
+                }
+                args = new[] { "0", "0", "0", args[2] };
+            }
+            body.position = route != null && route.Count > 0 ? (Vector3)route[0] : new Vector3(float.Parse(args[0], culture), float.Parse(args[1], culture), float.Parse(args[2], culture));
             body.transform.position = body.position;
             body.linearVelocity = Vector3.zero;
+            // Optional 5th word: view yaw in degrees (e.g. "7 11 30 30 90" looks east).
+            if (route == null && args.Length >= 5 && float.TryParse(args[4], System.Globalization.NumberStyles.Float, culture, out float yaw))
+            {
+                var walker = Object.FindFirstObjectByType<SmoothFirstPersonController>();
+                if (walker != null) walker.SetLook(yaw, 5f);
+            }
             placedAt = now; nextNote = now; average = 0f; slowFor = 0f;
             return;
         }
         double elapsed = now - placedAt;
+        if (route != null && route.Count > 0 && profileAt < 0)
+        {
+            float t = route[0].w + (float)elapsed;
+            int i = 0;
+            while (i < route.Count - 2 && route[i + 1].w < t) i++;
+            Vector4 a = route[i], b = route[Mathf.Min(i + 1, route.Count - 1)];
+            Vector3 at = Vector3.Lerp(a, b, Mathf.InverseLerp(a.w, b.w, t));
+            Rigidbody body = Player();
+            if (body != null) { body.position = at; body.transform.position = at; body.linearVelocity = Vector3.zero; }
+            if (args[0] == "route") args = new[] { "0", "0", "0", args[2] };
+        }
         if (profileAt < 0)
         {
             float frame = Time.unscaledDeltaTime;
@@ -114,6 +145,11 @@ public static class StallCapture
         if (fluid != null) notes.Append($" water={fluid.ActiveCount}");
         if (world != null) notes.Append($" editedSamples={world.ModifiedSampleCount} pending={world.PendingSampleCount} workers={world.ActiveWorkers}");
         notes.Append(" | ");
+        if (route != null)
+        {
+            var scripts = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Where(m => m.isActiveAndEnabled).ToList();
+            notes.Append($"scripts={scripts.Count} [" + string.Join(", ", scripts.GroupBy(m => m.GetType().Name).OrderByDescending(g => g.Count()).Take(8).Select(g => $"{g.Key} {g.Count()}")) + "] ");
+        }
         notes.AppendLine(string.Join(", ", awake.GroupBy(Kind).OrderByDescending(g => g.Count()).Take(7)
             .Select(g => $"{g.Key} {g.Count()} (near {g.Count(b => (b.position - at).sqrMagnitude < 900f)})")));
     }
@@ -153,6 +189,8 @@ public static class StallCapture
         int n = Mathf.Max(1, frames);
         var text = new StringBuilder($"Profile: {frames} frames, average {frameMs / n:0.0} ms\nSelf time per frame (ms, calls per frame):\n");
         foreach (var p in self.OrderByDescending(p => p.Value).Take(35)) text.AppendLine($"  {p.Value / n,8:0.00}  x{calls[p.Key] / n,-8:0}  {p.Key}");
+        // Markers named "Group.Part" that matter for counts even when cheap (e.g. Tentacle.Run seen/busy/unseen).
+        foreach (var p in self.Where(p => p.Key.StartsWith("Tentacle.")).OrderBy(p => p.Key)) text.AppendLine($"  {p.Value / n,8:0.00}  x{calls[p.Key] / n,-8:0.0}  {p.Key}");
         text.AppendLine("Managed allocation per frame (KB):");
         foreach (var p in alloc.OrderByDescending(p => p.Value).Take(15)) text.AppendLine($"  {p.Value / n,8:0.0}  {p.Key}");
         return text.ToString();

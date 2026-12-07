@@ -426,7 +426,7 @@ MonoBehaviour:
   jumpForce: 12
   jumpCooldown: 0.25
   airMultiplier: 0.4
-  fieldOfView: 72
+  fieldOfView: 62
   groundOnAnyLayer: 1
   frictionlessBody: 1
   unstickAfter: 0.45

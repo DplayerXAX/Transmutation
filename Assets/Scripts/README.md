@@ -86,7 +86,7 @@ Creatures
 - `UI/` — `InteractionPromptHUD` (described in the Player README).
   `LoadingVeil` boots itself in any scene with a ProceduralWorld: a wordless black veil (ring of 24 dots + a filling
   line) that covers the world while terrain chunks, Hanging Spire / Bone Kiln builds, FloraPatch tiles and
-  SettleWhenGroundReady objects finish, then fades out (max 30 s; logs when it lifts). It cannot cover the editor freeze before the first
+  SettleWhenGroundReady objects and Scene_World's scale decor build (`WorldScaleDecor.BuildProgress`) finish, then fades out (max 30 s; logs when it lifts). `LoadingVeil.Showing` tells builders they may use bigger time slices. It cannot cover the editor freeze before the first
   Play frame (script reload + scene reload), which happens before any game code can draw.
 - `Animation/` — `SkinnedMeshAnimator`, blend-shape ping-pong for modelled creatures.
 - `Dev/` — `ClimbTestDriver`, automated climbing test (editor started with `-climbTest`, see `Editor/ClimbTestLauncher`).
