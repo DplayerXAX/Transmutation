@@ -327,24 +327,20 @@ public static class WorldMapImport
     {
         var world = scene.GetRootGameObjects().Select(r => r.GetComponent<ProceduralWorld>()).First(w => w != null);
         var group = Group(root, "10 Meditation resting places — world route", Vector3.zero);
-        group.gameObject.AddComponent<WorldMapRestSites>();
         var sites = new[] {
-            ("Outside the forest cave", "Seat", WorldMapTerrain.SpawnExit + new Vector2(4f, 0f), 95f),
-            ("Flower field", "Lookout", new Vector2(-70f, 42f), 45f),
-            ("Tower foot", "Seat", new Vector2(23f, 238f), 300f),
-            ("Beneath the sky island", "Hollow", new Vector2(-5f, 54f), 270f),
-            ("Goo cave entrance", "Seat", WorldMapTerrain.CaveMouth + new Vector2(32f, 7f), 250f),
-            ("Mushroom basin lower edge", "Hollow", new Vector2(84f, 52f), 70f)
+            ("Outside the forest cave", WorldMapTerrain.SpawnExit + new Vector2(4f, 0f), 95f),
+            ("Flower field", new Vector2(-70f, 42f), 45f),
+            ("Tower foot", new Vector2(23f, 238f), 300f),
+            ("Beneath the sky island", new Vector2(-5f, 54f), 270f),
+            ("Goo cave entrance", WorldMapTerrain.CaveMouth + new Vector2(32f, 7f), 250f),
+            ("Mushroom basin lower edge", new Vector2(84f, 52f), 70f)
         };
         foreach (var site in sites)
         {
-            Vector2 p = site.Item3;
+            Vector2 p = site.Item2;
             float y = WorldMapTerrain.Height(p.x, p.y);
             if (world.TryFindSurfaceBelow(new Vector3(p.x, y + 18f, p.y), out float surface) && surface >= y - 4f) y = surface;
-            var marker = new GameObject("Rest site — " + site.Item1, typeof(WorldMapRestSite));
-            marker.transform.SetParent(group, false);
-            marker.transform.SetPositionAndRotation(new Vector3(p.x, y + 0.15f, p.y), Quaternion.Euler(0f, site.Item4, 0f));
-            marker.GetComponent<WorldMapRestSite>().Kind = site.Item2;
+            RestingCreatureSetup.Place(group, "Resting Creature — " + site.Item1, new Vector3(p.x, y + 0.15f, p.y), site.Item3);
         }
         log.Add("Meditation: six scene-authored resting places along the cave, flower, tower, island, Goo and mushroom routes.");
     }

@@ -291,6 +291,13 @@ public sealed class CreatureThrower : MonoBehaviour
             nearest = candidate;
             distance = candidate.distance;
         }
+        // A sweep that starts already touching something reports distance 0 and point (0,0,0) (Unity's rule), which
+        // landed the throw at the world origin. It touches where the step starts.
+        if (distance <= 0f && nearest.point == Vector3.zero)
+        {
+            nearest.point = from;
+            nearest.normal = -step.normalized;
+        }
         return distance < float.PositiveInfinity;
     }
 

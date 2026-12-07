@@ -36,6 +36,12 @@ Scene_Tutorial's hint zones are instances of this prefab (made by `ControlHintSe
   - `Interact`: a left click reached something (`PlayerCreatureInteractor.Interacted`: a held creature's use, a
     creature under the crosshair, skate shoes).
   - `None`: it goes only when the player leaves.
+- `keepWritten` (2026-12-07): once written, the sign stays standing. Leaving the zone does not scatter it, so a
+  tutorial sign can be looked back at.
+  - It is taken down only while the player is farther than the zone's `keepRadius` (70 m), to save the droplets'
+    cost, and written again when they come back.
+  - It overrides `triggerOnce` after the first writing. A dismiss action still removes it.
+  - All Tutorial Hollow signs use it.
 - Each hint has `triggerOnce`, `localPosition` (zone space), `readerYaw` (the way a reader looks while reading it) and
   `letterHeight` (one letter's height in metres; a key is about 1.7 letters tall).
 

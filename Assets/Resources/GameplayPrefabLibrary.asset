@@ -16,3 +16,4 @@ MonoBehaviour:
   skateGecko: {fileID: 7379570202946609305, guid: 0584c68b586492a429bfeaf82ade4273, type: 3}
   skateShoes: {fileID: 8281372777023366697, guid: 235eb5028caed66488adb022f7aa5df4, type: 3}
   skateShoesVisual: {fileID: 386395607237125969, guid: 1d7af8d72ea85d541beda9dd6b50cb77, type: 3}
+  restingCreature: {fileID: 0}

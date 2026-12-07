@@ -4,8 +4,11 @@ using UnityEngine;
 /// <summary>
 /// A giant mushroom that never moves on its own. Young, it is small enough to pick up and replant:
 /// set down on Ground and left still, it roots and grows. Grown, it is fixed in place and can no longer
-/// be carried; its cap is a platform (a bouncy one when bouncyCap is set) and Mushroom Essence forms on top.
-/// Enough uncollected essence condenses into a BounceShroom, which drops off the cap to the ground below.
+/// be carried; Mushroom Essence forms on top. Enough uncollected essence condenses into a BounceShroom,
+/// which drops off the cap to the ground below. Its cap is a platform: a bouncy one (when bouncyCap is set)
+/// from the moment it roots, so a tree still growing already throws you up.
+/// A static tree (isStatic) is placed scenery: rooted where it stands and frozen at its authored growth, it never
+/// grows, carries, makes essence or is captured.
 /// The body is authored as children (Stalk, Cap/Platform); growth only rescales them.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
@@ -25,11 +28,18 @@ public sealed class MushroomTree : Creature
     [Tooltip("Young: small enough for the player to carry (the carry limit is 2.2 m).")]
     [Min(0.2f)] [SerializeField] private float youngHeight = 1.1f;
     [Min(0.1f)] [SerializeField] private float youngCapRadius = 0.45f;
-    [Tooltip("Green cap that throws whatever lands on it (BouncySurface sets the launch speed). Off = solid blue cap.")]
+    [Tooltip("Coral cap that throws whatever lands on it once the tree has rooted, growing or grown (BouncySurface " +
+             "sets the launch speed). Off = solid plum cap.")]
     [SerializeField] private bool bouncyCap = true;
 
+    [Header("Static")]
+    [Tooltip("Placed scenery: frozen at its Growth below (so Growth 1 = Adult Height exactly), where it stands. Never " +
+             "grows, falls, carries, makes essence or is captured. The cap still bounces when Bouncy Cap is on.")]
+    [SerializeField] private bool isStatic;
+
     [Header("Growth")]
-    [Tooltip("0 = young, 1 = grown. Grown trees cannot be carried.")]
+    [Tooltip("0 = young, 1 = grown; the body rescales as you drag it. Cap top = lerp(Young Height, Adult Height) on a " +
+             "smoothstep of this. Grown trees cannot be carried.")]
     [Range(0f, 1f)] [SerializeField] private float growth;
     [Tooltip("Seconds rooted in the ground to grow from young to grown.")]
     [Min(1f)] [SerializeField] private float growthDuration = 120f;
@@ -59,35 +69,38 @@ public sealed class MushroomTree : Creature
 
     public float Growth => growth;
     public bool IsGrown => growth >= 1f;
-    public bool Rooted => rooted || IsGrown;
+    public bool IsStatic => isStatic;
+    public bool Rooted => rooted || IsGrown || isStatic;
     public int EssenceOnCap => onCap.Count;
     public bool BouncyCap => bouncyCap;
     /// <summary>World height of the standable cap top.</summary>
-    public float CapTop => transform.position.y + Mathf.Lerp(youngHeight, adultHeight, Shaped(growth));
+    public float CapTop => transform.position.y + CurrentHeight;
+    private float CurrentHeight => Mathf.Lerp(youngHeight, adultHeight, Shaped(growth));
+    private float CurrentCapRadius => Mathf.Lerp(youngCapRadius, adultCapRadius, Shaped(growth));
 
-    public override bool CanBeCarried => !IsGrown;
-    public override bool Invulnerable => IsGrown;
-    protected override bool KeepCorpseStationary => IsGrown;
+    public override bool CanBeCarried => !IsGrown && !isStatic;
+    public override bool CanBeCaptured => !isStatic;
+    public override bool Invulnerable => IsGrown || isStatic;
+    protected override bool KeepCorpseStationary => IsGrown || isStatic;
 
     protected override void InitializeCreature()
     {
         body = GetComponent<Rigidbody>();
         surface = GetComponent<BouncySurface>();
         ApplyShape();
-        if (IsGrown || rooted) SetMovementPhysics(true, false);
+        if (Rooted) SetMovementPhysics(true, false);
         else SetMovementPhysics(false, true);
-        if (surface != null) surface.SetBouncy(IsGrown && bouncyCap);
+        UpdateBounce();
     }
 
     protected override void TickCreature(float deltaTime)
     {
-        if (IsCarried) return;
+        if (IsCarried || isStatic) return;
         if (!IsGrown)
         {
             if (!rooted) { TryRoot(deltaTime); return; }
             growth = Mathf.Min(1f, growth + deltaTime / growthDuration);
             ApplyShape();
-            if (IsGrown && surface != null) surface.SetBouncy(bouncyCap);
             return;
         }
 
@@ -162,6 +175,7 @@ public sealed class MushroomTree : Creature
         SetMovementPhysics(true, false);
         // Stand upright where it fell.
         transform.SetPositionAndRotation(hit.point, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+        UpdateBounce();
     }
 
     protected override void OnCarryStarted()
@@ -169,6 +183,13 @@ public sealed class MushroomTree : Creature
         rooted = false;
         restTimer = 0f;
         SetMovementPhysics(false, true);
+        UpdateBounce();
+    }
+
+    /// <summary>The cap bounces once the tree stands rooted (growing, grown or static); never loose, carried or dead.</summary>
+    private void UpdateBounce()
+    {
+        if (surface != null) surface.SetBouncy(bouncyCap && Rooted && !IsDead);
     }
 
     /// <summary>Sets the grown shape and stage at once: for scene authoring of grown trees.</summary>
@@ -186,7 +207,7 @@ public sealed class MushroomTree : Creature
     {
         if (stalk == null || cap == null) return;
         float t = Shaped(growth);
-        float height = Mathf.Lerp(youngHeight, adultHeight, t), radius = Mathf.Lerp(youngCapRadius, adultCapRadius, t);
+        float height = CurrentHeight, radius = CurrentCapRadius;
         float capOrigin = height - 0.35f * radius, stalkRadius = 0.25f * Mathf.Lerp(0.4f, 1f, t) + radius * 0.12f;
         stalk.localScale = new Vector3(stalkRadius, capOrigin + 0.1f * radius, stalkRadius);
         cap.localPosition = Vector3.up * capOrigin;
@@ -211,5 +232,11 @@ public sealed class MushroomTree : Creature
         youngHeight = Mathf.Min(youngHeight, adultHeight);
         youngCapRadius = Mathf.Min(youngCapRadius, adultCapRadius);
         ApplyShape();
+        // Inspector toggles (Static, Bouncy Cap) take effect at once in Play mode.
+        if (Application.isPlaying && body != null)
+        {
+            if (Rooted && !IsCarried) SetMovementPhysics(true, false);
+            UpdateBounce();
+        }
     }
 }

@@ -2,9 +2,9 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Authored meditation seats (WorldMapRestSite children), created once the ground is ready: in Scene World when
-/// the generated terrain is done; in a scene without a ProceduralWorld (e.g. Scene_Tutorial) at once, dropped
-/// onto the Ground layer below each marker. Its presence also stops the automatic seat beside the spawn.
+/// Legacy: rest site markers (WorldMapRestSite children) from before resting creatures had a prefab. At Play each
+/// marker gets a RestingCreature prefab instance once the ground is ready. Replace markers with prefab instances
+/// (Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene); then this is no longer needed.
 /// </summary>
 public sealed class WorldMapRestSites : MonoBehaviour
 {
@@ -17,7 +17,7 @@ public sealed class WorldMapRestSites : MonoBehaviour
             while (RestSpotSystem.Instance == null) yield return null;
             foreach (var site in GetComponentsInChildren<WorldMapRestSite>())
             {
-                RestSpotSystem.Instance.AddSpot(site.Kind, site.transform.position, site.transform.eulerAngles.y, snap: true);
+                RestSpotSystem.Instance.AddSpot(site.transform.position, site.transform.eulerAngles.y, snap: true);
                 HideModel(site);
             }
             yield break;
@@ -31,11 +31,11 @@ public sealed class WorldMapRestSites : MonoBehaviour
         {
             Vector3 at = site.transform.position;
             if (world.TryFindSurfaceBelow(at + Vector3.up * 6f, out float ground) && ground >= at.y - 4f) at.y = ground;
-            RestSpotSystem.Instance.AddSpot(site.Kind, at, site.transform.eulerAngles.y, snap: false);
+            RestSpotSystem.Instance.AddSpot(at, site.transform.eulerAngles.y, snap: false);
             HideModel(site);
         }
     }
-    /// <summary>Hides a site's editor model (the seat drawn in Edit mode) once the live resting creature stands there.</summary>
+    /// <summary>Hides a marker's editor model once the resting creature stands there.</summary>
     private static void HideModel(WorldMapRestSite site)
     {
         Transform model = site.transform.Find(WorldMapRestSite.ModelName);

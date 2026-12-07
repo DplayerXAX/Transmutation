@@ -14,10 +14,45 @@ public static class MushroomTreeSetup
     public const string TreePath = "Assets/Prefabs/Creatures/MushroomTree.prefab";
     public const string EssencePath = "Assets/Prefabs/Creatures/MushroomEssence.prefab";
     private const string Generated = "Assets/Generated/MushroomTree";
-    private const string ShroomPath = "Assets/Prefabs/Creatures/BounceShroom.prefab";
+    private const string ShroomPath = BounceShroomSetup.PrefabPath;
+    // The basin look (World README, "Colour rule"): coral = bouncy, plum = solid.
+    private const string AlienFolder = "Assets/Generated/WorldMap/AlienGrove";
+    private const string SolidCapPath = AlienFolder + "/Alien_Cap.mat";
+    private const string AlienStalkPath = AlienFolder + "/Alien_Stalk.mat";
 
     [MenuItem("Tools/Creatures/Mushroom Tree/Build Prefabs")]
     public static void BuildPrefabsMenu() => BuildPrefabs();
+
+    /// <summary>
+    /// Gives the existing tree prefab the basin look (coral bounce cap, plum solid cap, plum stalk) without
+    /// rebuilding it, so scene instances and their overrides stay attached.
+    /// </summary>
+    [MenuItem("Tools/Creatures/Mushroom Tree/Apply Basin Look To Prefab")]
+    public static void ApplyLook()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
+        Material bounce = AssetDatabase.LoadAssetAtPath<Material>(BounceShroomSetup.BounceMaterialPath);
+        Material solid = AssetDatabase.LoadAssetAtPath<Material>(SolidCapPath);
+        Material stalk = AssetDatabase.LoadAssetAtPath<Material>(AlienStalkPath);
+        if (bounce == null || solid == null || stalk == null)
+            throw new InvalidOperationException("The basin materials are missing from " + AlienFolder + ".");
+        GameObject contents = PrefabUtility.LoadPrefabContents(TreePath);
+        try
+        {
+            var tree = contents.GetComponent<MushroomTree>();
+            var fields = new SerializedObject(tree);
+            fields.FindProperty("bounceCapMaterial").objectReferenceValue = bounce;
+            fields.FindProperty("solidCapMaterial").objectReferenceValue = solid;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            var stalkRenderer = contents.transform.Find("Stalk")?.GetComponent<Renderer>();
+            if (stalkRenderer != null) stalkRenderer.sharedMaterial = stalk;
+            tree.ApplyShape(); // paints the cap from the fields
+            PrefabUtility.SaveAsPrefabAsset(contents, TreePath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(contents); }
+        AssetDatabase.SaveAssets();
+        Debug.Log("Mushroom Tree prefab given the basin look: " + TreePath);
+    }
 
     /// <summary>Builds (or rebuilds) the meshes and both prefabs. Returns the tree prefab.</summary>
     public static MushroomTree BuildPrefabs()
@@ -25,10 +60,12 @@ public static class MushroomTreeSetup
         EnsureFolder(Generated);
         EnsureFolder("Assets/Prefabs/Creatures");
         var shroom = AssetDatabase.LoadAssetAtPath<BounceShroom>(ShroomPath);
-        var bounce = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Creatures/BounceShroom.mat");
-        var solid = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/World/MAT_Realm_MushroomBlue.mat");
+        var bounce = AssetDatabase.LoadAssetAtPath<Material>(BounceShroomSetup.BounceMaterialPath) ??
+            AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Creatures/BounceShroom.mat");
+        var solid = AssetDatabase.LoadAssetAtPath<Material>(SolidCapPath) ??
+            AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/World/MAT_Realm_MushroomBlue.mat");
         var glow = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/World/MAT_Realm_Mushroom.mat");
-        var stalkMaterial = StalkMaterial();
+        var stalkMaterial = AssetDatabase.LoadAssetAtPath<Material>(AlienStalkPath) ?? StalkMaterial();
         if (shroom == null || bounce == null || solid == null || glow == null || stalkMaterial == null)
             throw new InvalidOperationException("The Mushroom Tree needs the BounceShroom prefab and the mushroom materials.");
         Mesh cap = CapMesh(), stalk = SaveMesh(StalkMesh(), "StalkUnit");

@@ -8,5 +8,7 @@ public sealed class GameplayPrefabLibrary : ScriptableObject
     public SkateGecko skateGecko;
     public SkateShoesPickup skateShoes;
     public SkateShoesVisuals skateShoesVisual;
+    [Tooltip("RestingCreature prefab: what RestSpotSystem spawns for recorded, landmark and spawn seats.")]
+    public RestSpot restingCreature;
     public static GameplayPrefabLibrary Load() => Resources.Load<GameplayPrefabLibrary>("GameplayPrefabLibrary");
 }

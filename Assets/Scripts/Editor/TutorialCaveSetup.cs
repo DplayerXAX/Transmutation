@@ -111,17 +111,12 @@ public static class TutorialCaveSetup
 
         // C: a resting creature (sit, then enter the reflection space).
         var areaC = Group(contents, "Area C Rest Site");
-        areaC.gameObject.AddComponent<WorldMapRestSites>();
-        var site = new GameObject("Resting Creature").AddComponent<WorldMapRestSite>();
-        site.Kind = "Hollow";
-        site.transform.SetParent(areaC, false);
         Vector3 rest = block.ChamberTwoPoint;
-        site.transform.SetPositionAndRotation(GroundAt(block, rest.x, rest.z) + Vector3.up * 0.5f, Quaternion.Euler(0f, 250f, 0f));
-        RestSiteModelSetup.AddModel(site); // the seat, visible in Edit mode
+        RestSpot site = RestingCreatureSetup.Place(areaC, "Resting Creature", GroundAt(block, rest.x, rest.z) + Vector3.up * 0.5f, 250f);
         AddRestTabHint(site);
     }
 
-    public static ControlHintZone AddRestTabHint(WorldMapRestSite site)
+    public static ControlHintZone AddRestTabHint(Component site)
     {
         const string name = "Rest Site Hint (Tab)";
         Transform parent = site.transform.parent;

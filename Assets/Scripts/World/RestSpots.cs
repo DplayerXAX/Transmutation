@@ -3,19 +3,18 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-/// <summary>Creates resting creatures at authored and procedural world locations and manages seating.</summary>
+/// <summary>
+/// Keeps track of the resting creatures (RestingCreature prefab instances placed in scenes or spawned here at
+/// recorded, landmark and spawn locations) and manages seating.
+/// </summary>
 [DefaultExecutionOrder(-50)] // before the controller and the climber read the keys
 public sealed class RestSpotSystem : MonoBehaviour
 {
-    public static readonly string[] Kinds = { "Seat", "Ledge", "Lookout", "Hollow", "Landing", "Crown", "Hearth" };
-
     [Serializable]
     public sealed class SpotData
     {
-        public string kind = "Seat";
         public Vector3 position;
         public float yaw;
     }
@@ -44,7 +43,6 @@ public sealed class RestSpotSystem : MonoBehaviour
 
     private readonly List<RestSpot> spots = new List<RestSpot>();
     private FileData recorded = new FileData();
-    private int recordKind;
     private int consumedFrame = -1;
     private RestSpot worldSeat;
     private RestSpot sittingAt;
@@ -59,7 +57,7 @@ public sealed class RestSpotSystem : MonoBehaviour
     private bool turning;
     private ViewData scenic;
     private bool wasKinematic, seatWasKinematic;
-    private Material stone, ink, glow;
+    private RestSpot prefab;
 
     public static RestSpotSystem Instance { get; private set; }
     public IReadOnlyList<RestSpot> Spots => spots;
@@ -98,9 +96,6 @@ public sealed class RestSpotSystem : MonoBehaviour
     {
         Instance = this;
         Load();
-        stone = MakeRestMaterial(new Color(0.88f, 0.87f, 0.84f));
-        ink = MakeRestMaterial(new Color(0.06f, 0.06f, 0.07f));
-        glow = MakeRestMaterial(new Color(0.55f, 0.95f, 1f));
         EnsureReflection();
     }
 
@@ -137,7 +132,7 @@ public sealed class RestSpotSystem : MonoBehaviour
     {
         // Recorded spots are Scene World positions; other scenes (e.g. Scene_Tutorial) author their own.
         if (FindFirstObjectByType<ProceduralWorld>() == null) return;
-        foreach (SpotData s in recorded.spots) AddSpot(s.kind, s.position, s.yaw, snap: false);
+        foreach (SpotData s in recorded.spots) AddSpot(s.position, s.yaw, snap: false);
     }
 
     internal static bool BlocksInteraction => Instance != null &&
@@ -338,18 +333,28 @@ public sealed class RestSpotSystem : MonoBehaviour
 
     // ---------------- Spots ----------------
 
-    /// <summary>Adds a resting place (also used by the landmarks' defaults).</summary>
-    public RestSpot AddSpot(string kind, Vector3 position, float yaw, bool snap)
+    /// <summary>A resting creature placed in this scene (or spawned by AddSpot) joins the list of seats.</summary>
+    internal void Register(RestSpot spot)
     {
+        if (spot != null && spot.gameObject.scene == gameObject.scene && !spots.Contains(spot)) spots.Add(spot);
+    }
+
+    /// <summary>Spawns a resting creature from the RestingCreature prefab (recorded, landmark and spawn seats).</summary>
+    public RestSpot AddSpot(Vector3 position, float yaw, bool snap)
+    {
+        if (prefab == null) prefab = GameplayPrefabLibrary.Load()?.restingCreature;
+        if (prefab == null)
+        {
+            Debug.LogError("GameplayPrefabLibrary has no Resting Creature prefab (Tools > Creatures > Resting Creature > Build Prefab).", this);
+            return null;
+        }
         if (snap && Physics.Raycast(position + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 8f, 1 << 7, QueryTriggerInteraction.Ignore))
             position = hit.point;
-        var go = new GameObject($"Rest Spot ({kind})");
-        go.transform.SetParent(transform, false);
-        go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-        RestSpot spot = go.AddComponent<RestSpot>();
-        spot.Build(kind, stone, ink, glow);
+        RestSpot spot = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f), transform);
+        spot.name = prefab.name;
+        spot.Spawned = true;
         spot.SetNew(false);
-        spots.Add(spot);
+        Register(spot);
         return spot;
     }
 
@@ -358,8 +363,8 @@ public sealed class RestSpotSystem : MonoBehaviour
     {
         if (!spawnSeatAdded)
         {
-            // Scene World authors its first seat outside the tutorial cave.
-            if (FindFirstObjectByType<WorldMapRestSites>() != null) spawnSeatAdded = true;
+            // A scene that places its own resting creatures (or still has legacy rest site markers) needs no spawn seat.
+            if (FindFirstObjectByType<WorldMapRestSites>() != null || spots.Exists(s => s != null && !s.Spawned)) spawnSeatAdded = true;
         }
         if (!spawnSeatAdded)
         {
@@ -373,7 +378,7 @@ public sealed class RestSpotSystem : MonoBehaviour
                 toSpire.y = 0f;
                 if (toSpire.sqrMagnitude < 0.01f) toSpire = Vector3.forward;
                 Vector3 side = Vector3.Cross(Vector3.up, toSpire.normalized);
-                AddSpot("Seat", body.position + side * 4f + toSpire.normalized * 2f, Quaternion.LookRotation(toSpire).eulerAngles.y, snap: true);
+                AddSpot(body.position + side * 4f + toSpire.normalized * 2f, Quaternion.LookRotation(toSpire).eulerAngles.y, snap: true);
             }
         }
         if (landmarkSpotsAdded) return;
@@ -388,17 +393,17 @@ public sealed class RestSpotSystem : MonoBehaviour
             foreach (var landing in tower.Landings)
             {
                 Vector3 outward = -landing.inward;
-                AddSpot("Landing", landing.top + outward * 0.6f, Quaternion.LookRotation(outward).eulerAngles.y, snap: true);
+                AddSpot(landing.top + outward * 0.6f, Quaternion.LookRotation(outward).eulerAngles.y, snap: true);
             }
             if (tower.CrownSeat(out Vector3 crown, out Vector3 crownFacing))
-                AddSpot("Crown", crown, Quaternion.LookRotation(crownFacing).eulerAngles.y, snap: true);
+                AddSpot(crown, Quaternion.LookRotation(crownFacing).eulerAngles.y, snap: true);
         }
         if (kiln != null && kiln.Root != null)
         {
             Vector3 heart = kiln.HeartPoint;
             Vector3 away = heart - kiln.Root.position; away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
-            AddSpot("Hearth", heart + away.normalized * 3.2f, Quaternion.LookRotation(-away).eulerAngles.y, snap: true);
+            AddSpot(heart + away.normalized * 3.2f, Quaternion.LookRotation(-away).eulerAngles.y, snap: true);
         }
     }
 
@@ -406,20 +411,15 @@ public sealed class RestSpotSystem : MonoBehaviour
 
     private void Record(Keyboard keyboard)
     {
-        if (keyboard.f8Key.wasPressedThisFrame)
-        {
-            recordKind = (recordKind + 1) % Kinds.Length;
-            Say("Recording kind: " + Kinds[recordKind]);
-        }
         if (keyboard.f6Key.wasPressedThisFrame)
         {
             Vector3 feet = body.position + Vector3.down * 0.95f;
             float yaw = view.transform.eulerAngles.y;
-            var data = new SpotData { kind = Kinds[recordKind], position = feet, yaw = yaw };
+            var data = new SpotData { position = feet, yaw = yaw };
             recorded.spots.Add(data);
-            AddSpot(data.kind, data.position, data.yaw, snap: true);
+            AddSpot(data.position, data.yaw, snap: true);
             Save();
-            Say($"Rest spot recorded: {data.kind}  ({recorded.spots.Count} saved)");
+            Say($"Resting creature recorded ({recorded.spots.Count} saved)");
         }
         if (keyboard.f7Key.wasPressedThisFrame)
         {
@@ -439,7 +439,7 @@ public sealed class RestSpotSystem : MonoBehaviour
                 recorded.views.RemoveAll(v => v.spot == Vector3.zero || Vector3.Distance(v.spot, owner.transform.position) < 2f);
                 recorded.views.Add(new ViewData { position = view.transform.position, rotation = view.transform.rotation, spot = owner.transform.position });
                 Save();
-                Say($"Scenic view set for the {owner.kind}: it will look this way");
+                Say("Scenic view set for this resting creature: it will look this way");
             }
         }
     }
@@ -527,110 +527,5 @@ public sealed class RestSpotSystem : MonoBehaviour
         var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         m.SetColor("_BaseColor", colour);
         return m;
-    }
-}
-
-/// <summary>
-/// One resting place: a portable low stone seat. Kind affects its scenic view, not pickup size.
-/// A small visual glyph can hover over it while its kind is new.
-/// </summary>
-[RequireComponent(typeof(Rigidbody))]
-public sealed class RestSpot : Creature
-{
-    public string kind;
-    [SerializeField, Min(0f)] private float discoveryRadius = 10f;
-    [SerializeField] private bool showDiscoveryRange;
-    public float DiscoveryRadius => discoveryRadius;
-    public bool Fixed { get; private set; }
-    public bool CanSit => !IsCarried && !IsDead && (Fixed ||
-        (GetComponent<Rigidbody>().linearVelocity.sqrMagnitude < 0.25f &&
-        ReflectionPhysics.Raycast(Seat, Vector3.down, 0.8f, 1 << 7, QueryTriggerInteraction.Ignore)));
-    public override bool CanBeCarried => !Fixed && !(RestSpotSystem.Instance != null && RestSpotSystem.Instance.Sitting);
-    public override bool IgnoreCarrySizeLimit => true;
-    public override bool CanBeConsumed => false;
-    public override bool Invulnerable => true;
-    public override bool CanUseWhileCarried => true;
-    public override string InteractionPrompt => IsCarried ? null : "Sit";
-    public override void Die() { }
-    public override void ReceiveInteraction(CreatureInteraction interaction)
-    {
-        if (!IsCarried) RestSpotSystem.Instance?.TrySit(this);
-    }
-
-    public void MakeFixed()
-    {
-        Fixed = true;
-        GetComponent<Rigidbody>().isKinematic = true;
-    }
-
-    protected override void InitializeCreature()
-    {
-        RestSpotSystem.EnsureInScene(gameObject.scene);
-        SetCreatureName("Resting Creature");
-        Rigidbody body = GetComponent<Rigidbody>();
-        body.constraints = RigidbodyConstraints.FreezeRotation;
-        body.mass = 8f;
-    }
-
-    private void OnDrawGizmos()
-    {
-        if (!showDiscoveryRange || Fixed) return;
-        Gizmos.color = Color.cyan;
-        Gizmos.DrawWireSphere(transform.position, discoveryRadius);
-    }
-
-    // The view composed for this place when none was recorded (RestSpotSystem.ViewFor).
-    [System.NonSerialized] public RestSpotSystem.ViewData autoView;
-    private Transform marker;
-
-    /// <summary>Where the player sits.</summary>
-    public Vector3 Seat => transform.position + Vector3.up * 0.45f;
-
-    public void Build(string kindName, Material stone, Material ink, Material glow)
-    {
-        kind = kindName;
-        // The seat: a flat slab on a short block, slightly askew.
-        Block(new Vector3(0f, 0.2f, 0f), new Vector3(0.9f, 0.4f, 0.7f), stone, solid: true, tilt: 3f);
-        Block(new Vector3(0f, 0.43f, 0f), new Vector3(1.2f, 0.08f, 0.9f), stone, solid: true, tilt: 2f);
-        // The new-kind glyph: a small slowly turning diamond.
-        GameObject m = VisualPrimitive.Create(PrimitiveType.Cube);
-        m.name = "New Rest Marker";
-        m.transform.SetParent(transform, false);
-        m.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-        m.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
-        m.transform.localScale = Vector3.one * 0.18f;
-        var r = m.GetComponent<Renderer>();
-        r.sharedMaterial = glow;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        marker = m.transform;
-    }
-
-    public void SetNew(bool isNew)
-    {
-        if (marker != null) marker.gameObject.SetActive(isNew);
-    }
-
-    protected override void TickCreature(float dt)
-    {
-        if (marker != null && marker.gameObject.activeSelf)
-        {
-            marker.localPosition = new Vector3(0f, 1.6f + Mathf.Sin(Time.time * 1.5f) * 0.08f, 0f);
-            marker.Rotate(Vector3.up, 40f * Time.deltaTime, Space.World);
-        }
-    }
-
-    private void Block(Vector3 local, Vector3 size, Material material, bool solid, float tilt = 0f, float yaw = 0f)
-    {
-        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = "Rest Stone";
-        if (!solid) Destroy(go.GetComponent<Collider>());
-        else go.layer = 8;
-        go.transform.SetParent(transform, false);
-        go.transform.localPosition = local;
-        go.transform.localRotation = Quaternion.Euler(tilt, yaw, tilt * 0.5f);
-        go.transform.localScale = size;
-        var r = go.GetComponent<Renderer>();
-        r.sharedMaterial = material;
-        r.shadowCastingMode = solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
     }
 }

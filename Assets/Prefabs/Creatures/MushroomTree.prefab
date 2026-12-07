@@ -67,7 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dd4c94c61243ea43baedf868ef6958d, type: 2}
+  - {fileID: 2100000, guid: e65ea9f72e5a2b54ea1ccad8dabbeed1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -232,13 +232,14 @@ MonoBehaviour:
   stalk: {fileID: 8746497824442201975}
   cap: {fileID: 5750091737095063507}
   capRenderer: {fileID: 2330412727077784193}
-  bounceCapMaterial: {fileID: 2100000, guid: 2b21a35cd5d0e314e8a98b630985c400, type: 2}
-  solidCapMaterial: {fileID: 2100000, guid: 09f5a0296ad64944acba81021ec071f3, type: 2}
+  bounceCapMaterial: {fileID: 2100000, guid: 1e79f0677fbad07488e42e7cbd300cea, type: 2}
+  solidCapMaterial: {fileID: 2100000, guid: 1a20b8687a013ea449a972f69171f7c3, type: 2}
   adultHeight: 12
   adultCapRadius: 4
   youngHeight: 1.1
   youngCapRadius: 0.45
   bouncyCap: 1
+  isStatic: 0
   growth: 0
   growthDuration: 120
   rootDelay: 1
@@ -369,7 +370,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2b21a35cd5d0e314e8a98b630985c400, type: 2}
+  - {fileID: 2100000, guid: 1e79f0677fbad07488e42e7cbd300cea, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
