@@ -26,6 +26,8 @@ new velocities, and only then applies movement. The root encloses actual bird po
 including releases outside the sky volume. Exact spherical queries filter octree cells;
 leaf capacity is 8 and subdivision stops at depth 6. Coincident positions are supported.
 Rendering uses individual cube GameObjects with a shared instanced URP Lit material.
+Food is snapshotted at most every 0.1 s of simulation time (sooner if time rewinds) and each step
+only the food inside the flock's bounds, grown by twice the largest hunt radius, is considered.
 
 ## Food, lifespan, and bones
 

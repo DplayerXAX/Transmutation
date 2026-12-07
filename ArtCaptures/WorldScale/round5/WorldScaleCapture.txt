@@ -1,0 +1,28 @@
+world complete True after 58 s
+scale decor: giants 9; landforms: 3 arches, 2 buttes, 8 spurs, 32 spires, 154 tall flora, 207 boulders (arch Arch Gate at (207, -88) span 37 m, 28 m high; arch Rib Spurs at (-167, 63) span 26 m, 23 m high; no room for the Hoodoo Field arch (decor cell x199, on the mountain x154, steep x52, no ground x24, collider Dense silk tree 392 - Silk tree 86 · 2 crowns + 2 buds x11); no room for the North-east pocket arch (excluded x225, no ground x215, on the mountain x88, decor cell x38, steep x21); arch Lantern Grove at (105, -196) span 24 m, 18 m high; butte Rib Spurs at (-185, 105) top 27 m across, 19 m high; butte Arch Gate at (170, -100) top 20 m across, 18 m high; no room for the North-east pocket butte (no ground x216, excluded x171, uneven x81, collider Colony cap x20, collider Giant cap x11); spur misses: decor cell x1901, no ground x1166, excluded x132, collider Giant stalk 3 x20, collider Giant stalk 5 x15); seams: 8 swells, 79 mixed clumps (667 pieces), 29 drift lines (1233 m, 677 pieces; 612k vertices); by seam: Goo plain / south-east forest 5, Lantern Grove / south-east forest 19, Rib Spurs / flower field 12, Arch Gate / south-east forest 8, Goo plain / mushroom basin 8, Goo plain / spawn forest 10, flower field / mushroom basin 16, Goo plain / flower field 10, Rib Spurs / spawn forest 7, Goo plain / Lantern Grove 4, Goo plain / Hoodoo Field 6, Arch Gate / mushroom basin 7, Hoodoo Field / spawn forest 1, mushroom basin / south-east forest 3; swell misses: decor cell x323, steep x168, excluded x83, no ground x32, placed x11; large 30; medium clumps 110 (656 medium + 474 small pieces, 429 meshes, 565k vertices)
+hero view arch_0 at (153, -62) looking at (207, 9, -88)
+hero view arch_1 at (-137, 97) looking at (-167, 7, 63)
+hero view arch_2 at (63, -189) looking at (105, 7, -196)
+hero view butte_0 at (-208, 146) looking at (-185, 5, 105)
+hero view butte_1 at (133, -90) looking at (170, 6, -100)
+seam view: 9 of 16 flower/basin spots within 25 m of (-7, 14, 64)
+seam probe flower/basin band (x -20..20, z -10..90): decor cell: new piece x99, excluded x48, decor cell: World — combined map/Giant cap x31, decor cell: World — combined map/Giant ore gem x31, decor cell: World — combined map/Bubble lily x24, decor cell: World — combined map/Colony cap x13, not a seam x11, decor cell: World — combined map/Membrane x8, decor cell: Rest Spots/Rest Stone x4, decor cell: 12 Added creatures - by habitat/Foot x4, no ground (under island) x4, no ground x3, steep x3, decor cell: World — combined map/Decor_NeedleBeards_4 x1
+game camera: fov 62, far 1000
+1_spawn: eye (-174.0, 7.7, -105.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z1_west_spurs: eye (-145.0, 6.9, 0.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z2_hoodoos: eye (-72.0, 9.3, -150.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z3_grove: eye (88.0, 9.5, -160.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z4_arch_gate: eye (168.0, 8.0, -138.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+z5_north_east: eye (160.0, 14.6, 178.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+7_west: eye (-235.0, 35.0, 40.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t3_seam_above: eye (-30.0, 34.6, -10.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t4_goo_to_basin: eye (30.0, 26.1, -60.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t5_forest_to_flower: eye (-120.0, 7.5, -40.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t6_west_above: eye (-150.0, 67.2, -60.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_arch_0: eye (153.4, 8.8, -62.2), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_arch_1: eye (-137.1, 6.9, 96.8), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_arch_2: eye (62.9, 8.0, -189.1), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_butte_0: eye (-208.5, 21.5, 145.7), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+h_butte_1: eye (132.9, 7.4, -89.6), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t1_flower_to_basin: eye (-28.9, 20.0, 55.0), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True
+t2_basin_to_flower: eye (17.1, 10.2, 59.4), fog 180-470 m, fog colour RGBA(0.250, 0.300, 0.400, 1.000), haze passes so far 0, haze driver True

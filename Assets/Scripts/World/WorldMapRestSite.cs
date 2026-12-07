@@ -1,10 +1,12 @@
 using UnityEngine;
 
-/// <summary>A scene marker for one meditation seat on the world route.</summary>
+/// <summary>
+/// Legacy marker for one resting creature, from before it had a prefab (see WorldMapRestSites). Place the
+/// RestingCreature prefab instead.
+/// </summary>
 public sealed class WorldMapRestSite : MonoBehaviour
 {
-    public string Kind = "Seat";
-    /// <summary>Optional child drawing the seat in Edit mode; hidden once the live resting creature is placed.</summary>
+    /// <summary>Optional child drawing the seat in Edit mode; hidden once the resting creature is placed.</summary>
     public const string ModelName = "Model";
 
     private void OnDrawGizmos()

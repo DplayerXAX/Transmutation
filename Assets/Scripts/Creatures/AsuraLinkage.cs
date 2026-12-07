@@ -30,7 +30,10 @@ public class AsuraLinkage : Creature
     protected override void InitializeCreature()
     {
         SetCreatureName(Permanent?"Asura Home":"Asura Linkage");SetFoodAndDiet(FoodTag.None,FoodTag.None);
-        ConfigureLifespan(1,0);visuals=GetComponentsInChildren<Renderer>();tint=new MaterialPropertyBlock();
+        ConfigureLifespan(1,0);tint=new MaterialPropertyBlock();
+        // The faction tint is for the placeholder shapes; the code-built body (AsuraNodeBody) colours itself.
+        visuals=System.Array.FindAll(GetComponentsInChildren<Renderer>(),r=>r.transform.parent==null||r.transform.parent.name!=AsuraNodeBody.RootName&&r.transform.parent.parent?.name!=AsuraNodeBody.RootName);
+        if(Application.isPlaying && !TryGetComponent<AsuraNodeBody>(out _))gameObject.AddComponent<AsuraNodeBody>();
         Damaged-=OnDamaged;Damaged+=OnDamaged;
     }
     private void OnDamaged(Creature victim,float amount,Creature source)

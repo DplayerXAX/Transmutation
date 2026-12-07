@@ -30,7 +30,7 @@ public static partial class WorldBasinLevel
     {
         if (!File.Exists(Request) || EditorApplication.isCompiling) return;
         string command = File.ReadAllText(Request).Trim();
-        if (EditorApplication.isPlayingOrWillChangePlaymode && command != "greens" && !command.StartsWith("find:")) return;
+        if (EditorApplication.isPlayingOrWillChangePlaymode && command != "greens" && !command.StartsWith("find:") && !command.StartsWith("play")) return;
         File.Delete(Request);
         File.WriteAllText(Status, Run(SceneManager.GetActiveScene(), command));
     }
@@ -49,7 +49,10 @@ public static partial class WorldBasinLevel
         var log = new List<string>();
         try
         {
-            if (!scene.path.EndsWith("Scene_World.unity") && command != "greens" && !command.StartsWith("find:")) return "open Scene_World first";
+            if (!scene.path.EndsWith("Scene_World.unity") && command != "greens" && !command.StartsWith("find:") && !command.StartsWith("play")) return "open Scene_World first";
+            if (command == "play") { EditorApplication.isPlaying = true; return "OK play (entering)"; }
+            if (command == "playstop") { EditorApplication.isPlaying = false; return "OK playstop"; }
+            if (command == "playshots") { Capture(log); return "OK playshots" + System.Environment.NewLine + string.Join(System.Environment.NewLine, log); }
             if (command.StartsWith("find:")) { Find(command.Substring(5), log); return "OK " + command + System.Environment.NewLine + string.Join(System.Environment.NewLine, log); }
             if (command == "greens") { Greens(log); return "OK greens" + System.Environment.NewLine + string.Join(System.Environment.NewLine, log); }
             if (EditorApplication.isPlayingOrWillChangePlaymode) return "busy: Play mode";
@@ -63,6 +66,14 @@ public static partial class WorldBasinLevel
                 else if (c == "paths") Paths(scene, log);
                 else if (c == "colours") { EnsureTerrain(log); Colours(scene, log); }
                 else if (c == "recolour") Recolour(scene, log);
+                else if (c == "floaters") Floaters(scene, log, false);
+                else if (c == "ground") Floaters(scene, log, true);
+                else if (c.StartsWith("ray:")) Rays(c.Substring(4), log);
+                else if (c == "stemcheck") Stems(scene, log, false);
+                else if (c == "debuggiants") DebugGiants(scene, log);
+                else if (c == "debugmissing") DebugMissing(scene, log);
+                else if (c.StartsWith("debugstem:")) DebugStem(c.Substring(10), scene, log);
+                else if (c == "stemfix") Stems(scene, log, true);
                 else if (c == "capture") Capture(log);
                 else if (c == "save") { AssetDatabase.SaveAssets(); log.Add("saved " + EditorSceneManager.SaveScene(scene)); }
                 else if (c == "restore") Restore(scene, log);

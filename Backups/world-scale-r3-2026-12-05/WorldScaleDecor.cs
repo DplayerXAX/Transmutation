@@ -1,0 +1,627 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Scale-giving decoration for Scene_World's bare land (2026-12-05: "the world still lacks decor" and does not read as
+/// big). Boots itself when Scene_World loads (the scene file is not changed) and builds once the terrain is complete:
+///   - Giant: colossal bone-pale stalks 110-170 m tall (well above the 60-100 m ridges) on the mountain ring, leaning in, crowned with a lens cap, drooping
+///     filaments or a halo. They stand behind everything, so every view has a far, huge thing to measure against.
+///   - Large: young stalks and big stone/organic forms 10-24 m tall in the open belts with little decor.
+///   - Medium: clumps of 2-6 m pieces (same shapes as the world decorations) around the large ones and in bare patches.
+/// Everything sits on the main terrain (never on the island, stones or other objects, never under the island), keeps
+/// off walked routes, spawn, the cave mouth, the crack, the basin, the flower field and the north ruins, and keeps away
+/// from existing decor and colliders. Medium clumps hide beyond <see cref="mediumDistance"/>.
+/// <see cref="Use"/> = false is the world without it.
+/// </summary>
+public sealed class WorldScaleDecor : MonoBehaviour
+{
+    /// <summary>False: Scene_World gets none of this decor.</summary>
+    public static bool Use = true;
+    /// <summary>The built decor (for review shots); null until built.</summary>
+    public static Transform Root { get; private set; }
+    public static bool Built { get; private set; }
+    public static string Report { get; private set; } = "";
+
+    [SerializeField] private int seed = 1205;
+    [SerializeField] private int giants = 12;
+    [SerializeField] private int large = 46;
+    [SerializeField] private int mediumClumps = 140;
+    [Tooltip("Medium clumps are hidden beyond this distance from the camera (the haze has them by then).")]
+    [SerializeField] private float mediumDistance = 190f;
+
+    private ProceduralWorld world;
+    private System.Random rng;
+    private Material bone, ice, rose, stone, organic;
+    private readonly HashSet<long> busy = new HashSet<long>();      // 8 m cells already holding decor
+    private readonly List<(Vector3 centre, float radius)> placed = new List<(Vector3, float)>();
+    private readonly List<(Renderer renderer, Vector3 centre)> mediumCells = new List<(Renderer, Vector3)>();
+    private float nextCull;
+
+    private static bool hooked;
+    private const int TerrainLayer = 7;
+    private const float Half = 8f; // busy-cell size
+
+    // Walked routes (from WorldMapTerrain): keep large pieces off them.
+    private static readonly Vector2[][] Routes =
+    {
+        new[] { new Vector2(5f, -20f), new Vector2(28f, 22f), new Vector2(42f, 36f), new Vector2(52f, 40f) },
+        new[] { new Vector2(-10f, -40f), new Vector2(-28f, -5f), new Vector2(-45f, 30f), new Vector2(-70f, 62f) },
+        new[] { WorldMapTerrain.Spawn, WorldMapTerrain.SpawnExit, new Vector2(-10f, -40f) },
+    };
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { Root = null; Built = false; Report = ""; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Hook()
+    {
+        if (hooked) return;
+        hooked = true;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (!Use || scene.name != RegionTitles.WorldSceneName || FindFirstObjectByType<WorldScaleDecor>() != null) return;
+        var go = new GameObject("World Scale Decor (runtime)");
+        SceneManager.MoveGameObjectToScene(go, scene);
+        go.AddComponent<WorldScaleDecor>();
+    }
+
+    private IEnumerator Start()
+    {
+        Root = transform;
+        Built = false;
+        while (world == null || !world.GenerationComplete)
+        {
+            world = FindFirstObjectByType<ProceduralWorld>();
+            yield return null;
+        }
+        // Let landmarks, water and other boot-time builders put their colliders down first.
+        yield return new WaitForSeconds(1f);
+        rng = new System.Random(seed);
+        MakeMaterials();
+        MarkExistingDecor();
+        var log = new List<string>();
+        yield return Giants(log);
+        yield return Large(log);
+        yield return Medium(log);
+        Report = string.Join("; ", log);
+        Debug.Log("World Scale Decor: " + Report);
+        Built = true;
+    }
+
+    private void Update()
+    {
+        if (!Built || Time.time < nextCull) return;
+        nextCull = Time.time + 0.4f;
+        Camera view = DistanceHaze.View;
+        if (view == null) return;
+        Vector3 eye = view.transform.position;
+        float limit = mediumDistance * mediumDistance;
+        foreach (var (r, c) in mediumCells)
+            if (r != null) r.enabled = (c - eye).sqrMagnitude < limit;
+    }
+
+    // ---------------- Where things may go ----------------
+
+    private bool Excluded(Vector2 p, float margin, bool tall)
+    {
+        if (Mathf.Abs(p.x) > 275f - margin * 0.5f || Mathf.Abs(p.y) > 315f - margin * 0.5f) return true;
+        if (Vector2.Distance(p, WorldMapTerrain.Spawn) < 30f + margin) return true;
+        if (Vector2.Distance(p, WorldMapTerrain.CaveMouth) < WorldMapTerrain.GooMouthRadius + 10f + margin) return true;
+        if (WorldMapTerrain.CanyonDistance(p) < 12f + margin) return true;
+        if (Vector2.Distance(p, WorldMapTerrain.MushroomCentre) < WorldMapTerrain.MushroomRadius + 14f + margin) return true;
+        if (Oval(p, WorldMapTerrain.FlowerCentre, 95f, 85f) < 1f) return true;
+        // The crack, the ruins plateau and the Asura homes: other work owns the north.
+        if (p.y > 140f && Mathf.Abs(p.x) < 200f) return true;
+        if (tall && WorldMapTerrain.InGooExterior(p.x, p.y)) return true;
+        foreach (var route in Routes)
+            for (int i = 1; i < route.Length; i++)
+                if (WorldMapTerrain.Distance(p, route[i - 1], route[i], out _) < 8f + margin) return true;
+        return false;
+    }
+
+    private static float Oval(Vector2 p, Vector2 c, float rx, float rz) => new Vector2((p.x - c.x) / rx, (p.y - c.y) / rz).magnitude;
+
+    private bool IsTerrain(Collider c) => c != null && world != null && c.transform.IsChildOf(world.transform);
+
+    /// <summary>The main terrain's surface here (not the island, a stone or decor), with its normal.</summary>
+    private bool Ground(Vector2 p, out Vector3 point, out Vector3 normal)
+    {
+        point = default; normal = Vector3.up;
+        world.ColumnHeights(new Vector3(p.x, 0f, p.y), out float surface, out _, out _);
+        if (!Physics.Raycast(new Vector3(p.x, surface + 40f, p.y), Vector3.down, out RaycastHit hit, 80f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        if (!IsTerrain(hit.collider) || Mathf.Abs(hit.point.y - surface) > 3f) return false;
+        point = hit.point; normal = hit.normal;
+        return true;
+    }
+
+    /// <summary>Lowest ground under a footprint (so nothing hangs over a slope), or NaN if any sample is off the terrain.</summary>
+    private float LowestUnder(Vector2 p, float radius)
+    {
+        float low = float.PositiveInfinity;
+        for (int k = 0; k < 7; k++)
+        {
+            Vector2 q = k == 0 ? p : p + new Vector2(Mathf.Cos(k * 1.047f), Mathf.Sin(k * 1.047f)) * radius;
+            if (!Ground(q, out Vector3 g, out _)) return float.NaN;
+            low = Mathf.Min(low, g.y);
+        }
+        return low;
+    }
+
+    /// <summary>Nothing but terrain in the column the piece will fill, and no terrain overhead (the island).</summary>
+    private bool Clear(Vector3 foot, float height, float radius)
+    {
+        Vector3 a = foot + Vector3.up * (radius + 1.5f), b = foot + Vector3.up * Mathf.Max(radius + 1.6f, height - radius);
+        foreach (Collider c in Physics.OverlapCapsule(a, b, radius, ~0, QueryTriggerInteraction.Ignore))
+            if (!IsTerrain(c)) return false;
+        if (Physics.Raycast(foot + Vector3.up * 2f, Vector3.up, out RaycastHit roof, height + 25f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++)
+                if (busy.Contains(Key(foot.x + x * radius, foot.z + z * radius))) return false;
+        foreach (var (centre, r) in placed)
+            if (new Vector2(centre.x - foot.x, centre.z - foot.z).magnitude < r + radius) return false;
+        return true;
+    }
+
+    private static long Key(float x, float z) => ((long)Mathf.FloorToInt(x / Half) << 32) ^ (uint)Mathf.FloorToInt(z / Half);
+
+    private void MarkExistingDecor()
+    {
+        int n = 0;
+        foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+            if (world != null && r.transform.IsChildOf(world.transform)) continue;
+            if (r.transform.IsChildOf(transform)) continue;
+            Bounds b = r.bounds;
+            float size = Mathf.Max(b.size.x, b.size.z);
+            if (size > 300f) continue;
+            float reach = Mathf.Min(size * 0.5f, 30f);
+            for (float x = b.center.x - reach; x <= b.center.x + reach + 0.01f; x += Half)
+                for (float z = b.center.z - reach; z <= b.center.z + reach + 0.01f; z += Half)
+                    busy.Add(Key(x, z));
+            n++;
+        }
+    }
+
+    private void Occupy(Vector3 foot, float radius)
+    {
+        placed.Add((foot, radius));
+        for (float x = foot.x - radius; x <= foot.x + radius; x += Half)
+            for (float z = foot.z - radius; z <= foot.z + radius; z += Half)
+                busy.Add(Key(x, z));
+    }
+
+    private float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+    // ---------------- Layers ----------------
+
+    private IEnumerator Giants(List<string> log)
+    {
+        int made = 0, tries = 0;
+        var spots = new List<Vector2>();
+        while (made < giants && tries++ < 4000)
+        {
+            // Out on the ring: beyond about three quarters of the way to the edge.
+            float a = R(0f, Mathf.PI * 2f), ring = R(0.74f, 0.97f);
+            var p = new Vector2(Mathf.Cos(a) * 280f * ring, Mathf.Sin(a) * 320f * ring);
+            if (Excluded(p, 6f, true)) continue;
+            bool near = false;
+            foreach (Vector2 s in spots) if (Vector2.Distance(s, p) < 95f) { near = true; break; }
+            if (near) continue;
+            float height = R(110f, 170f), baseRadius = height * R(0.035f, 0.05f);
+            float low = LowestUnder(p, baseRadius * 1.4f);
+            if (float.IsNaN(low)) continue;
+            Vector3 foot = new Vector3(p.x, low - baseRadius * 0.6f, p.y);
+            // Crowns reach out up to a fifth of the height: keep that column clear too (the island, sky stones).
+            if (!Clear(foot, height, baseRadius * 1.2f) || !Clear(foot + Vector3.up * height * 0.6f, height * 0.45f, height * 0.18f)) continue;
+            Vector3 inward = new Vector3(-p.x, 0f, -p.y).normalized;
+            int crown = rng.Next(3);
+            Mesh body = Colossus(foot, inward, height, baseRadius, crown, out Mesh crownMesh, out Vector3 top);
+            var go = Piece("Giant stalk " + made, body, bone, true);
+            if (crownMesh != null) Piece("Giant crown " + made, crownMesh, rng.Next(2) == 0 ? ice : rose, false).transform.SetParent(go.transform, true);
+            Occupy(foot, Mathf.Max(baseRadius * 2f, 10f));
+            spots.Add(p);
+            made++;
+            yield return null;
+        }
+        log.Add("giants " + made);
+    }
+
+    private static readonly DecorShapes.Shape[] LargeShapes =
+    {
+        // Organic and spired forms only: scaled-up boxy stones (totems, cairns, shards) read as blocks.
+        DecorShapes.Shape.Arch, DecorShapes.Shape.Obelisk, DecorShapes.Shape.Needles, DecorShapes.Shape.Fronds,
+        DecorShapes.Shape.ShellTentacle, DecorShapes.Shape.Halo,
+    };
+
+    private IEnumerator Large(List<string> log)
+    {
+        int made = 0, tries = 0;
+        while (made < large && tries++ < 6000)
+        {
+            var p = new Vector2(R(-268f, 268f), R(-308f, 300f));
+            if (Excluded(p, 4f, true)) continue;
+            if (!Ground(p, out Vector3 g, out Vector3 n) || n.y < 0.8f) continue;
+            float height = R(10f, 24f);
+            bool stalk = rng.Next(2) == 0;
+            DecorShapes.Shape shape = LargeShapes[rng.Next(LargeShapes.Length)];
+            int shapeSeed = rng.Next();
+            // Footprint: a stalk's crown reaches about a fifth of its height; other shapes are measured.
+            float radius = stalk ? height * 0.2f : Footprint(shape, shapeSeed, height, height * 0.45f);
+            float low = LowestUnder(p, Mathf.Min(radius, 6f));
+            if (float.IsNaN(low) || g.y - low > height * 0.15f) continue;
+            Vector3 foot = new Vector3(p.x, low, p.y);
+            if (!Clear(foot, height, Mathf.Max(radius, 2f))) continue;
+            GameObject go;
+            if (stalk)
+            {
+                Vector3 lean = Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                float trunk = height * 0.06f;
+                Mesh body = Colossus(foot + Vector3.down * trunk * 0.6f, lean, height, trunk, rng.Next(3), out Mesh crownMesh, out _);
+                go = Piece("Young stalk " + made, body, bone, true);
+                if (crownMesh != null) Piece("Young crown " + made, crownMesh, rng.Next(2) == 0 ? ice : rose, false).transform.SetParent(go.transform, true);
+            }
+            else
+            {
+                Mesh mesh = Shape(shape, shapeSeed, foot, height, R(0f, 360f), height * 0.45f, out _);
+                go = Piece("Large " + shape + " " + made, mesh, DecorShapes.IsFaceted(shape) ? stone : organic, true);
+            }
+            Occupy(foot, Mathf.Max(radius * 1.2f, 6f));
+            made++;
+            if (made % 4 == 0) yield return null;
+        }
+        log.Add("large " + made);
+    }
+
+    private static readonly DecorShapes.Shape[] MediumShapes =
+    {
+        DecorShapes.Shape.Polyps, DecorShapes.Shape.Bladders, DecorShapes.Shape.Needles, DecorShapes.Shape.Fronds,
+        DecorShapes.Shape.Mushrooms, DecorShapes.Shape.Shards, DecorShapes.Shape.Cairn, DecorShapes.Shape.Ribbon,
+        DecorShapes.Shape.Creepers, DecorShapes.Shape.Pebbles,
+    };
+
+    private IEnumerator Medium(List<string> log)
+    {
+        // Gather pieces into one mesh per material per 64 m cell.
+        var cells = new Dictionary<long, (List<CombineInstance> stone, List<CombineInstance> organic, Vector3 centre)>();
+        int clumps = 0, pieces = 0, tries = 0;
+        while (clumps < mediumClumps && tries++ < 8000)
+        {
+            var p = new Vector2(R(-268f, 268f), R(-308f, 300f));
+            if (Excluded(p, 0f, false)) continue;
+            if (!Ground(p, out Vector3 g, out Vector3 n) || n.y < 0.75f) continue;
+            if (!Clear(g, 6f, 4f)) continue;
+            DecorShapes.Shape shape = MediumShapes[rng.Next(MediumShapes.Length)];
+            DecorShapes.Shape second = MediumShapes[rng.Next(MediumShapes.Length)];
+            int members = rng.Next(3, 8);
+            float size = R(1.8f, 5.5f);
+            int got = 0;
+            for (int m = 0; m < members; m++)
+            {
+                Vector2 q = p + new Vector2(R(-5f, 5f), R(-5f, 5f)) * (m == 0 ? 0f : 1f);
+                if (!Ground(q, out Vector3 gq, out Vector3 nq) || nq.y < 0.7f) continue;
+                DecorShapes.Shape s = m % 3 == 2 ? second : shape;
+                float h = size * R(0.55f, 1.15f);
+                Mesh mesh = Shape(s, rng.Next(), gq + Vector3.down * h * 0.05f, h, R(0f, 360f), h * 0.8f, out _, nq);
+                long key = ((long)Mathf.FloorToInt(q.x / 64f) << 32) ^ (uint)Mathf.FloorToInt(q.y / 64f);
+                if (!cells.TryGetValue(key, out var cell))
+                    cells[key] = cell = (new List<CombineInstance>(), new List<CombineInstance>(), new Vector3(Mathf.Floor(q.x / 64f) * 64f + 32f, gq.y, Mathf.Floor(q.y / 64f) * 64f + 32f));
+                (DecorShapes.IsFaceted(s) ? cell.stone : cell.organic).Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.identity });
+                got++;
+            }
+            if (got == 0) continue;
+            Occupy(g, 7f);
+            clumps++;
+            pieces += got;
+            if (clumps % 10 == 0) yield return null;
+        }
+        var group = new GameObject("Medium clumps").transform;
+        group.SetParent(transform, false);
+        foreach (var cell in cells.Values)
+        {
+            foreach (var (list, mat) in new[] { (cell.stone, stone), (cell.organic, organic) })
+            {
+                if (list.Count == 0) continue;
+                var merged = new Mesh { name = "Scale decor clumps", indexFormat = IndexFormat.UInt32 };
+                merged.CombineMeshes(list.ToArray(), true, true);
+                merged.RecalculateBounds();
+                foreach (var ci in list) Destroy(ci.mesh);
+                var go = new GameObject("Clumps", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(group, false);
+                go.GetComponent<MeshFilter>().sharedMesh = merged;
+                var r = go.GetComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                mediumCells.Add((r, cell.centre));
+            }
+        }
+        log.Add("medium clumps " + clumps + " (" + pieces + " pieces, " + mediumCells.Count + " meshes)");
+    }
+
+    // ---------------- Meshes ----------------
+
+    private GameObject Piece(string name, Mesh mesh, Material material, bool collide)
+    {
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(transform, false);
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        go.GetComponent<MeshRenderer>().sharedMaterial = material;
+        if (collide)
+        {
+            go.layer = TerrainLayer;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+        return go;
+    }
+
+    /// <summary>Scale that gives the height without the shape reaching wider than maxRadius.</summary>
+    private static float Fit(DecorMesh d, float height, float maxRadius, out float footRadius)
+    {
+        float top = 0.01f, wide = 0.01f;
+        foreach (Vector3 v in d.vertices) { top = Mathf.Max(top, v.y); wide = Mathf.Max(wide, new Vector2(v.x, v.z).magnitude); }
+        float scale = Mathf.Min(height / top, maxRadius / wide);
+        footRadius = wide * scale;
+        return scale;
+    }
+
+    private static float Footprint(DecorShapes.Shape shape, int seed, float height, float maxRadius)
+    {
+        Fit(DecorShapes.Build(shape, seed), height, maxRadius, out float r);
+        return r;
+    }
+
+    /// <summary>A world decoration shape, scaled to the given height (no wider than maxRadius), baked into world space.</summary>
+    private static Mesh Shape(DecorShapes.Shape shape, int seed, Vector3 foot, float height, float yaw, float maxRadius, out float footRadius, Vector3? normal = null)
+    {
+        DecorMesh d = DecorShapes.Build(shape, seed);
+        float scale = Fit(d, height, maxRadius, out footRadius);
+        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+        if (normal.HasValue) turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, normal.Value), 0.4f) * turn;
+        var matrix = Matrix4x4.TRS(foot, turn, Vector3.one * scale);
+        float pieceRandom = (float)new System.Random(seed).NextDouble();
+        var verts = new Vector3[d.vertices.Count];
+        var normals = new Vector3[d.vertices.Count];
+        var uv = new Vector2[d.vertices.Count];
+        for (int i = 0; i < verts.Length; i++)
+        {
+            verts[i] = matrix.MultiplyPoint3x4(d.vertices[i]);
+            normals[i] = i < d.normals.Count ? (turn * d.normals[i]).normalized : Vector3.up;
+            uv[i] = new Vector2(d.lengths[i], pieceRandom);
+        }
+        var mesh = new Mesh { name = "Scale decor " + shape, indexFormat = IndexFormat.UInt32 };
+        mesh.vertices = verts;
+        mesh.uv = uv;
+        mesh.triangles = d.triangles.ToArray();
+        if (d.normals.Count == verts.Length) mesh.normals = normals; else mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    /// <summary>
+    /// A colossal stalk: a tapering, gently bending trunk leaning towards <paramref name="lean"/>, with swollen nodes,
+    /// and a crown (0 = flat lens cap, 1 = drooping filaments, 2 = a halo ring round the upper trunk).
+    /// </summary>
+    private Mesh Colossus(Vector3 foot, Vector3 lean, float height, float baseRadius, int crown, out Mesh crownMesh, out Vector3 top)
+    {
+        float tilt = R(4f, 12f) * Mathf.Deg2Rad;
+        Vector3 axis = (Vector3.up * Mathf.Cos(tilt) + lean.normalized * Mathf.Sin(tilt)).normalized;
+        Vector3 side = Vector3.Cross(axis, lean).normalized;
+        if (side.sqrMagnitude < 0.1f) side = Vector3.right;
+        float bendA = R(-0.08f, 0.08f), bendB = R(-0.06f, 0.06f), phase = R(0f, 6.28f);
+        const int Rings = 48;
+        var path = new List<Vector3>(Rings);
+        for (int i = 0; i < Rings; i++)
+        {
+            float t = i / (float)(Rings - 1);
+            Vector3 p = foot + axis * (t * height)
+                        + side * (Mathf.Sin(t * 3.1f + phase) * bendA * height)
+                        + lean * (Mathf.Sin(t * 1.7f) * bendB * height);
+            path.Add(p);
+        }
+        top = path[Rings - 1];
+        int nodes = rng.Next(3, 7);
+        var nodeT = new float[nodes];
+        for (int k = 0; k < nodes; k++) nodeT[k] = R(0.15f, 0.9f);
+        float Radius(float t)
+        {
+            float r = baseRadius * Mathf.Lerp(1f, 0.38f, Mathf.Pow(t, 0.8f));
+            r *= 1f + 0.7f * Mathf.Exp(-t * 22f);                          // root flare
+            foreach (float n in nodeT) r *= 1f + 0.35f * Mathf.Exp(-Mathf.Pow((t - n) / 0.025f, 2f));
+            return r;
+        }
+        var body = new MeshBuilder();
+        body.Tube(path, Radius, 18, 0.08f, rng, 0f, 1f);
+        crownMesh = null;
+        var c = new MeshBuilder();
+        if (crown == 0)
+        {
+            float capR = height * R(0.13f, 0.22f);
+            c.Lens(top, axis, capR, capR * R(0.18f, 0.3f), rng);
+        }
+        else if (crown == 1)
+        {
+            int strands = rng.Next(7, 13);
+            float reach = height * R(0.08f, 0.14f);
+            for (int s = 0; s < strands; s++)
+            {
+                float ang = s / (float)strands * Mathf.PI * 2f + R(-0.2f, 0.2f);
+                Vector3 outDir = (Quaternion.AngleAxis(ang * Mathf.Rad2Deg, axis) * side).normalized;
+                float drop = height * R(0.18f, 0.38f);
+                var strand = new List<Vector3>();
+                for (int i = 0; i < 14; i++)
+                {
+                    float t = i / 13f;
+                    strand.Add(top + outDir * (reach * Mathf.Sin(t * 1.9f)) + axis * (reach * 0.35f * Mathf.Sin(t * 3.1f)) - Vector3.up * (drop * t * t));
+                }
+                float w = baseRadius * R(0.1f, 0.18f);
+                c.Tube(strand, t => w * (1f - 0.75f * t), 6, 0.05f, rng, 0f, 1f);
+            }
+            c.Lens(top, axis, baseRadius * 0.9f, baseRadius * 0.7f, rng);
+        }
+        else
+        {
+            float at = R(0.62f, 0.82f);
+            Vector3 centre = path[Mathf.RoundToInt(at * (Rings - 1))];
+            float ringR = height * R(0.12f, 0.2f);
+            var loop = new List<Vector3>();
+            for (int i = 0; i <= 40; i++)
+            {
+                float ang = i / 40f * Mathf.PI * 2f;
+                Vector3 d = Quaternion.AngleAxis(ang * Mathf.Rad2Deg, axis) * side;
+                loop.Add(centre + d * ringR * (1f + 0.08f * Mathf.Sin(ang * 3f + phase)) + axis * (Mathf.Sin(ang * 2f) * ringR * 0.12f));
+            }
+            c.Tube(loop, t => baseRadius * 0.22f, 8, 0.1f, rng, 0f, 1f);
+            // Three thin spokes hold the halo to the trunk.
+            for (int s = 0; s < 3; s++)
+            {
+                Vector3 d = Quaternion.AngleAxis(s * 120f + R(-15f, 15f), axis) * side;
+                var spoke = new List<Vector3> { centre, centre + d * ringR * 0.5f + axis * ringR * 0.08f, centre + d * ringR };
+                c.Tube(spoke, t => baseRadius * 0.12f, 6, 0.05f, rng, 0f, 1f);
+            }
+        }
+        if (c.Count > 0) crownMesh = c.ToMesh("Colossus crown");
+        return body.ToMesh("Colossus");
+    }
+
+    /// <summary>Small mesh builder for the stalks: uv.x runs base 0 to tip 1, uv.y is one random value per mesh.</summary>
+    private sealed class MeshBuilder
+    {
+        private readonly List<Vector3> v = new List<Vector3>();
+        private readonly List<Vector2> uv = new List<Vector2>();
+        private readonly List<int> tri = new List<int>();
+        private readonly float pieceRandom = Random.value;
+        public int Count => v.Count;
+
+        public void Tube(IList<Vector3> path, System.Func<float, float> radius, int sides, float noise, System.Random random, float t0, float t1)
+        {
+            int rings = path.Count, start = v.Count;
+            var harm = new (int k, float a, float p)[3];
+            for (int h = 0; h < 3; h++) harm[h] = (random.Next(2, 6), noise * (0.3f + 0.7f * (float)random.NextDouble()), (float)random.NextDouble() * 6.28f);
+            Vector3 tangent = (path[1] - path[0]).normalized;
+            Vector3 normal = Vector3.Cross(tangent, Mathf.Abs(tangent.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            for (int i = 0; i < rings; i++)
+            {
+                tangent = (path[Mathf.Min(i + 1, rings - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                normal = (normal - tangent * Vector3.Dot(normal, tangent)).normalized;
+                Vector3 bin = Vector3.Cross(tangent, normal);
+                float t = i / (float)(rings - 1), r = radius(t);
+                for (int j = 0; j < sides; j++)
+                {
+                    float th = j / (float)sides * Mathf.PI * 2f, bump = 1f;
+                    foreach (var h in harm) bump += h.a * Mathf.Sin(h.k * th + h.p + t * 5f);
+                    v.Add(path[i] + (normal * Mathf.Cos(th) + bin * Mathf.Sin(th)) * r * bump);
+                    uv.Add(new Vector2(Mathf.Lerp(t0, t1, t), pieceRandom));
+                }
+            }
+            for (int i = 0; i < rings - 1; i++)
+                for (int j = 0; j < sides; j++)
+                {
+                    int a = start + i * sides + j, b = start + i * sides + (j + 1) % sides;
+                    tri.Add(a); tri.Add(a + sides); tri.Add(b);
+                    tri.Add(b); tri.Add(a + sides); tri.Add(b + sides);
+                }
+            int tip = v.Count;
+            v.Add(path[rings - 1] + (path[rings - 1] - path[rings - 2]).normalized * radius(1f));
+            uv.Add(new Vector2(t1, pieceRandom));
+            int last = start + (rings - 1) * sides;
+            for (int j = 0; j < sides; j++) { tri.Add(last + j); tri.Add(tip); tri.Add(last + (j + 1) % sides); }
+        }
+
+        /// <summary>A lumpy flattened dome (cap) centred on top of a trunk, facing along up.</summary>
+        public void Lens(Vector3 centre, Vector3 up, float radius, float thickness, System.Random random)
+        {
+            const int Rings = 10, Sides = 32;
+            int start = v.Count;
+            Quaternion turn = Quaternion.FromToRotation(Vector3.up, up);
+            float wob = 0.06f + 0.06f * (float)random.NextDouble(), ph = (float)random.NextDouble() * 6.28f;
+            for (int i = 0; i <= Rings; i++)
+            {
+                float polar = i / (float)Rings * Mathf.PI;
+                for (int j = 0; j < Sides; j++)
+                {
+                    float az = j / (float)Sides * Mathf.PI * 2f;
+                    float edge = 1f + wob * Mathf.Sin(az * 5f + ph) + wob * 0.5f * Mathf.Sin(az * 9f + ph * 2f);
+                    // Upper half a dome, lower half a shallow dish with a droop at the rim.
+                    float y = Mathf.Cos(polar) * thickness * (polar < Mathf.PI * 0.5f ? 1f : 0.35f) - Mathf.Pow(Mathf.Sin(polar), 6f) * thickness * 0.6f;
+                    var local = new Vector3(Mathf.Sin(polar) * Mathf.Cos(az) * radius * edge, y, Mathf.Sin(polar) * Mathf.Sin(az) * radius * edge);
+                    v.Add(centre + turn * local);
+                    uv.Add(new Vector2(1f - i / (float)Rings * 0.5f, pieceRandom));
+                }
+            }
+            for (int i = 0; i < Rings; i++)
+                for (int j = 0; j < Sides; j++)
+                {
+                    int a = start + i * Sides + j, b = start + i * Sides + (j + 1) % Sides;
+                    tri.Add(a); tri.Add(b); tri.Add(a + Sides);
+                    tri.Add(b); tri.Add(b + Sides); tri.Add(a + Sides);
+                }
+        }
+
+        public Mesh ToMesh(string name)
+        {
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tri, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+    }
+
+    // ---------------- Materials ----------------
+
+    private void MakeMaterials()
+    {
+        Material organicBase = null, stoneBase = null;
+        foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
+        {
+            if (m.name == "MAT_Decor_Organic") organicBase = m;
+            else if (m.name == "MAT_Decor_Stone") stoneBase = m;
+        }
+        Shader decor = Shader.Find("Capstone/World/Decor");
+        Material Make(Material from) => from != null ? new Material(from) : new Material(decor);
+        organic = Make(organicBase); organic.name = "Scale decor organic";
+        stone = Make(stoneBase); stone.name = "Scale decor stone";
+
+        // Giant stalks: pale bone with slow rings, lines spaced for their size, a little sway at the top.
+        bone = Make(organicBase); bone.name = "Scale decor bone";
+        bone.SetColor("_Color", new Color(0.84f, 0.82f, 0.78f));
+        bone.SetColor("_ShadowColor", new Color(0.3f, 0.31f, 0.36f));
+        bone.SetFloat("_RingCount", 26f); bone.SetFloat("_RingKeep", 0.55f); bone.SetFloat("_RingSpeed", 0.04f);
+        bone.SetFloat("_HatchScale", 2.2f); bone.SetFloat("_DotScale", 3f); bone.SetFloat("_GridScale", 2f);
+        bone.SetFloat("_SwayAmount", 0.9f); bone.SetFloat("_SwaySpeed", 0.22f);
+        bone.SetFloat("_BreathAmount", 0.12f); bone.SetFloat("_BreathSpeed", 0.35f);
+        bone.SetFloat("_GlitchAmount", 0.45f);
+
+        // Crowns: icy blue and rose, swaying more.
+        ice = new Material(bone) { name = "Scale decor ice crown" };
+        ice.SetColor("_Color", new Color(0.55f, 0.84f, 0.95f));
+        ice.SetColor("_ShadowColor", new Color(0.16f, 0.3f, 0.42f));
+        ice.SetFloat("_SwayAmount", 1.8f); ice.SetFloat("_RingCount", 9f);
+        rose = new Material(ice) { name = "Scale decor rose crown" };
+        rose.SetColor("_Color", new Color(0.95f, 0.62f, 0.8f));
+        rose.SetColor("_ShadowColor", new Color(0.4f, 0.18f, 0.32f));
+
+        // Large and medium pieces are a few times the usual decor size: spread their line patterns out a little.
+        foreach (Material m in new[] { organic, stone })
+        {
+            if (m.HasProperty("_HatchScale")) m.SetFloat("_HatchScale", m.GetFloat("_HatchScale") * 0.5f);
+            if (m.HasProperty("_DotScale")) m.SetFloat("_DotScale", m.GetFloat("_DotScale") * 0.5f);
+            if (m.HasProperty("_GridScale")) m.SetFloat("_GridScale", m.GetFloat("_GridScale") * 0.5f);
+            if (m.HasProperty("_StrataFrequency")) m.SetFloat("_StrataFrequency", m.GetFloat("_StrataFrequency") * 0.5f);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (Root == transform) { Root = null; Built = false; }
+        foreach (Material m in new[] { bone, ice, rose, stone, organic }) if (m != null) Destroy(m);
+    }
+}

@@ -13,6 +13,10 @@ public sealed class PlayerSkateShoes : MonoBehaviour
     [SerializeField, Min(0f)] private float pushAcceleration = 13f;
     [SerializeField, Min(0f)] private float rollingResistance = 0.55f;
     [SerializeField, Min(0f)] private float brakeAcceleration = 19f;
+    [Tooltip("With no input, on ground flatter than this and slower than Hold Below Speed, the skates brake to a stop, " +
+             "so a player can stand on a gentle dome (an island top) instead of slowly sliding off it.")]
+    [SerializeField, Range(0f, 30f)] private float holdSlopeAngle = 12f;
+    [SerializeField, Min(0f)] private float holdBelowSpeed = 2.5f;
     [SerializeField, Range(5f, 180f)] private float steeringDegreesPerSecond = 65f;
     [SerializeField, Min(0f)] private float airSteering = 2.5f;
     [Header("Slope takeoff")]
@@ -33,7 +37,6 @@ public sealed class PlayerSkateShoes : MonoBehaviour
     private Vector3 previousGroundVelocity;
     private Vector3 previousNormal = Vector3.up;
     private float ignoreGroundUntil;
-    private GUIStyle statusStyle;
     public bool Equipped => equipped && isActiveAndEnabled;
     public bool SuppressGrounding => Equipped && Time.time < ignoreGroundUntil;
     public bool CanDrive => Equipped && controller != null && controller.enabled && body != null &&
@@ -54,7 +57,29 @@ public sealed class PlayerSkateShoes : MonoBehaviour
     }
     public void ReleaseGecko()
     {
-        Gecko = null; equipped = false; RestoreEquipment();
+        Gecko = null;
+        if (wornGeckos.Count > 0) { equipped = true; ApplyEquipment(); return; }
+        equipped = false; RestoreEquipment();
+    }
+
+    // Geckos worn on the feet (in the inventory, not in the hand): skating is on while any is worn.
+    private readonly HashSet<SkateGecko> wornGeckos = new HashSet<SkateGecko>();
+    public bool WearingGecko => wornGeckos.Count > 0;
+
+    /// <summary>A Skate Gecko settled on the body (BodyMounts "Feet"): the player skates until it comes off.</summary>
+    public void WearGecko(SkateGecko gecko)
+    {
+        if (gecko == null || !wornGeckos.Add(gecko) || wornGeckos.Count > 1) return;
+        if (Gecko != null) Gecko.Dismount();
+        equipped = true; enabled = true;
+        ApplyEquipment();
+    }
+
+    public void TakeOffGecko(SkateGecko gecko)
+    {
+        if (!wornGeckos.Remove(gecko) || wornGeckos.Count > 0 || Gecko != null) return;
+        equipped = false;
+        RestoreEquipment();
     }
 
     private void Awake()
@@ -70,7 +95,6 @@ public sealed class PlayerSkateShoes : MonoBehaviour
         equipped = true;
         enabled = true;
         ApplyEquipment();
-        LandmarkToast.Show("Skate shoes on - glide downhill, steer with WASD, S to brake, K to switch shoes");
     }
 
     public void SetEquipped(bool value)
@@ -80,7 +104,6 @@ public sealed class PlayerSkateShoes : MonoBehaviour
         {
             equipped = false;
             RestoreEquipment();
-            LandmarkToast.Show("Skate shoes off - K to wear them again");
         }
     }
 
@@ -112,11 +135,16 @@ public sealed class PlayerSkateShoes : MonoBehaviour
             }
             visuals.name = "Worn skate shoes";
         }
-        visuals.gameObject.SetActive(true);
+        // A worn gecko is its own board on the feet: no shoes drawn.
+        visuals.gameObject.SetActive(wornGeckos.Count == 0);
     }
 
     private void Update()
     {
+        // A worn gecko destroyed on the body never says it came off.
+        if (wornGeckos.Count > 0 && wornGeckos.RemoveWhere(g => g == null || !g.IsWorn) > 0 &&
+            wornGeckos.Count == 0 && Gecko == null)
+        { equipped = false; RestoreEquipment(); }
         if (Gecko != null)
         {
             if (!CanDrive || (Application.isFocused && !MeditationController.BlocksPlayerInput && Keyboard.current != null && Keyboard.current[Key.K].wasPressedThisFrame))
@@ -159,6 +187,9 @@ public sealed class PlayerSkateShoes : MonoBehaviour
                 tangent = tangent.normalized * Mathf.Max(tangent.magnitude, previousGroundVelocity.magnitude);
             tangent += Vector3.ProjectOnPlane(Physics.gravity, ground.normal) * dt;
             tangent = Vector3.MoveTowards(tangent, Vector3.zero, rollingResistance * dt);
+            if (input.sqrMagnitude <= 0.01f && tangent.magnitude < holdBelowSpeed &&
+                Vector3.Angle(ground.normal, Vector3.up) <= holdSlopeAngle)
+                tangent = Vector3.MoveTowards(tangent, Vector3.zero, brakeAcceleration * dt);
             if (input.sqrMagnitude > 0.01f)
             {
                 Vector3 wish = Vector3.ProjectOnPlane(input, ground.normal).normalized;
@@ -198,7 +229,7 @@ public sealed class PlayerSkateShoes : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!Equipped || visuals == null || Gecko != null) return;
+        if (!Equipped || visuals == null || Gecko != null || wornGeckos.Count > 0) return;
         if (firstPersonBody == null) firstPersonBody = transform.root.GetComponentInChildren<FirstPersonBody>();
         Transform facing = controller.Orientation != null ? controller.Orientation : transform;
         for (int i = 0; i < 2; i++)
@@ -224,16 +255,6 @@ public sealed class PlayerSkateShoes : MonoBehaviour
         if (visuals != null) visuals.gameObject.SetActive(false);
         if (body != null && !body.isKinematic && controller != null && !controller.Climbing && !controller.WallRunning)
             body.useGravity = true;
-    }
-
-    private void OnGUI()
-    {
-        if (Gecko == null) return;
-        if (controller == null || !controller.enabled || BoneAwakeningCutscene.Playing) return;
-        if (statusStyle == null) statusStyle = new GUIStyle(GUI.skin.label)
-        { fontSize = 16, normal = { textColor = new Color(0.6f, 1f, 0.9f) } };
-        string status = $"Gecko board  {body.linearVelocity.magnitude:0.0} m/s    [S] Brake    [K] Step off";
-        GUI.Label(new Rect(20f, Screen.height - 145f, 560f, 28f), status, statusStyle);
     }
 
     private void OnDisable() { if (Gecko != null) Gecko.Dismount(); RestoreEquipment(); }

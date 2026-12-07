@@ -14,6 +14,10 @@ using UnityEngine.InputSystem;
 ///
 /// Creatures put away stay alive on their body part (StowedCreature) and share heat with their neighbours.
 ///
+/// Special body parts (Special Mounts, e.g. "Feet", "Head"): a creature whose SpecialMount names one goes there when put away,
+/// instead of its slot's usual part, while it keeps its slot. One creature per special part; a second copy goes to its
+/// slot's usual part and moves over once the special part is free.
+///
 /// Tool slot: one extra slot after the four (SetTool), for a special thing that can never be dropped (the conductor
 /// baton). The wheel or key 5 reaches it once a tool is set; selecting it puts the hand's creature away and
 /// brings the tool out, leaving it hides the tool again. The HUD draws it as a diamond.
@@ -34,6 +38,15 @@ public sealed class BodyMounts : MonoBehaviour
         [Min(0.5f)] public float swingRate;
         [Tooltip("Tilt of the creature on this part (degrees).")]
         public Vector3 tilt;
+        [Tooltip("Offset measured from the bottom of the player's body (the soles) instead of the eye, so it stays at the feet when crouching.")]
+        public bool fromFeet;
+        [Tooltip("Always face the body's heading here, instead of keeping the way it faced when put away.")]
+        public bool faceForward;
+        [Tooltip("Never hidden for blocking the view: shown even high in the screen (the Cave Parachute over the head).")]
+        public bool alwaysVisible;
+        [Tooltip("Placed in the view's frame (pitch included), not the body's: it stays at the same spot on screen however far " +
+                 "the player looks up or down. Off for every default part.")]
+        public bool viewLocked;
     }
 
     [Tooltip("One body part per slot, in the order of the dots on screen (left to right).")]
@@ -46,6 +59,33 @@ public sealed class BodyMounts : MonoBehaviour
         new Mount { name = "Back", offset = new Vector3(0f, -0.5f, -0.32f), size = 0.3f, swingRate = 6f, tilt = new Vector3(12f, 0f, 0f) },
         new Mount { name = "Right hip", offset = new Vector3(0.3f, -0.9f, 0.02f), size = 0.24f, swingRate = 9f, tilt = new Vector3(0f, 0f, -12f) },
     };
+
+    [Tooltip("Body parts only some creatures use (Creature.SpecialMount names one). Not slots: the creature keeps its slot.")]
+    [SerializeField] private Mount[] specialMounts = DefaultSpecialMounts();
+
+    /// <summary>The special parts every scene has. A saved list missing one (saved before it existed) gets it at Awake.</summary>
+    private static Mount[] DefaultSpecialMounts() => new[]
+    {
+        // Under the soles, facing forward: a Skate Gecko worn as a board.
+        new Mount { name = "Feet", offset = new Vector3(0f, 0.06f, 0.05f), size = 0.95f, swingRate = 16f, fromFeet = true, faceForward = true },
+        // A fixed spot above the head, a little forward (not tied to the view): a worn Cave Parachute floats there. The
+        // player sees it by looking up, and its canopy and light show plainly while it slows a fall.
+        new Mount { name = "Head", offset = new Vector3(0f, 0.62f, 0.18f), size = 0.16f, swingRate = 7f, alwaysVisible = true },
+    };
+
+    private void AddMissingSpecialMounts()
+    {
+        var list = new System.Collections.Generic.List<Mount>(specialMounts ?? new Mount[0]);
+        foreach (Mount d in DefaultSpecialMounts())
+        {
+            int at = list.FindIndex(m => m.name == d.name);
+            if (at < 0) { list.Add(d); continue; }
+            // The first Head (2026-12-06) sat at the top edge of the view and followed it; owner feedback 2026-12-07:
+            // it read as too close and as moving with the view. A saved copy of that one gets the fixed spot above the head.
+            if (d.name == "Head" && list[at].viewLocked && list[at].offset == new Vector3(0f, 0.27f, 0.52f)) list[at] = d;
+        }
+        specialMounts = list.ToArray();
+    }
 
     [Header("Wheel")]
     [Tooltip("Scroll needed for one step. The Input System reports about 1 per wheel notch on Windows (older versions " +
@@ -77,6 +117,8 @@ public sealed class BodyMounts : MonoBehaviour
 
     private StowedCreature[] stowed;   // per slot; the selected slot's creature is in the hand instead
     private Creature[] inHand;          // per slot: what the hand held while that slot was selected
+    private int[] special;              // per slot: index into specialMounts its creature rides, or -1 for the usual part
+    private Collider playerShape;
     private int selected;
     private float scrollAccumulated;
     private float nextStepAt;
@@ -104,12 +146,14 @@ public sealed class BodyMounts : MonoBehaviour
 
     private void Awake()
     {
+        AddMissingSpecialMounts();
         Ensure();
         carrier = GetComponent<PlayerCreatureCarrier>();
         if (carrier == null) carrier = FindFirstObjectByType<PlayerCreatureCarrier>();
         controller = GetComponentInParent<SmoothFirstPersonController>();
         if (controller == null) controller = FindFirstObjectByType<SmoothFirstPersonController>();
         playerBody = controller != null ? controller.GetComponent<Rigidbody>() : null;
+        playerShape = controller != null ? controller.GetComponent<Collider>() : null;
         climber = GetComponentInParent<HandClimber>();
         if (climber == null) climber = FindFirstObjectByType<HandClimber>();
         if (FindFirstObjectByType<CreatureHotbarHUD>() == null) gameObject.AddComponent<CreatureHotbarHUD>().Bind(this);
@@ -124,6 +168,11 @@ public sealed class BodyMounts : MonoBehaviour
     {
         if (stowed == null || stowed.Length != mounts.Length) stowed = new StowedCreature[mounts.Length];
         if (inHand == null || inHand.Length != mounts.Length) inHand = new Creature[mounts.Length];
+        if (special == null || special.Length != mounts.Length)
+        {
+            special = new int[mounts.Length];
+            for (int i = 0; i < special.Length; i++) special[i] = -1;
+        }
         selected = Mathf.Clamp(selected, 0, HasTool ? ToolSlot : mounts.Length - 1);
         return true;
     }
@@ -135,6 +184,7 @@ public sealed class BodyMounts : MonoBehaviour
         if (carrier == null) return;
         Ensure();
         Prune();
+        FillSpecialMounts();
         SyncWorn();
         // The hand is the selected slot: note pickups, putdowns and throws.
         Creature hand = HandCreature();
@@ -221,7 +271,12 @@ public sealed class BodyMounts : MonoBehaviour
             {
                 carrier.Release();
                 if (StowedCreature.CanStow(hand))
-                    stowed[selected] = new StowedCreature(hand, carrier, selected, mounts[selected].size, BodyYaw());
+                {
+                    special[selected] = FreeSpecialMount(hand);
+                    Mount m = MountOf(selected);
+                    stowed[selected] = new StowedCreature(hand, carrier, selected, m.size, BodyYaw());
+                    if (m.faceForward) stowed[selected].FaceFrame();
+                }
             }
             inHand[selected] = null;
         }
@@ -242,6 +297,7 @@ public sealed class BodyMounts : MonoBehaviour
         // Take this slot's creature into the hand.
         StowedCreature next = stowed[selected];
         stowed[selected] = null;
+        special[selected] = -1;
         if (next != null && next.Creature != null)
         {
             TakeOff(next);
@@ -249,6 +305,69 @@ public sealed class BodyMounts : MonoBehaviour
         }
         AudioManager.PostEvent("Play_PickUp", gameObject);
         return true;
+    }
+
+    /// <summary>
+    /// Takes creature slot i's creature away from the player (a Thief Swift's snatch): out of the hand if it is the
+    /// selected slot, otherwise off its body part, restored to full size. Never the tool slot. Null if empty.
+    /// </summary>
+    public Creature TakeAway(int i)
+    {
+        if (carrier == null || i < 0 || i >= mounts.Length) return null;
+        Ensure();
+        if (i == selected)
+        {
+            Creature hand = HandCreature();
+            if (hand == null || carrier.CarriesTentacle) return null;
+            carrier.Release();
+            inHand[i] = null;
+            LastChange = Time.time;
+            return hand;
+        }
+        StowedCreature s = stowed[i];
+        if (s == null || s.Creature == null) return null;
+        stowed[i] = null;
+        special[i] = -1;
+        TakeOff(s);
+        LastChange = Time.time;
+        return s.Creature;
+    }
+
+    /// <summary>The body part slot i's creature rides: its special part, or the slot's usual one.</summary>
+    private Mount MountOf(int i) => special[i] >= 0 && special[i] < specialMounts.Length ? specialMounts[special[i]] : mounts[i];
+
+    /// <summary>Name of the body part slot i's creature is on now (a special part or the slot's usual one), or null when empty.</summary>
+    public string MountNameOf(int i) =>
+        Ensure() && i >= 0 && i < stowed.Length && stowed[i] != null && stowed[i].Creature != null ? MountOf(i).name : null;
+
+    /// <summary>The special part this creature wants, if no other slot's creature is on it, else -1.</summary>
+    private int FreeSpecialMount(Creature creature)
+    {
+        string want = creature != null ? creature.SpecialMount : null;
+        if (string.IsNullOrEmpty(want)) return -1;
+        for (int k = 0; k < specialMounts.Length; k++)
+        {
+            if (specialMounts[k].name != want) continue;
+            for (int i = 0; i < stowed.Length; i++)
+                if (special[i] == k && stowed[i] != null && stowed[i].Creature != null) return -1;
+            return k;
+        }
+        return -1;
+    }
+
+    /// <summary>A copy waiting on its slot's usual part moves to its special part once that is free.</summary>
+    private void FillSpecialMounts()
+    {
+        for (int i = 0; i < stowed.Length; i++)
+        {
+            if (stowed[i] == null || stowed[i].Creature == null || special[i] >= 0) continue;
+            int k = FreeSpecialMount(stowed[i].Creature);
+            if (k < 0) continue;
+            special[i] = k;
+            stowed[i].MoveTo(i, specialMounts[k].size, BodyYaw());
+            if (specialMounts[k].faceForward) stowed[i].FaceFrame();
+            LastChange = Time.time;
+        }
     }
 
     /// <summary>A creature on body part i is worn once it is alive, still ours and has arrived there.</summary>
@@ -290,6 +409,7 @@ public sealed class BodyMounts : MonoBehaviour
             if (stowed[i] == null || stowed[i].Valid) continue;
             TakeOff(stowed[i]);
             stowed[i] = null;
+            special[i] = -1;
             LastChange = Time.time;
         }
     }
@@ -302,9 +422,19 @@ public sealed class BodyMounts : MonoBehaviour
         for (int b = a + 1; b < stowed.Length; b++)
         {
             if (stowed[a] == null || stowed[b] == null) continue;
-            if (Vector3.Distance(mounts[a].offset, mounts[b].offset) > neighbourDistance) continue;
+            Mount ma = MountOf(a), mb = MountOf(b);
+            if (ma.fromFeet != mb.fromFeet || Vector3.Distance(ma.offset, mb.offset) > neighbourDistance) continue;
             HeatFlow.Share(stowed[a].Creature, stowed[b].Creature, k, maxHeatFlow * deltaTime);
         }
+    }
+
+    /// <summary>The camera's rotation without roll (yaw and pitch), for view-locked parts.</summary>
+    private Quaternion ViewFrame(Quaternion fallback)
+    {
+        Camera cam = carrier != null ? carrier.CarryCamera : null;
+        if (cam == null) return fallback;
+        Vector3 f = cam.transform.forward;
+        return Mathf.Abs(Vector3.Dot(f, Vector3.up)) < 0.999f ? Quaternion.LookRotation(f, Vector3.up) : fallback;
     }
 
     private Quaternion BodyYaw()
@@ -333,9 +463,12 @@ public sealed class BodyMounts : MonoBehaviour
         {
             StowedCreature s = stowed[i];
             if (s == null || s.Creature == null) continue;
-            Mount m = mounts[i];
-            s.Ride(eye, yaw, m.offset + Vector3.back * (climbTuck * tuck) + sway, Quaternion.Euler(m.tilt), m.swingRate, 0f, dt);
-            s.SetHidden(BlocksView(s));
+            Mount m = MountOf(i);
+            Vector3 origin = eye;
+            if (m.fromFeet && playerShape != null) origin = new Vector3(eye.x, playerShape.bounds.min.y, eye.z);
+            Quaternion frame = m.viewLocked ? ViewFrame(yaw) : yaw;
+            s.Ride(origin, frame, m.offset + Vector3.back * (climbTuck * tuck) + sway, Quaternion.Euler(m.tilt), m.swingRate, 0f, dt);
+            s.SetHidden(!m.alwaysVisible && BlocksView(s));
         }
     }
 
@@ -362,6 +495,7 @@ public sealed class BodyMounts : MonoBehaviour
         {
             TakeOff(stowed[i]);
             stowed[i] = null;
+            if (special != null && i < special.Length) special[i] = -1;
         }
     }
 }

@@ -42,7 +42,8 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 | Tutorial Cave > Create Scene_Tutorial / Regenerate Cave Mesh (Open Scene) | Scene_Tutorial: the sketched cave block, light marks, contents, player at X; rebuild after inspector tweaks |
 | Tutorial Cave > Add Tutorial Contents (Open Scene) | Scene_Tutorial: replaces `Tutorial Contents` (hint zones, creatures, rest site); save afterwards |
 | Control Hints > Add Hint Zone At Scene View | Places the `ControlHintZone` prefab (the pattern for every tutorial hint) under the Scene view centre |
-| Meditation > Add Seat Models To Rest Sites (Open Scene) | A stone seat `Model` on each `WorldMapRestSite`, visible in Edit mode |
+| Creatures > Resting Creature > Build Prefab | `RestingCreature.prefab` (stone seat model) linked from GameplayPrefabLibrary |
+| Creatures > Resting Creature > Replace Rest Site Markers In Open Scene | Swaps legacy `WorldMapRestSite` markers for prefab instances; save afterwards |
 | Basin Level > Create Basin Test Scene / Set Up Open Scene As Basin Level | Scene_Basin: basin world, two towers, creatures (Scene_Daniel unchanged) |
 | Basin Level > Add Basin Creatures Round The Spire (Open Scene) | Goo pool + compost, bubble flowers, spider, birds round the spire's stage towers |
 | Main Menu > Create Main Menu Scene | Scene_MainMenu with Map / Test Level / Exhibition buttons, menu first in Build Settings |
@@ -86,7 +87,7 @@ Creatures
 - `UI/` — `InteractionPromptHUD` (described in the Player README).
   `LoadingVeil` boots itself in any scene with a ProceduralWorld: a wordless black veil (ring of 24 dots + a filling
   line) that covers the world while terrain chunks, Hanging Spire / Bone Kiln builds, FloraPatch tiles and
-  SettleWhenGroundReady objects finish, then fades out (max 30 s; logs when it lifts). It cannot cover the editor freeze before the first
+  SettleWhenGroundReady objects and Scene_World's scale decor build (`WorldScaleDecor.BuildProgress`) finish, then fades out (max 30 s; logs when it lifts). `LoadingVeil.Showing` tells builders they may use bigger time slices. It cannot cover the editor freeze before the first
   Play frame (script reload + scene reload), which happens before any game code can draw.
 - `Animation/` — `SkinnedMeshAnimator`, blend-shape ping-pong for modelled creatures.
 - `Dev/` — `ClimbTestDriver`, automated climbing test (editor started with `-climbTest`, see `Editor/ClimbTestLauncher`).

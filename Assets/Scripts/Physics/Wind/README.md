@@ -55,6 +55,12 @@ All three implement `IWindResistant`.
 
 Colours are on the area (`Streak Color`, `Ink Color`), or assign your own `Streak Material`. Turn off `Show Visuals` for an invisible wind.
 
+## Areas made in code
+
+An area can be made and moved from code each physics step (the Bellows stream does this). Create its GameObject
+inactive, add `WindArea`, set `ShowVisuals = false` if it draws its own look, then activate it; set `Size`, `Speed`,
+`Grip` and the transform as needed, and deactivate it when the wind stops.
+
 ## Setup
 
 Drop `Assets/Prefabs/Wind/WindWall.prefab` into a scene (6 × 4 × 1.5 m, speed 6.5, grip 12). Rotate it so the blue arrow points where the wind blows. Resize with **Size**. Lower **Speed** and **Grip** for a soft breeze.

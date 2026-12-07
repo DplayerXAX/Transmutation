@@ -73,6 +73,7 @@ public sealed class ControlHintZoneEditor : Editor
             string rule = hint.dismissOn == ControlHintZone.Dismiss.None ? "goes when the player leaves"
                 : hint.dismissOn == ControlHintZone.Dismiss.PickUpOrThrow ? "goes when leaving, and for good after a pick-up"
                 : "goes when leaving, and for good after an interaction";
+            if (hint.keepWritten) { once = "stays once written"; rule = "kept while the player is near"; }
             Handles.Label(centre + rotation * new Vector3(-half.x, half.y + 0.35f, 0f),
                 $"Sign {i}: {hint.glyph}  ({once})\n{rule}\nreader looks {hint.readerYaw:0}°  (ring turns, arrow = reader)", Styles.Sign);
         }

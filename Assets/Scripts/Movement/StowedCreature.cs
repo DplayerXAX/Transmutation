@@ -124,6 +124,9 @@ public sealed class StowedCreature
     public bool Valid => Creature != null && Creature.isActiveAndEnabled && Creature.Carrier == owner &&
                          (owner == null || owner.CarriedCreature != Creature);
 
+    /// <summary>Faces the mount's heading (body forward) instead of the way it faced when put away.</summary>
+    public void FaceFrame() => restRotation = Quaternion.identity;
+
     /// <summary>Hides it (out of the inventory view, it is "in" the body) or shows it again.</summary>
     public void SetHidden(bool value)
     {

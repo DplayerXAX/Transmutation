@@ -654,32 +654,53 @@ public sealed class TentacleCreature : Creature
     {
         // Far off or out of view, the creature runs every few frames with the time added up: the same motion, a
         // fraction of the cost. Anything the player is doing with it runs every frame.
-        bool busy = IsCarried || IsPetted || Suspended || PinnedCount > 0 || holding || ExternalMovement;
         ViewInfo(out bool seen, out float distance);
-        // Visible procedural limbs must share the body's presentation cadence. Only
-        // offscreen idle behavior is throttled; do not display a four-frame-old membrane.
-        int stride = busy || seen ? 1 : (distance < 25f ? 1 : 4);
+        // Hanging, pinned or moved by something else (sky-stone hangers, spire crawlers) counts as busy only near the
+        // camera; far off it is throttled like an idle one (2026-12-06: 9 hanging tentacles 160-400 m away rebuilt
+        // their skins every frame, about 4 ms). Carried, petted or holding prey is always busy.
+        bool busy = IsCarried || IsPetted || holding || ((Suspended || ExternalMovement || PinnedCount > 0) && distance < 60f);
+        // Visible procedural limbs must share the body's presentation cadence up close, so a visible one runs every
+        // frame within 45 m. Further off a frame or two of lag cannot be seen (2026-12-06: 27 visible tentacles
+        // across the mushroom basin cost about 5.5 ms), so it runs every 2nd frame to 80 m and every 3rd beyond.
+        int stride = busy ? 1 : seen ? (distance < 45f ? 1 : distance < 80f ? 2 : 3) : (distance < 25f ? 1 : 4);
         pendingTime += deltaTime;
         if (!busy && ++skippedFrames < stride) return;
         deltaTime = Mathf.Min(pendingTime, 0.25f);
         pendingTime = 0f;
         skippedFrames = 0;
+        using var run = (busy ? RunBusy : seen ? RunSeen : RunUnseen).Auto();
 
         if (wasCarried && !IsCarried) home = transform.position; // Wander around where it was dropped.
         wasCarried = IsCarried;
-        UpdateHunt(deltaTime);
+        using (HuntMarker.Auto()) UpdateHunt(deltaTime);
 
-        if (!IsCarried && !ExternalMovement) Wander(deltaTime);
+        using (WanderMarker.Auto()) if (!IsCarried && !ExternalMovement) Wander(deltaTime);
         // Shrinks to sit on the hand while carried, grows back when let go.
         Vector3 scale = IsCarried ? restScale * backScale : restScale;
         transform.localScale = Vector3.MoveTowards(transform.localScale, scale, deltaTime * 2f);
         limbSize = Mathf.MoveTowards(limbSize, IsCarried ? backScale : 1f, deltaTime * 2f);
-        UpdateTentacles(deltaTime);
+        using (LimbsMarker.Auto()) UpdateTentacles(deltaTime);
         UpdateBodyVisual(deltaTime);
         // The skin (the costly part) and its ring shader follow the same budget; out of view they wait, and catch
         // up the moment the creature is seen again.
-        if (busy || seen) { UpdateMembrane(); UpdateShaderState(deltaTime); }
+        // The skin is about 0.5 ms a rebuild: up close it is rebuilt every run; from 15 m every 2nd and from 30 m every
+        // 3rd run (a frame or two of lag on a slow creature is a few centimetres there). Busy ones always rebuild.
+        int skinStride = busy || distance < 15f ? 1 : distance < 30f ? 2 : 3;
+        if ((busy || seen) && ++skinRuns >= skinStride)
+        {
+            skinRuns = 0;
+            using ((busy ? MembraneBusy : distance < 15f ? MembraneNear : MembraneMarker).Auto()) { UpdateMembrane(); UpdateShaderState(deltaTime); }
+        }
     }
+
+    private int skinRuns = int.MaxValue - 1;
+
+    // Profiler names for the frame-cost captures (Logs/StallReport.txt).
+    private static readonly Unity.Profiling.ProfilerMarker RunBusy = new Unity.Profiling.ProfilerMarker("Tentacle.Run busy"),
+        RunSeen = new Unity.Profiling.ProfilerMarker("Tentacle.Run seen"), RunUnseen = new Unity.Profiling.ProfilerMarker("Tentacle.Run unseen"),
+        HuntMarker = new Unity.Profiling.ProfilerMarker("Tentacle.Hunt"), WanderMarker = new Unity.Profiling.ProfilerMarker("Tentacle.Wander"),
+        LimbsMarker = new Unity.Profiling.ProfilerMarker("Tentacle.Limbs"), MembraneMarker = new Unity.Profiling.ProfilerMarker("Tentacle.Membrane"),
+        MembraneBusy = new Unity.Profiling.ProfilerMarker("Tentacle.Membrane busy"), MembraneNear = new Unity.Profiling.ProfilerMarker("Tentacle.Membrane near");
 
     private static readonly Plane[] ViewPlanes = new Plane[6];
     private static int viewPlanesFrame = -1;
@@ -1539,7 +1560,8 @@ public sealed class TentacleCreature : Creature
             foreach (Tentacle tentacle in tentacles)
             {
                 Vector3 rootDirection = (tentacle.outward + Vector3.down * 0.4f).normalized;
-                swell = Mathf.Max(swell, Mathf.Pow(Mathf.Max(0f, Vector3.Dot(direction, rootDirection)), 6f));
+                float d = Mathf.Max(0f, Vector3.Dot(direction, rootDirection)), d3 = d * d * d;
+                swell = Mathf.Max(swell, d3 * d3);
             }
             float radius = bodySkin * (1f + irregularity * lump + 0.18f * swell + lopsided);
             Vector3 offset = rotation * Vector3.Scale(local, bodyStretch) * radius;

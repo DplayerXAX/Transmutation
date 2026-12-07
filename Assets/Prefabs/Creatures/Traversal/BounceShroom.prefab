@@ -41,7 +41,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2100490119990098429}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: fceb21e4a1e58ef4c8fff485cd13907e, type: 2}
 --- !u!65 &6560612228838974006
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -88,7 +88,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2b21a35cd5d0e314e8a98b630985c400, type: 2}
+  - {fileID: 2100000, guid: 1e79f0677fbad07488e42e7cbd300cea, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -204,6 +204,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BounceShroom
   creatureName: BounceShroom
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0

@@ -848,6 +848,23 @@ public sealed class ClimbTestDriver : MonoBehaviour
         yield return new WaitForSeconds(0.3f);
         Log($"    rewound without holding (started {started}): {Vector3.Distance(body.position, groundMark):0.00} m from the mark, kinematic {body.isKinematic}, restricted {controller.Restricted}, beads {coil.Beads}");
 
+        // Pulled past its length, the thread rewinds by itself.
+        typeof(RewindCoil).GetField("beadCharge", Private).SetValue(coil, 3f);
+        typeof(RewindCoil).GetField("maxThread", Private).SetValue(coil, 9f);
+        yield return new WaitForSeconds(0.6f);
+        coil.ReceiveInteraction(new CreatureInteraction(controller.gameObject, coil.transform.position, flat));
+        Vector3 limitMark = coil.MarkPosition;
+        controller.ScriptedMove = new Vector2(0f, 1f);
+        float limitStart = Time.time, longest = 0f;
+        while (!coil.Rewinding && coil.Recording && Time.time - limitStart < 8f) { longest = Mathf.Max(longest, coil.ThreadLength); yield return null; }
+        bool forcedRewind = coil.Rewinding;
+        controller.ScriptedMove = Vector2.zero;
+        t0 = Time.time;
+        while (coil.Rewinding && Time.time - t0 < 8f) yield return null;
+        yield return new WaitForSeconds(0.3f);
+        Log($"    thread limit 9 m: longest {longest:0.0} m, forced rewind {forcedRewind}, ended {Vector3.Distance(body.position, limitMark):0.00} m from the mark, kinematic {body.isKinematic}, beads {coil.Beads}, recording {coil.Recording}");
+        typeof(RewindCoil).GetField("maxThread", Private).SetValue(coil, 30f);
+
         // Inside a bubble: rewinding bursts out of it and leaves the player free.
         typeof(RewindCoil).GetField("beadCharge", Private).SetValue(coil, 3f);
         var bubbleFlower = FindFirstObjectByType<TrappingBubble>();
@@ -1020,6 +1037,19 @@ public sealed class ClimbTestDriver : MonoBehaviour
         foreach (Collider c in Physics.OverlapSphere(bellows.transform.position, bellows.Radius * 0.8f, 1 << 7, QueryTriggerInteraction.Ignore)) inside |= !c.transform.IsChildOf(bellows.transform);
         Log($"    dropped looking down: inside the ground {inside}, at {bellows.transform.position}");
 
+        // The player standing in a grounded bellows' stream is pushed by its wind (and keeps control).
+        bellows.SetHeat(30f);
+        controller.SetLook(controller.LookYaw, 0f);
+        Vector3 bAt = body.position + flat * 4f;
+        bellows.transform.SetPositionAndRotation(bAt, Quaternion.LookRotation(-flat));
+        if (bellows.TryGetComponent(out Rigidbody bb)) { bb.position = bAt; bb.rotation = Quaternion.LookRotation(-flat); bb.linearVelocity = Vector3.zero; }
+        yield return new WaitForSeconds(0.8f);
+        Vector3 s0 = body.position;
+        bellows.ReceiveInteraction(new CreatureInteraction(controller.gameObject, bellows.transform.position, -flat));
+        float peakWind = 0f;
+        for (float t = 0f; t < 1.5f; t += Time.fixedDeltaTime) { yield return new WaitForFixedUpdate(); peakWind = Mathf.Max(peakWind, Vector3.Dot(controller.WindVelocity, -flat)); }
+        Log($"    player in the stream 1.5 s: pushed {Vector3.Dot(body.position - s0, -flat):0.0} m away, peak wind on the player {peakWind:0.0} m/s, flung {controller.Flung}, bellows slid {Vector3.Distance(bellows.transform.position, bAt):0.0} m");
+
         // A carried flower sits in the bottom right.
         BubbleFlower flower = FindFirstObjectByType<BubbleFlower>();
         if (flower != null)
@@ -1083,7 +1113,7 @@ public sealed class ClimbTestDriver : MonoBehaviour
         RestSpot altar = null;
         foreach (RestSpot spot in FindObjectsByType<RestSpot>(FindObjectsSortMode.None))
             if ((spot.transform.position - islands.AltarPoint).sqrMagnitude < 9f) altar = spot;
-        Log($"    altar resting place: {(altar != null ? altar.kind + " at " + altar.transform.position : "none")}");
+        Log($"    altar resting place: {(altar != null ? altar.name + " at " + altar.transform.position : "none")}");
         // A jump between two stones: hold W and jump from stone 3 towards stone 4.
         if (framesPath != null)
         {
@@ -1898,9 +1928,9 @@ public sealed class ClimbTestDriver : MonoBehaviour
             if (rests == null) Log("Rest spots: no RestSpotSystem.");
             else
             {
-                var kinds = new List<string>();
-                foreach (RestSpot r in rests.Spots) kinds.Add(r.kind);
-                Log($"Rest spots: {rests.Spots.Count} ({string.Join(", ", kinds)})");
+                var names = new List<string>();
+                foreach (RestSpot r in rests.Spots) names.Add(r.name);
+                Log($"Rest spots: {rests.Spots.Count} ({string.Join(", ", names)})");
                 if (rests.Spots.Count > 0)
                 {
                     RestSpot first = rests.Spots[0];
@@ -1924,13 +1954,13 @@ public sealed class ClimbTestDriver : MonoBehaviour
                     {
                         RestSpot spot = rests.Spots[v];
                         var scenic = rests.ViewFor(spot);
-                        Log($"    {spot.kind} view: {(scenic == null ? "none" : $"{Vector3.Distance(scenic.position, spot.Seat):0.0} m from the seat, looking {scenic.rotation.eulerAngles}")}");
+                        Log($"    rest spot {v} view: {(scenic == null ? "none" : $"{Vector3.Distance(scenic.position, spot.Seat):0.0} m from the seat, looking {scenic.rotation.eulerAngles}")}");
                         if (scenic != null && framesPath != null)
                         {
                             spot.SetNew(false);
                             captureCamera.transform.SetPositionAndRotation(scenic.position, scenic.rotation);
                             captureCamera.fieldOfView = 60f;
-                            Save(captureCamera, Path.Combine(framesPath, $"rest_view_{v}_{spot.kind}.png"));
+                            Save(captureCamera, Path.Combine(framesPath, $"rest_view_{v}.png"));
                         }
                     }
                     var sit = typeof(RestSpotSystem).GetMethod("Sit", Private);

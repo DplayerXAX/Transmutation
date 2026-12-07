@@ -68,12 +68,15 @@ public sealed class ReflectionSpace : MonoBehaviour
         sun.intensity = 1.1f;
         BuildBoundary();
 
-        var centre = new GameObject("Central Resting Creature");
-        centre.transform.SetParent(root, false);
-        var seat = centre.AddComponent<RestSpot>();
-        seat.Build("Seat", pale, dark, switchMaterial);
-        seat.MakeFixed();
-        seat.SetNew(false);
+        RestSpot seatPrefab = GameplayPrefabLibrary.Load()?.restingCreature;
+        if (seatPrefab == null) Debug.LogError("GameplayPrefabLibrary has no Resting Creature prefab for the reflection space.");
+        else
+        {
+            RestSpot seat = Instantiate(seatPrefab, root, false);
+            seat.name = "Central Resting Creature";
+            seat.MakeFixed();
+            seat.SetNew(false);
+        }
         BuildSlab(stone, pale, progress.Unlocked);
         var sphere = new GameObject("Creature Unlock Sphere");
         sphere.transform.SetParent(root, false);

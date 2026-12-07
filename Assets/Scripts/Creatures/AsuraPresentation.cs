@@ -37,6 +37,9 @@ public sealed class AsuraPresentation : MonoBehaviour
         for (int i = 0; i < feet.Length; i++) { footPositions[i] = feet[i].localPosition; footRotations[i] = feet[i].localRotation; }
         organ = transform.Find("Firing Pivot/Firing Organ");
         if (organ != null) organPosition = organ.localPosition;
+        // Fighters get their code-built body (it hides the placeholder shapes); projectiles and cores keep theirs.
+        if (Application.isPlaying && (creature is MeleeAsura || creature is RangedAsura || creature is GeneralAsura || creature is RollingAsura) && !TryGetComponent<AsuraBody>(out _))
+            gameObject.AddComponent<AsuraBody>();
     }
     private void OnEnable()
     {

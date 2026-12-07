@@ -26,6 +26,8 @@ public static class CreatureSimulation
     }
     public static bool Allows(Creature creature) => !states.TryGetValue(creature, out var state) ||
         (state.HasActivity || (!state.distanceDormant && (!state.sourceDriven || Time.time < state.awakeUntil)));
+    /// <summary>Paused only because it is far from the player (CreatureSleep), with nothing asking it to stay active.</summary>
+    public static bool IsDistanceDormant(Creature creature) => states.TryGetValue(creature, out var state) && state.distanceDormant && !state.HasActivity;
     /// <summary>Owned minimum activity request. Semantic simulation pauses still take precedence in Creature.</summary>
     public sealed class ActivityRequest : System.IDisposable
     {

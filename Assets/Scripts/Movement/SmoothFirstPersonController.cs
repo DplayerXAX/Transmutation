@@ -64,8 +64,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     [SerializeField] private float airMultiplier = 0.4f;
 
     [Header("View")]
-    [Tooltip("Vertical field of view of the player's camera, set at start (60 = the old narrow view; 72 is about 103 degrees across on a wide screen). 0 leaves the camera as it is.")]
-    [Range(0f, 110f)] [SerializeField] private float fieldOfView = 72f;
+    [Tooltip("Vertical field of view of the player's camera, set at start. 62 (since 2026-12-05) is about 95 degrees across on a wide screen, so far land and landmarks read bigger; 72 (about 104 across) was the earlier wide view. 0 leaves the camera as it is.")]
+    [Range(0f, 110f)] [SerializeField] private float fieldOfView = 62f;
 
     [Header("Getting Unstuck")]
     [Tooltip("Count any solid, walkable surface underfoot as ground, whatever its layer (otherwise only What Is Ground).")]

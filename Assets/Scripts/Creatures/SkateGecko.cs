@@ -31,8 +31,30 @@ public sealed class SkateGecko : Creature
     public bool Captured => captured;
     public bool Ridden => rider != null;
     public bool Airborne => airborne;
-    public override bool CanBeCarried => false;
-    public override string InteractionPrompt => captured ? "[LMB] Stand on gecko" : "[LMB] Catch gecko (get close)";
+    // It goes in the inventory like other creatures. Put away (not in the hand), it is worn on the feet
+    // (BodyMounts "Feet") and the player skates; riding it on the ground (LMB) is the older, secondary way.
+    // A wild one can be picked up too (RMB, like every creature): the pick-up catches it.
+    public override bool CanBeCarried => !Ridden;
+    protected override void OnCarryStarted() { captured = true; panicUntil = 0; }
+    public override bool IgnoreCarrySizeLimit => true;
+    public override string SpecialMount => "Feet";
+    public override string InteractionPrompt => captured ? "[LMB] Stand on gecko (or pick up and put away to wear on your feet)" : "[LMB] Catch gecko (get close)";
+
+    PlayerSkateShoes wornDrive;
+    protected override void OnWornStarted()
+    {
+        var player = Carrier != null ? Carrier.PlayerController : null;
+        if (player == null && WornBy != null) player = WornBy.GetComponentInParent<SmoothFirstPersonController>();
+        if (player == null) return;
+        wornDrive = player.GetComponent<PlayerSkateShoes>();
+        if (wornDrive == null) wornDrive = player.gameObject.AddComponent<PlayerSkateShoes>();
+        wornDrive.WearGecko(this);
+    }
+    protected override void OnWornEnded()
+    {
+        if (wornDrive != null) wornDrive.TakeOffGecko(this);
+        wornDrive = null;
+    }
 
     protected override void InitializeCreature()
     {
@@ -179,7 +201,7 @@ public sealed class SkateGecko : Creature
         // The camera/interactor can be a sibling of the player's physics body.
         if (player == null && interaction.Source != null)
             player = interaction.Source.GetComponentInParent<PlayerCreatureInteractor>()?.PlayerController;
-        if (TryCatch(player)) LandmarkToast.Show("Gecko caught! Click again to ride. WASD steer, reverse input brakes, K steps off. Sharp turns in the air separate you.");
+        if (TryCatch(player)) return;
         else if (captured) TryMount(player);
     }
     public bool TryCatch(SmoothFirstPersonController player)

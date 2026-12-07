@@ -26,6 +26,9 @@ public sealed class LoadingVeil : MonoBehaviour
     private float shown, target, started, fadeFrom = -1f, nextScan;
     private static Texture2D dot;
 
+    /// <summary>True while a veil covers the screen (not yet fading); builders may use bigger time slices then.</summary>
+    public static bool Showing { get; private set; }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
     {
@@ -47,6 +50,7 @@ public sealed class LoadingVeil : MonoBehaviour
     private void Start()
     {
         started = Time.realtimeSinceStartup;
+        Showing = true;
         worlds.AddRange(FindObjectsByType<ProceduralWorld>(FindObjectsSortMode.None));
         spires.AddRange(FindObjectsByType<HangingSpire>(FindObjectsSortMode.None));
         kilns.AddRange(FindObjectsByType<BoneKiln>(FindObjectsSortMode.None));
@@ -63,12 +67,17 @@ public sealed class LoadingVeil : MonoBehaviour
         if (fadeFrom < 0f && (ready || now - started > Timeout))
         {
             fadeFrom = now;
+            Showing = false;
 #if UNITY_EDITOR
             Debug.Log($"Loading veil lifts after {now - started:0.0} s (progress {target:P0}{(ready ? "" : ", timed out")}).");
 #endif
         }
         if (fadeFrom >= 0f && now - fadeFrom > FadeTime) Destroy(gameObject);
     }
+
+    private bool ecosystemCounted;
+
+    private void OnDestroy() => Showing = false;
 
     // Each part counts equally; parts the scene does not have are skipped.
     private float Progress()
@@ -95,6 +104,10 @@ public sealed class LoadingVeil : MonoBehaviour
             float settled = 1f - Mathf.Clamp01((float)left / settleAtStart);
             sum += Time.realtimeSinceStartup - started > 15f ? 1f : Mathf.Clamp01(settled / 0.9f); parts++;
         }
+        // Scene_World's runtime scale decor (landforms, seam swells, clumps): heavy, so it is built behind the veil.
+        if (WorldScaleDecor.Root != null) { sum += WorldScaleDecor.Built ? 1f : WorldScaleDecor.BuildProgress; parts++; }
+        // Scene_World's creature communities are planted after the scale decor, also behind the veil.
+        if (WorldEcosystem.Planting || ecosystemCounted) { sum += WorldEcosystem.Planting ? WorldEcosystem.BuildProgress : 1f; parts++; ecosystemCounted = true; }
         if (WorldStreaming.LoadingNearPlayer) { sum += WorldStreaming.NearProgress; parts++; }
         else if (nearObjectsCounted) { sum += 1f; parts++; }
         nearObjectsCounted |= WorldStreaming.LoadingNearPlayer;

@@ -72,6 +72,7 @@ public sealed class BoneChild : MonoBehaviour
     private readonly List<float> ribBeat = new List<float>();
     private readonly List<Vector3> trail = new List<Vector3>();
     private Vector3 head, headDir, rest;
+    private const float FarAway = 110f;
     private float restYaw, loopAngle;
     private sealed class StoredFuel
     {
@@ -255,6 +256,10 @@ public sealed class BoneChild : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f || beads.Count == 0) return;
+        // Far from the view and on the ground: hold still (nobody sees it crawl; it cost ~2.5 ms a frame for the
+        // children by the mother while the player was at the spawn, 2026-12-06). It picks up where it was when near.
+        Camera view = Camera.main;
+        if (view != null && !Flying && (view.transform.position - head).sqrMagnitude > FarAway * FarAway) return;
         UpdateHeat();
         // Keep the flight movement until it has settled, even after the last heat is spent.
         bool flying = Warmth > 0.35f || (Flying && head.y > GroundBelow(head) + 1.3f);
