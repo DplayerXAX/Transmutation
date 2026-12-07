@@ -227,6 +227,11 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
         yield return Bounce("D4 -> grove", floorShrooms[2], Ground(new Vector3(10.5f, -4f, -87.5f)), new Vector3(21f, 4f, -91f), null, r);
         report.AppendLine(r[0] > 3f ? "PASS  D4 -> D7 grove island with one pad" : "FAIL  D4 -> D7 grove island with one pad");
 
+        // Playtest 3 (F6): stacking a second pad in mid-air must not make D5 -> D6 without a jelly.
+        if (carrier.CarriedCreature != null) carrier.Release();
+        yield return StackBounce("D5 -> D6 stacked pads, no jelly", floorShrooms[4], Ground(new Vector3(-13.4f, 3f, -96.6f)), new Vector3(-30f, 4f, -98f), floorShrooms[5], r);
+        report.AppendLine(r[0] < 2.5f ? "PASS  D5 -> D6 with two stacked pads and no jelly falls short" : "FAIL  D5 -> D6 reachable with two stacked pads (no jelly)");
+
         // Playtest 3: the D4 side terrace must not make floor -> D4 a plain jump (with the automatic pull-up).
         Vector3 terrace = Ground(new Vector3(11.5f, -9f, -81f));
         yield return Hop("terrace -> D4 plain jump", terrace + Vector3.up * 1.2f, new Vector3(6f, -5.35f, -86f), 7.2f, r);
@@ -234,6 +239,41 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
 
         foreach (var t in FindObjectsByType<ThiefSwift>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) t.enabled = true;
         Finish();
+    }
+
+    /// <summary>Like Bounce, but a second shroom is carried and expanded under the feet near the top of the first launch
+    /// (stacking pads), with no parachute.</summary>
+    IEnumerator StackBounce(string label, BounceShroom pad, Vector3 padGround, Vector3 toward, BounceShroom second, float[] result)
+    {
+        yield return Expand(pad, padGround);
+        Vector3 start = pad.transform.position + Vector3.up * 2.2f;
+        Put(start, Yaw(start, toward));
+        second.transform.position = start + Vector3.up;
+        var sb = second.GetComponent<Rigidbody>(); if (sb != null) { sb.position = second.transform.position; sb.linearVelocity = Vector3.zero; }
+        yield return new WaitForSeconds(0.1f);
+        bool carried = carrier.TryCarryFromInteraction(second);
+        Put(start, Yaw(start, toward));
+        Keys(Key.W, Key.LeftShift);
+        float apex = float.MinValue, t0 = Time.time;
+        bool left = false, lookedDown = false, stacked = false;
+        while (Time.time - t0 < 8f)
+        {
+            yield return new WaitForFixedUpdate();
+            apex = Mathf.Max(apex, rb.position.y);
+            if (!left && rb.linearVelocity.y > 5f) left = true;
+            if (left && !lookedDown && rb.linearVelocity.y < 2.5f) { player.SetLook(Yaw(rb.position, toward), 80f); lookedDown = true; }
+            if (lookedDown && !stacked && rb.linearVelocity.y < 0.5f && carrier.CarriedCreature == second)
+            {
+                second.ReceiveInteraction(new CreatureInteraction(player.gameObject, second.transform.position, Vector3.down));
+                stacked = true;
+                player.SetLook(Yaw(rb.position, toward), 0f);
+            }
+            if (left && stacked && rb.linearVelocity.y <= 0f && player.Grounded) break;
+        }
+        Keys();
+        result[0] = rb.position.y - 1f;
+        report.AppendLine($"{label}: carried second {carried}, stacked {stacked}, apex {apex - 1f - padGround.y:F1} m, landed at {rb.position} (feet y {result[0]:F1})");
+        yield return new WaitForSeconds(0.3f);
     }
 
     /// <summary>A walking (not sprinting) plain jump: W toward the target, Space when within jumpDistance of it

@@ -282,3 +282,13 @@ Not checked:
 - the BatBug ride to the grove (the grip needs a held mouse button);
 - climbing D4's steep sides by hand (`HandClimber` climbs any face steeper than 55 degrees);
 - a hand playthrough.
+
+Later the same day:
+
+- **F6, stacked pads.** Now measured by `Run()` ("D5 -> D6 stacked pads, no jelly"): a pad at D5's lip, then a
+  carried shroom expanded under the feet near the apex. It fell short (apex 11.1 m, feet -11.5), so the
+  shroom + jelly rule holds for a plain stack. A perfectly timed stack is not ruled out. No gating code was added.
+- **F9.** The cause is the Resting Creature prefab (`Assets/Prefabs/Creatures/RestingCreature.prefab`): its main
+  component has lost its script (`m_Script: {fileID: 0}`), so `GameplayPrefabLibrary.restingCreature` cannot be
+  linked. Fix: rebuild it with Tools > Creatures > Resting Creature > Build Prefab. That is the owner's feature, so it
+  was left alone.
