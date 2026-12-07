@@ -51,7 +51,9 @@ colony fighters only target opposing fighters and linkages, so they ignore it.
 
 Test scene: `Assets/Scenes/Scene_WeaponTest.unity`, built by `WeaponTestSceneSetup` (Tools > Creatures > Asura >
 Create Weapon Test Scene; delete the scene to rebuild). A 60 m arena with 24 m walls: all five weapons on a rack
-beside the player start, two wild lanceflies (one Light, one Dark) on the flanks, a wild Bonemaul in the middle, and
+beside the player start, two wild lanceflies (one Light, one Dark) on the flanks, a wild Bonemaul in the middle, a wild Dark Sawjaw, two
+non-permanent linkages (`Linkage Light`, `Linkage Dark`) in the far corners for the Sawjaw to gnaw, a wild
+Scavcrow over the middle, one Rolling Asura per side for it to snatch, and
 three melee plus one ranged Asura per side skirmishing at the far end. A lodge wall behind them tests misses. The skirmish ends in under a minute, so
 re-enter Play mode for a fresh one. Fallen Asuras leave blood for the opposite-coat bite test.
 

@@ -26,7 +26,9 @@ public static class HeldWeaponSetup
         Create<Greatsword>("Greatsword", Color.gray);
         if (!HasBonemaulBody()) BuildBonemaulBody();
         CreateChainsaw();
+        if (!HasSawjawBody()) BuildSawjawBody();
         CreateBoomerang();
+        if (!HasScavcrowBody()) BuildScavcrowBody();
     }
 
     public static void Place(Scene scene, Transform parent)
@@ -379,6 +381,163 @@ public static class HeldWeaponSetup
             grip.heldEuler = new Vector3(-35f, 0f, 0f);
             grip.followPitch = false;
             PrefabUtility.SaveAsPrefabAsset(root, BonemaulPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        AssetDatabase.SaveAssets();
+    }
+
+    private const string SawjawPath = Folder + "/Chainsaw.prefab";
+
+    private static bool HasSawjawBody()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SawjawPath);
+        return prefab == null || prefab.transform.Find("Head") != null;
+    }
+
+    /// <summary>
+    /// Replaces the chainsaw's housing with a segmented worm whose jaw is the saw bar. "Blade tip" is kept: the drive
+    /// pose plants it. Chainsaw runs the "Tooth*" children like a chain and lights the "Eye*" children.
+    /// </summary>
+    [MenuItem("Tools/Creatures/Asura/Rebuild Sawjaw Body")]
+    public static void BuildSawjawBody()
+    {
+        var root = PrefabUtility.LoadPrefabContents(SawjawPath);
+        try
+        {
+            for (int i = root.transform.childCount - 1; i >= 0; i--)
+            {
+                var child = root.transform.GetChild(i);
+                if (child.name != "Blade tip") Object.DestroyImmediate(child.gameObject);
+            }
+            Material hide = WeaponMaterial("Chainsaw Housing", new Color(0.55f, 0.16f, 0.07f), smoothness: 0.35f);
+            Material plate = WeaponMaterial("Sawjaw Plate", new Color(0.3f, 0.22f, 0.17f), smoothness: 0.3f);
+            Material jaw = WeaponMaterial("Sawjaw Jaw", new Color(0.42f, 0.36f, 0.3f), metallic: 0.3f, smoothness: 0.45f);
+            Material tooth = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Greatsword Material.mat");
+            Material eye = WeaponMaterial("Lancefly Eye", new Color(0.12f, 0.1f, 0.08f), smoothness: 0.9f, emission: true);
+            Transform t = root.transform;
+
+            Part(t, "Head", PrimitiveType.Sphere, new Vector3(0f, 0f, 0.02f), new Vector3(0.46f, 0.4f, 0.58f), hide);
+            Part(t, "Crest", PrimitiveType.Cube, new Vector3(0f, 0.18f, -0.02f), new Vector3(0.3f, 0.07f, 0.4f), plate);
+            Part(t, "Saw Jaw", PrimitiveType.Cube, Vector3.forward * 0.8f, new Vector3(0.085f, 0.19f, 1.13f), jaw);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string label = side < 0 ? " L" : " R";
+                Part(t, "Mandible" + label, PrimitiveType.Cube, new Vector3(side * 0.13f, -0.02f, 0.36f), new Vector3(0.1f, 0.2f, 0.3f), plate,
+                    Quaternion.Euler(0f, side * -15f, 0f));
+                Part(t, "Eye Front" + label, PrimitiveType.Sphere, new Vector3(side * 0.1f, 0.14f, 0.27f), Vector3.one * 0.07f, eye);
+                Part(t, "Eye Side" + label, PrimitiveType.Sphere, new Vector3(side * 0.18f, 0.08f, 0.2f), Vector3.one * 0.06f, eye);
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float z = 0.32f + i * 0.128f;
+                Part(t, "Tooth Upper " + (i + 1), PrimitiveType.Cube, new Vector3(0f, 0.104f, z), new Vector3(0.105f, 0.065f, 0.08f), tooth,
+                    Quaternion.Euler(35f, 0f, 0f));
+                Part(t, "Tooth Lower " + (i + 1), PrimitiveType.Cube, new Vector3(0f, -0.104f, z), new Vector3(0.105f, 0.065f, 0.08f), tooth,
+                    Quaternion.Euler(-35f, 0f, 0f));
+            }
+            // A short body: in the drive pose it trails up behind the planted jaw toward the player.
+            float[] segmentZ = { -0.32f, -0.56f, -0.78f };
+            float[] segmentY = { 0.03f, 0.06f, 0.09f };
+            float[] segmentSize = { 0.4f, 0.34f, 0.27f };
+            for (int i = 0; i < segmentZ.Length; i++)
+            {
+                float size = segmentSize[i];
+                Part(t, "Segment " + (i + 1), PrimitiveType.Sphere, new Vector3(0f, segmentY[i], segmentZ[i]), new Vector3(size, size * 0.92f, size * 0.85f), hide);
+                Part(t, "Plate " + (i + 1), PrimitiveType.Cube, new Vector3(0f, segmentY[i] + size * 0.42f, segmentZ[i]),
+                    new Vector3(size * 0.8f, 0.05f, size * 0.5f), plate, Quaternion.Euler(-10f, 0f, 0f));
+                for (int side = -1; side <= 1; side += 2)
+                    Part(t, "Bristle " + (i + 1) + (side < 0 ? " L" : " R"), PrimitiveType.Cube,
+                        new Vector3(side * size * 0.45f, segmentY[i] - size * 0.42f, segmentZ[i]), new Vector3(0.035f, 0.09f, 0.035f), plate,
+                        Quaternion.Euler(0f, 0f, side * 25f));
+            }
+            Part(t, "Tail", PrimitiveType.Sphere, new Vector3(0f, 0.12f, -0.95f), new Vector3(0.16f, 0.15f, 0.2f), hide);
+
+            var box = root.GetComponent<BoxCollider>();
+            if (box != null) { box.center = new Vector3(0f, 0.02f, -0.25f); box.size = new Vector3(0.46f, 0.42f, 1.15f); }
+            root.GetComponent<Rigidbody>().mass = 3f;
+            // Carried (not driving): held by the tail, the whole worm and its jaw ahead. Driving uses its own pose.
+            var grip = root.GetComponent<HoldGrip>();
+            if (grip == null) grip = root.AddComponent<HoldGrip>();
+            grip.gripPoint = new Vector3(0f, 0.12f, -0.95f);
+            // Raised and angled up: PlayerCreatureCarrier pulls a held thing back toward the eye when a sphere of half its
+            // length would touch the ground, and this worm is 2.4 m long.
+            grip.heldEuler = new Vector3(-8f, 0f, 0f);
+            grip.handNudge = new Vector3(0.25f, 0.25f, 0.1f);
+            grip.followPitch = false;
+            var settings = new SerializedObject(root.GetComponent<Chainsaw>());
+            settings.FindProperty("maxHealth").floatValue = 160f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, SawjawPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        AssetDatabase.SaveAssets();
+    }
+
+    private const string ScavcrowPath = Folder + "/Boomerang.prefab";
+
+    private static bool HasScavcrowBody()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ScavcrowPath);
+        return prefab == null || prefab.transform.Find("Visual/Head") != null;
+    }
+
+    /// <summary>
+    /// Replaces the boomerang's two bone slats with a black scavenger crow whose bone-edged wings, spread, make the
+    /// boomerang's V. Everything sits under "Visual", which Boomerang spins in a throw; it flaps "Wing L" and "Wing R".
+    /// </summary>
+    [MenuItem("Tools/Creatures/Asura/Rebuild Scavcrow Body")]
+    public static void BuildScavcrowBody()
+    {
+        var root = PrefabUtility.LoadPrefabContents(ScavcrowPath);
+        try
+        {
+            Transform visual = root.transform.Find("Visual");
+            if (visual == null) { visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false); }
+            for (int i = visual.childCount - 1; i >= 0; i--) Object.DestroyImmediate(visual.GetChild(i).gameObject);
+            Material feather = WeaponMaterial("Scavcrow Feather", new Color(0.07f, 0.065f, 0.085f), smoothness: 0.55f);
+            Material bone = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Greatsword Material.mat");
+            Material eye = WeaponMaterial("Scavcrow Eye", new Color(1f, 0.62f, 0.1f), smoothness: 0.9f, emission: true);
+            eye.SetColor("_EmissionColor", new Color(1f, 0.55f, 0.08f) * 1.5f);
+            EditorUtility.SetDirty(eye);
+            Transform t = visual;
+
+            Part(t, "Body", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.22f, 0.2f, 0.42f), feather);
+            Part(t, "Chest", PrimitiveType.Sphere, new Vector3(0f, -0.02f, 0.12f), new Vector3(0.2f, 0.18f, 0.22f), feather);
+            Part(t, "Head", PrimitiveType.Sphere, new Vector3(0f, 0.06f, 0.27f), Vector3.one * 0.17f, feather);
+            // A scrap of skull worn like a helmet: it lives off what the fights leave behind.
+            Part(t, "Skull Plate", PrimitiveType.Cube, new Vector3(0f, 0.14f, 0.27f), new Vector3(0.13f, 0.03f, 0.14f), bone,
+                Quaternion.Euler(-8f, 0f, 0f));
+            Part(t, "Beak", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0.4f), new Vector3(0.05f, 0.05f, 0.16f), bone, Quaternion.Euler(8f, 0f, 0f));
+            Part(t, "Beak Hook", PrimitiveType.Cube, new Vector3(0f, 0.01f, 0.47f), new Vector3(0.04f, 0.06f, 0.035f), bone);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string label = side < 0 ? " L" : " R";
+                Part(t, "Eye" + label, PrimitiveType.Sphere, new Vector3(side * 0.075f, 0.085f, 0.32f), Vector3.one * 0.04f, eye);
+                Part(t, "Leg" + label, PrimitiveType.Cube, new Vector3(side * 0.06f, -0.14f, 0.04f), new Vector3(0.03f, 0.1f, 0.03f), bone);
+                for (int toe = -1; toe <= 1; toe++)
+                    Part(t, "Talon" + label + " " + (toe + 2), PrimitiveType.Cube, new Vector3(side * 0.06f + toe * 0.025f, -0.19f, 0.07f),
+                        new Vector3(0.018f, 0.018f, 0.08f), bone, Quaternion.Euler(30f, toe * 20f, 0f));
+                // Wing pivot on the shoulder. Swept back 28 degrees, the spread wings are the boomerang's V.
+                var wing = new GameObject("Wing" + label).transform;
+                wing.SetParent(t, false);
+                wing.localPosition = new Vector3(side * 0.09f, 0.04f, 0.04f);
+                wing.localRotation = Quaternion.Euler(0f, side * 28f, 0f);
+                Part(wing, "Bone Edge", PrimitiveType.Cube, new Vector3(side * 0.3f, 0f, 0.04f), new Vector3(0.6f, 0.035f, 0.06f), bone);
+                Part(wing, "Membrane", PrimitiveType.Cube, new Vector3(side * 0.28f, -0.005f, -0.07f), new Vector3(0.54f, 0.018f, 0.2f), feather);
+                for (int f = 0; f < 3; f++)
+                    Part(wing, "Primary " + (f + 1), PrimitiveType.Cube, new Vector3(side * (0.58f + f * 0.03f), -0.005f, -0.04f - f * 0.06f),
+                        new Vector3(0.2f, 0.012f, 0.055f), feather, Quaternion.Euler(0f, side * (10f + f * 14f), 0f));
+            }
+            Part(t, "Tail", PrimitiveType.Cube, new Vector3(0f, 0.02f, -0.3f), new Vector3(0.14f, 0.02f, 0.22f), feather, Quaternion.Euler(-8f, 0f, 0f));
+            for (int side = -1; side <= 1; side += 2)
+                Part(t, "Tail Fan" + (side < 0 ? " L" : " R"), PrimitiveType.Cube, new Vector3(side * 0.06f, 0.02f, -0.32f),
+                    new Vector3(0.08f, 0.018f, 0.2f), feather, Quaternion.Euler(-8f, side * 18f, 0f));
+
+            root.GetComponent<Rigidbody>().useGravity = false;
+            var settings = new SerializedObject(root.GetComponent<Boomerang>());
+            settings.FindProperty("maxHealth").floatValue = 80f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, ScavcrowPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
         AssetDatabase.SaveAssets();

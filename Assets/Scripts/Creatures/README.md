@@ -242,6 +242,16 @@ player coated in the opposite blood. See [LanceflyREADME.md](LanceflyREADME.md);
 three or more side-aligned creatures and slams the ground, launching everything around the landing. Held, it is the
 leap-and-slam weapon. See [BonemaulREADME.md](BonemaulREADME.md).
 
+**Sawjaw** (`Chainsaw`) is the held chainsaw as a Light or Dark Asura-land root worm. Free, it revs and charges the
+nearest opposite-side linkage node, cutting soldiers in its path, then gnaws the node down; with no nodes it lunges at
+nearby enemies. Held, it is the chainsaw drive, but it bites and escapes a player coated in the opposite blood. See
+[SawjawREADME.md](SawjawREADME.md).
+
+**Scavcrow** (`Boomerang`) is the held boomerang as a neutral Asura-land scavenger crow. Free, it snatches rolling
+bombers, lights them and tosses them into their own enemies, and now and then lifts a foot soldier high and drops it.
+Held, it is the retrieval boomerang; a bomber it fetches keeps burning so the player can throw it on. See
+[ScavcrowREADME.md](ScavcrowREADME.md).
+
 **Cistern Snail** (`CisternSnail`) is a slow snail with a hollow crystal shell that drinks erosive water. Free,
 it crawls to droplets within 14 m and drinks any within 1.2 m of its shell, up to 30; with nothing to drink it
 trails the nearest Ore Colossus about 11 m away. Carried, left click sprays 5 droplets where the player aims

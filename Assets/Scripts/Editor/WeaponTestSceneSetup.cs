@@ -68,8 +68,16 @@ public static class WeaponTestSceneSetup
         Spawn("Spear", rack, new Vector3(18f, 1.6f, 0f), CreaturePolarity.Dark).name = "Wild Lancefly Dark";
         // A wild Bonemaul between the rack and the skirmish; it leaps at the crowd once it notices it.
         Spawn("Greatsword", rack, new Vector3(0f, 0.1f, -4f), null).name = "Wild Bonemaul";
+        // Sawjaw food: one standalone linkage per side, and a Dark sawjaw that goes for the Light one.
+        Spawn("AsuraLinkage", Squads(root), new Vector3(-22f, 0f, 20f), CreaturePolarity.Light).name = "Linkage Light";
+        Spawn("AsuraLinkage", Squads(root), new Vector3(22f, 0f, 20f), CreaturePolarity.Dark).name = "Linkage Dark";
+        Spawn("Chainsaw", rack, new Vector3(10f, 0.3f, -8f), CreaturePolarity.Dark).name = "Wild Sawjaw Dark";
+        // Scavcrow food: one rolling bomber per side, and a wild crow gliding over the middle.
+        Spawn("RollingAsura", Squads(root), new Vector3(-12f, 0.5f, 15f), CreaturePolarity.Light).name = "Rolling Light";
+        Spawn("RollingAsura", Squads(root), new Vector3(12f, 0.5f, 15f), CreaturePolarity.Dark).name = "Rolling Dark";
+        Spawn("Boomerang", rack, new Vector3(0f, 2.5f, 4f), null).name = "Wild Scavcrow";
 
-        var squads = new GameObject("Asura").transform; squads.SetParent(root, false);
+        var squads = Squads(root);
         foreach (var polarity in new[] { CreaturePolarity.Light, CreaturePolarity.Dark })
         {
             float side = polarity == CreaturePolarity.Light ? -1f : 1f;
@@ -90,6 +98,15 @@ public static class WeaponTestSceneSetup
         body.position = new Vector3(0f, 1.5f, -25f);
         Transform orientation = body.Find("Orientation");
         if (orientation != null) orientation.rotation = Quaternion.identity;
+    }
+
+    private static Transform Squads(Transform root)
+    {
+        var existing = root.Find("Asura");
+        if (existing != null) return existing;
+        var squads = new GameObject("Asura").transform;
+        squads.SetParent(root, false);
+        return squads;
     }
 
     private static GameObject Spawn(string prefab, Transform parent, Vector3 position, CreaturePolarity? polarity, Quaternion? rotation = null)

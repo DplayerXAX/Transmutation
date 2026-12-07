@@ -19,6 +19,8 @@ public sealed class RollingAsura : Creature
     public bool Detonated => detonated;
     public ICombatTarget Target => CombatTarget.Exists(target) ? target : null;
     public bool Armed { get; private set; }
+    /// <summary>A fuse lit by something else (a Scavcrow): it burns on even in a hand, and nothing puts it out.</summary>
+    public bool Lit { get; private set; }
     public bool Spent => spent;
     public float RollDegrees { get; private set; }
     protected override void InitializeCreature()
@@ -28,17 +30,18 @@ public sealed class RollingAsura : Creature
         float distance = Vector3.ProjectOnPlane(transform.position - lastPosition, Vector3.up).magnitude;
         lastPosition = transform.position;
         RollDegrees += Mathf.Min(distance, 0.3f) / 0.45f * Mathf.Rad2Deg;
+        if (Lit)
+        {
+            motor.Stop(); fuse -= dt;
+            if (fuse <= 0f && !detonated) Detonate();
+            return;
+        }
         if (spent || IsCarried || IsBubbleCaptured) { motor.Stop(); return; }
         if (target != null && !Valid(target)) { target = null; Armed = false; fuse = 0f; }
         if (Armed)
         {
             motor.Stop(); fuse -= dt * AsuraBreachMomentum.AttackSpeed(this);
-            if (fuse <= 0f && !detonated)
-            {
-                detonated = true; Armed = false;
-                ExplosionResolver.Request(gameObject.scene, AimPosition, 2.8f, 45f * AsuraBreachMomentum.Damage(this) * Random.Range(0.75f, 1.25f), 9f, this);
-                Die();
-            }
+            if (fuse <= 0f && !detonated) Detonate();
             return;
         }
         if (target == null && Time.time >= nextSearch)
@@ -65,11 +68,29 @@ public sealed class RollingAsura : Creature
     }
     private bool Valid(ICombatTarget other) => CombatTarget.Eligible(this, other) && (!(TryGetComponent<AsuraTerritoryMember>(out _)) || (other is Creature c && (AsuraTerritory.IsFighter(c) || (c is AsuraLinkage link && !link.Permanent)))) &&
         (other.AimPosition - AimPosition).sqrMagnitude < Mathf.Pow(AsuraTerritoryMember.DetectionRange(this, 25f, true),2) && CreatureSpatialQuery.TryGetSolid(other, out _);
-    private void Disarm() { Armed = false; spent = true; motor.Stop(); }
-    protected override void OnCarryStarted() => Disarm();
+    private void Detonate()
+    {
+        detonated = true; Armed = false; Lit = false;
+        ExplosionResolver.Request(gameObject.scene, AimPosition, 2.8f, 45f * AsuraBreachMomentum.Damage(this) * Random.Range(0.75f, 1.25f), 9f, this);
+        Die();
+    }
+
+    /// <summary>Lights the fuse from outside, or resets a lit one to this long. Picking it up no longer disarms it,
+    /// so it can be carried and thrown before it goes off.</summary>
+    public void LightFuse(float seconds)
+    {
+        if (detonated || IsDead) return;
+        fuse = seconds;
+        Lit = true; Armed = true; spent = false;
+        motor.Stop();
+    }
+
+    public float FuseLeft => Lit || Armed ? fuse : 0f;
+    private void Disarm() { Armed = false; Lit = false; spent = true; motor.Stop(); }
+    protected override void OnCarryStarted() { if (!Lit) Disarm(); }
     protected override void OnCaptureStarted() => Disarm();
     protected override void OnSimulationChanged() { if (!SimulationEnabled) motor.Stop(); }
-    protected override void OnDeath() { Armed = false; motor.Stop(); }
+    protected override void OnDeath() { Armed = false; Lit = false; motor.Stop(); }
 }
 
 
