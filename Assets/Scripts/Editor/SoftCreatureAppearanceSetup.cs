@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -22,14 +22,14 @@ public static class SoftCreatureAppearanceSetup
         {
             const int rows=12,sides=20;int start=v.Count;
             for(int y=0;y<=rows;y++)for(int x=0;x<=sides;x++){float p=Mathf.PI*y/rows,a=Mathf.PI*2*x/sides;Add(centre+Vector3.Scale(scale,new Vector3(Mathf.Sin(p)*Mathf.Cos(a),Mathf.Cos(p),Mathf.Sin(p)*Mathf.Sin(a))),kind,weight,phase);}
-            for(int y=0;y<rows;y++)for(int x=0;x<sides;x++){int i=start+y*(sides+1)+x;Quad(i,i+1,i+sides+1,i+sides+2,material);}
+            for(int y=0;y<rows;y++)for(int x=0;x<sides;x++){int i=start+y*(sides+1)+x;Quad(i+1,i,i+sides+2,i+sides+1,material);}
         }
         public void Tube(Func<float,Vector3> path,Func<float,float> radius,int material,int kind,Func<Vector3,float> weight,int rows=20,int sides=8,float phase=0)
         {
             int start=v.Count;
             for(int y=0;y<=rows;y++){float t=y/(float)rows;Vector3 p=path(t);var tangent=(path(Mathf.Min(1,t+.005f))-path(Mathf.Max(0,t-.005f))).normalized;Vector3 u=Vector3.Cross(tangent,Vector3.up).normalized;if(u.sqrMagnitude<.01f)u=Vector3.right;var w=Vector3.Cross(tangent,u).normalized;
                 for(int x=0;x<=sides;x++){float a=x*Mathf.PI*2/sides;Add(p+radius(t)*(u*Mathf.Cos(a)+w*Mathf.Sin(a)),kind,weight(p),phase);}}
-            for(int y=0;y<rows;y++)for(int x=0;x<sides;x++){int i=start+y*(sides+1)+x;Quad(i,i+1,i+sides+1,i+sides+2,material);}
+            for(int y=0;y<rows;y++)for(int x=0;x<sides;x++){int i=start+y*(sides+1)+x;Quad(i+1,i,i+sides+2,i+sides+1,material);}
         }
         public void Slime()
         {

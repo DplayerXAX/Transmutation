@@ -1,0 +1,4 @@
+Front: central front-neck yellow pixels=13999
+Side: central front-neck yellow pixels=6326
+Back: central front-neck yellow pixels=0
+PASS front bead row visible; body hides central bead row from back

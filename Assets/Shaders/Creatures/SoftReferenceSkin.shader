@@ -7,6 +7,9 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
   _Glow("Soft Emission",Range(0,1))=.18
   _SurfaceOpacity("Surface Opacity",Range(.3,1))=1
   _SlimeSoftness("Slime Edge Softness",Range(0,1))=0
+  _GelSheen("Bubble Sheen",Range(0,2))=0
+  _GelRimColor("Bubble Rim Color",Color)=(1,.65,.92,1)
+  [HideInInspector] _Cull("Cull",Float)=0
   [HideInInspector] _SrcBlend("Source Blend",Float)=1
   [HideInInspector] _DstBlend("Destination Blend",Float)=0
   [HideInInspector] _ZWrite("Depth Write",Float)=1
@@ -18,7 +21,7 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
  Tags {"LightMode"="UniversalForward"}
- Cull Off
+ Cull [_Cull]
  Blend [_SrcBlend] [_DstBlend]
  ZWrite [_ZWrite]
  HLSLPROGRAM
@@ -28,8 +31,8 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float4 _BaseColor,_HighlightColor;
- float _Gloss,_Glow,_SurfaceOpacity,_SlimeSoftness;
+ float4 _BaseColor,_HighlightColor,_GelRimColor;
+ float _Gloss,_Glow,_SurfaceOpacity,_SlimeSoftness,_GelSheen;
  CBUFFER_END
  UNITY_INSTANCING_BUFFER_START(SoftMotion)
  UNITY_DEFINE_INSTANCED_PROP(float,_MotionClock)
@@ -71,7 +74,14 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  float3 ambient=max(SampleSH(n),float3(.28,.28,.32));
  float3 color=_BaseColor.rgb*(ambient*.65+.36+diffuse*.3+_Glow)+_HighlightColor.rgb*(spec*.8+rim*.16);
  color+=_HighlightColor.rgb*rim*.16*_SlimeSoftness;
- return half4(color,lerp(_SurfaceOpacity,1,rim*.75));
+ // View-dependent clearcoat and broad reflection lobes keep the gel readable in a dark world.
+ float fresnel=pow(1-saturate(dot(n,view)),2.5);
+ float3 reflected=reflect(-view,n);
+ float reflection=pow(saturate(dot(reflected,normalize(float3(-.35,.8,.48)))),18);
+ float glint=pow(saturate(dot(n,normalize(view+float3(-.5,.8,.35)))),85);
+ float pearlescent=.5+.5*sin(dot(n,view)*9+reflected.y*3);
+ color+=_GelSheen*(_GelRimColor.rgb*fresnel*.65+_HighlightColor.rgb*(reflection*.55+glint*1.4)+lerp(float3(.18,.07,.25),float3(.08,.22,.3),pearlescent)*fresnel*.2);
+ return half4(color,lerp(_SurfaceOpacity,1,fresnel*.85));
  }
  ENDHLSL
  }

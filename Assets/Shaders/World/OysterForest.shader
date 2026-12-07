@@ -128,8 +128,8 @@ Shader "Capstone/World/Midnight Bubble Oyster"
                     half rim=smoothstep(1-_CapRimWidth-max(fwidth(radius),.001),1-_CapRimWidth,radius);
                     color=lerp(color,_CapRimColor.rgb*(1+_CapRimGlow),rim);
                     opacity=lerp(opacity,1,max(rim,highlight*_HighlightStrength));
-                    // Fill the upper surface when seen from above; retain the underside's glass treatment.
-                    opacity=max(opacity,_TopSurfaceOpacity*smoothstep(-.05,.08,view.y));
+                    // The outward upper skin is solid at every viewing angle; only the separate underside uses glass opacity.
+                    opacity=max(opacity,_TopSurfaceOpacity);
                 }
                 float fade=smoothstep(_DepthNear,max(_DepthNear+1,_DepthFar),distance(GetCameraPositionWS(),i.positionWS));
                 color=lerp(color,color*_FarTint.rgb,fade*_DepthFadeStrength);

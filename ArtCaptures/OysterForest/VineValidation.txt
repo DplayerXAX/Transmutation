@@ -1,1 +1,1 @@
-PASS saved/runtime vine meshes and LOD ownership: active=221, total=500, active links=31. Soft creature appearance validation PASS.
+PASS saved/runtime vine meshes and LOD ownership: active=239, total=500, active links=118. Soft creature appearance validation PASS.

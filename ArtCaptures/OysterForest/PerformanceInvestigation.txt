@@ -1,0 +1,28 @@
+Scene_World performance investigation (Unity Editor, Direct3D11, sampled player view)
+
+These are Editor CPU samples, not standalone-build FPS or GPU timings. Runs vary with creature/streaming activity. Inclusive profiler timings overlap and must not be added.
+
+Controlled comparisons:
+Original vines visible / hidden
+  Phase 0: mean main 90.24 ms; median 87.55 ms; mean draw calls 34441; mean triangles 39190932
+  Phase 1: mean main 92.29 ms; median 89.30 ms; mean draw calls 34254; mean triangles 38061236
+Duplicate preview camera enabled / disabled
+  Phase 0: mean main 95.65 ms; median 94.24 ms; mean draw calls 34344; mean triangles 39604008
+  Phase 1: mean main 84.76 ms; median 82.03 ms; mean draw calls 24210; mean triangles 27695863
+After changes: normal / oyster outlines hidden / all oyster renderers hidden
+  Phase 0: mean main 68.00 ms; median 66.79 ms; mean draw calls 24156; mean triangles 26714452
+  Phase 1: mean main 66.86 ms; median 66.20 ms; mean draw calls 23634; mean triangles 24228767
+  Phase 2: mean main 66.70 ms; median 66.92 ms; mean draw calls 22516; mean triangles 20199191
+
+Findings and changes:
+- One mistakenly retained Continuous vine preview camera rendered alongside Main Camera. Removed the owned temporary object and saved Scene_World.
+- Vines previously held 5,886,954 full-detail triangles with no distant simplification and regenerated runtime meshes. New baked geometry is 2,141,952 near / 531,200 far triangles, including added forks; persistent meshes are reused in Play.
+- At this player view, hiding vines or oyster rendering changes steady main-thread cost only slightly. Forest density alone is not the demonstrated main bottleneck.
+- The short 15-frame CPU profile shows Main Thread 68.91 ms, PlayerLoop 39.42 ms and EditorLoop 27.21 ms. RenderLoop.ScheduleDraw is 22.55 ms inclusive, URP camera rendering 14.63 ms inclusive, Submit 12.44 ms inclusive.
+- Script Update is 8.66 ms and script FixedUpdate 7.74 ms in that capture; physics fixed update 4.31 ms. Individual inclusive callbacks include Creature.Update 3.43 ms, BoneKiln.Update 1.32 ms, BirdFlockManager.FixedUpdate 1.29 ms, GlowBee.FixedUpdate 1.01 ms, ErosiveFluidSystem.FixedUpdate 0.85 ms, OysterCapPlatform.FixedUpdate 0.65 ms.
+- Renderer snapshot: 25,740 renderers under active objects, including both LODs; this is not the same as simultaneously visible renderers. Render counters are about 23,700-24,200 draw calls after camera cleanup. The heavy submission load is scene-wide.
+- No broad gameplay simulation/LOD density changes were made to unrelated species or world regions. Those need separate profiling/optimization if pursuing a higher frame-rate target.
+
+Verification: all profiling hide/enable experiments restored automatically; Profiler enabled state restored to false. Runtime vine mesh reuse and bridge streaming pass. No standalone build, comprehensive GPU profile or all-camera-position benchmark was run.
+
+Raw evidence: VinePerformanceBefore.csv, DuplicateCameraPerformance.csv, VinePerformanceAfter.csv, ForestRenderPerformance.csv, ScriptPerformance.txt, FrameCostBreakdown.txt, SpringVineValidation.txt, SpringVineRuntimeValidation.txt.

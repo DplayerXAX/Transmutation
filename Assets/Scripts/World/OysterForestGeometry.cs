@@ -18,7 +18,10 @@ public static class OysterForestGeometry
         float stemHeight = height - height * RadiusRatio * width * DomeHeight;
         float level = LayerLevel(layer,layers,giant);
         var at = Spine(foot, stemHeight, variant * 2.399963f + bearing, level);
-        if (giant && layer < layers - 1) { float angle = variant * 2.399963f + bearing + layer * (123 + variant % 5 * 6) * Mathf.Deg2Rad; at += new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle)) * StalkRadius(stemRadius,level,true) * .90f; }
+        if (layer < layers - 1) {
+            float angle = variant * 2.399963f + bearing + layer * (123 + variant % 5 * 6) * Mathf.Deg2Rad;
+            at=StalkSurfacePoint(foot,height,stemRadius,variant,layers,width,bearing,level,angle,giant,-stemRadius*.18f);
+        }
         return at;
     }
 
@@ -70,7 +73,6 @@ public static class OysterForestGeometry
         float phase = variant * 2.399963f + bearing;
         float capRadius = height * RadiusRatio * widthScale;
         float stemHeight = height - capRadius * DomeHeight;
-        Vector3 At(float t) => Spine(foot, stemHeight, phase, t);
         if (!crown)
         {
             // Continuous fleshy stalk: a swollen foot, a slim neck, and subtle longitudinal fibres.

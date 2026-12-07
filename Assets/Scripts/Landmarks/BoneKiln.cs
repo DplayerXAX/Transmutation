@@ -142,6 +142,8 @@ public sealed class BoneKiln : MonoBehaviour
     private Material floraMaterial;
     private Material ribMaterial;
     private MaterialPropertyBlock glowBlock;
+    private float appliedSurfaceWarmth = float.NaN;
+    private int appliedSurfaceRendererCount = -1;
     private Vector3 heartPoint;
     private KilnBubbleNest heartNest;
     private float heatTarget, nextHeatCheck, warmTimer;
@@ -1297,6 +1299,10 @@ public sealed class BoneKiln : MonoBehaviour
         float target = Mathf.Clamp01(heatTarget + fireWarmth);
         warmth = Mathf.MoveTowards(warmth, target, Mathf.Max(0f, deltaTime) * (target > warmth ? 0.25f : 0.08f));
 
+        // Keep heat simulation live; only skip identical visual writes after every surface was initialized.
+        if (warmth == appliedSurfaceWarmth && boneRenderers.Count == appliedSurfaceRendererCount) return;
+        appliedSurfaceWarmth = warmth;
+        appliedSurfaceRendererCount = boneRenderers.Count;
         if (glowBlock == null) glowBlock = new MaterialPropertyBlock();
         foreach (Renderer renderer in boneRenderers)
         {

@@ -26,18 +26,21 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _DstBlend: 10
+    - _Cull: 0
+    - _DstBlend: 0
+    - _GelSheen: 0.2
     - _Gloss: 0.9
     - _Glow: 0.18
     - _MotionAmount: 1
     - _MotionClock: 0
     - _SlimeSoftness: 1
-    - _SrcBlend: 5
+    - _SrcBlend: 1
     - _SurfaceOpacity: 1
     - _Travel: 0
-    - _ZWrite: 0
+    - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.96, g: 1, b: 0.72, a: 1}
+    - _GelRimColor: {r: 1, g: 0.65, b: 0.92, a: 1}
     - _HighlightColor: {r: 0.85, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

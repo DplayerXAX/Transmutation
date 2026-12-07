@@ -87,3 +87,8 @@ saved terrain (Editor/BoneScarSetup.cs). The shape and a backup of the changed t
 of the Bone Kiln object; Remove Ground Scar puts the terrain back. In Play mode the scar glows along its floor, grows
 inner-world decor on its walls and down the shaft, and fire bubbles rise from vents deep in it (her nests on the open
 ground switch off). Toggles: `dress`, `bubblesFromCrack`, counts of vents and growths.
+
+
+### Bone mother heat-color update cost
+
+`BoneKiln.StepHeat` still updates fuel, warmth and heat-source queries on the original schedule. Surface colors are applied on the first update, when warmth changes, or when the bone renderer count changes; an unchanged state reuses its existing property blocks. This avoids traversing and rewriting every cold bone's material colors each frame. Cold initialization, unchanged-state skipping, warming and cooling color restoration are checked in `ArtCaptures/OysterForest/HeatColorCacheValidation.txt`. The change does not throttle rib movement, heat consumption, awakening or carry/capture logic.

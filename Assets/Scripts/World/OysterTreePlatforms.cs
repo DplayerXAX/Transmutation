@@ -68,6 +68,8 @@ public sealed class OysterTreePlatforms : MonoBehaviour
         }
         for(int i=0;i<2;i++)old[i].renderers=replacements[i].ToArray();
         group.SetLODs(old);group.RecalculateBounds();
+        var top=tree.GetComponentsInChildren<OysterCapPlatform>(true);
+        foreach(var cap in top)if(cap.TopLayer){tree.gameObject.AddComponent<OysterStalkJunction>().Initialize(group,cap.transform);break;}
     }
     void Centre(Mesh mesh,Vector3 pivot){var v=mesh.vertices;for(int i=0;i<v.Length;i++)v[i]-=pivot;mesh.vertices=v;mesh.RecalculateBounds();owned.Add(mesh);}
     void OnDestroy(){foreach(var mesh in owned)if(mesh)Destroy(mesh);owned.Clear();if(installed && --users==0 && friction){Destroy(friction);friction=null;}}

@@ -20,4 +20,4 @@ PASS Extreme sustained load stops at 70 degrees
 PASS Real oyster collision hull cooks and receives a top raycast
 PASS Dynamic body stands on actual oyster hull instead of falling through
 PASS Real collision weight produces gradual bending
-Measured supported load: tilt=16.38 degrees, probe y=0.275
+Measured supported load: tilt=15.65 degrees, probe y=0.359

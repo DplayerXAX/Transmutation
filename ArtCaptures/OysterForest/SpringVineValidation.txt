@@ -1,0 +1,6 @@
+PASS all 500 trunk helices advance monotonically without angular reversals
+PASS per-instance near wrap assets unique; unequal braid radii; baked LODs present
+PASS 62 sampled near/far meshes closed and finite
+near triangles=2499996, far triangles=622376
+bridges=216, connected giants=8
+palette counts=0:111,1:90,2:110,3:104,4:85

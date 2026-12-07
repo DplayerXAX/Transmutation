@@ -1,0 +1,3 @@
+PASS 30 sampled vine meshes have finite vertices and closed triangle-edge topology
+Saved trees=500, bridges=121, receiving=99
+PASS gel body depth writes before pearls; skin shader compiles

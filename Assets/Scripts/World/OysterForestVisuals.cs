@@ -201,8 +201,9 @@ public sealed class OysterForestVisuals : MonoBehaviour
                 foreach (var outline in filter.GetComponentsInChildren<MeshFilter>(true))
                     if (outline != filter && outline.name.StartsWith("Tree brown outline", System.StringComparison.Ordinal)) outline.sharedMesh = mesh;
             }
-            p.tree.height = p.localHeight;
-            p.tree.center = p.localFoot + Vector3.up * p.localHeight * .5f;
+            // Keep the simple trunk collider below the filled cap instead of projecting through its centre.
+            p.tree.height = Mathf.Max(p.stemRadius*2,p.localHeight*(1-OysterForestGeometry.RadiusRatio*p.width*(OysterForestGeometry.DomeHeight+.09f))-p.stemRadius);
+            p.tree.center = p.localFoot + Vector3.up * p.tree.height * .5f;
             p.tree.radius = p.stemRadius;
             if(p.giant)p.tree.enabled=false;
             if (OysterForestSettings.Current.solidCaps)

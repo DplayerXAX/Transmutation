@@ -1,0 +1,1 @@
+PASS 32 live vine meshes: closed seams/tips and no visible connection to inactive endpoints. Full oyster physics validation PASS.

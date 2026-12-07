@@ -1,0 +1,1 @@
+PASS 144 side-cap junctions across 24 normal/giant shapes and both LODs: cap tails embedded in actual stalk skin.

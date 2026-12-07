@@ -1,0 +1,1 @@
+Saved vines: 500; bridges=208; 2-strand=164; 3-strand=142; palette variants=1,2,0; giant proportional thickness range=0.08979616..0.1125296

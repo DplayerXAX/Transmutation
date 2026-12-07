@@ -79,7 +79,7 @@ Material:
     - _SwaySpeed: 0.7
     - _TopSurfaceOpacity: 1
     - _UndersideOpacity: 0.4
-    - _ZWrite: 0
+    - _ZWrite: 1
     m_Colors:
     - _CapCenterColor: {r: 0.025, g: 0.12, b: 0.19, a: 1}
     - _CapEdgeColor: {r: 0.22, g: 0.59, b: 0.7, a: 1}

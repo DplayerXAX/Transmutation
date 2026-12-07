@@ -1,0 +1,1 @@
+PASS cold initialization; unchanged heat skips redundant writes; warming updates; cooling restores original color.

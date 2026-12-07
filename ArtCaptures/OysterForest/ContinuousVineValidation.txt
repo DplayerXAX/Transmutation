@@ -1,0 +1,1 @@
+PASS 23 normal/giant vine meshes; 122872 finite vertices; every triangle edge belongs to exactly two faces (sealed tubes and tips, no open cuts).

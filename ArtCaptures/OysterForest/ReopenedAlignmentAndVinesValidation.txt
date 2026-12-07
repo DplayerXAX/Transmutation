@@ -1,0 +1,1 @@
+PASS reopened Scene_World: 794 individually aligned trees, 3176 unique persistent part meshes. PASS 24 saved vine meshes / 129226 vertices: sealed topology, no open edge or open tip.
