@@ -221,6 +221,13 @@ glow or dark.
 platforms and growing bouncy caps. See [MushroomREADME.md](MushroomREADME.md) for the look, the tree's
 Growth and Static controls, and the bake tools.
 
+**Skate Gecko** is picked up (RMB, or caught with LMB), then worn on the feet (put away in the inventory) to skate; riding it is the older way.
+See [SkateGeckoREADME.md](SkateGeckoREADME.md).
+
+**Thief Swift** (2026-12-06) is a small cave swift. It snatches one random creature from the player's hand or body,
+then sits on it at the far edge of its platform. Pick the loot up, poke the thief or hit it with a throw to get it
+back. It never eats what it took. See [ThiefSwiftREADME.md](ThiefSwiftREADME.md).
+
 **Ceiling BatBug** crawls on floors, walls and ceilings, serves as a moving handhold,
 and lays one replacement egg per lifetime. See [CeilingBatBugREADME.md](CeilingBatBugREADME.md)
 for controls, lifecycle, habitat tuning and setup.

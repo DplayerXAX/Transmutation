@@ -391,6 +391,13 @@ public enum FoodTag
     /// <summary>Worn creatures of the same kind apply once. Default: one per species. Return this to let each one stack.</summary>
     public virtual object WornInfluenceKind => GetType();
 
+    /// <summary>
+    /// Name of a BodyMounts special body part this creature always goes to when put away (the Skate Gecko: "Feet"),
+    /// instead of its slot's usual one. One creature per special part: another copy uses the slot's usual part, and
+    /// moves over when the special part is free again. Null = the slot's usual part.
+    /// </summary>
+    public virtual string SpecialMount => null;
+
     /// <summary>Whether this creature can currently be picked up.</summary>
     [Tooltip("Allow pickup even when the visible bounds exceed the carrier's maximum size. Carry permissions still apply.")]
     [SerializeField] private bool ignoreCarrySizeLimit;
@@ -435,6 +442,8 @@ public enum FoodTag
         CreatureThrower.ReleaseFlight(this);
         // Silk must release its movement claim before carry physics takes ownership.
         if (TryGetComponent<WebCapture>(out WebCapture webCapture)) webCapture.Release();
+        // Taking loot back from a Thief Swift: its hold lets go first.
+        if (TryGetComponent<ThiefGrip>(out ThiefGrip thiefGrip)) thiefGrip.Release();
         if (this is LeashBubble balloon) balloon.ReleaseLeash();
         if (this is TentacleCreature tentacle)
         {

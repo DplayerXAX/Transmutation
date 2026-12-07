@@ -12,6 +12,15 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
   (`pulseKick` 1 m/s) when it is below its target height. Between pulses it sinks slowly (`sinkSpeed` 0.25 m/s).
   The target height wanders inside `hoverHeight` (1.6–4.5 m above the floor), and it stays clear of ceilings.
   No gravity is used while it is alive.
+- **Ledge-shy (2026-12-06).** Free jellies stay over the ledge they are on.
+  - Ground more than `ledgeDrop` (4 m) below the hover band's top counts as a drop.
+  - With a drop 1.2 m ahead, it turns back.
+  - Already over a drop, it keeps the height it had above its last ground and drifts back there, if that is within
+    `ledgeReturnRadius` (8 m).
+  - A jelly that never had ground below (spawned over a pit) drifts as before.
+  - This keeps freed or dropped jellies on islands and ledges (for example a Thief Swift's loot).
+  - Checked on D5 of the Tutorial Hollow: pushed toward the lip at 1.2 m/s, it went at most 5.2 m from the centre and
+    stayed over the island for 20 s.
 - **LMB on it (free) — Startle.** It shoots a short way (about 1.7 m) along the way it is already drifting, or away
   from the poke if it is still (`selfDashSpeed` 4.5 m/s, easing out over `selfDashSeconds` 0.8 s).
 - **Carry.** Right mouse picks it up like other creatures. The arms trail from the hand.
@@ -40,6 +49,18 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
   settled on the body part, and stops the moment it comes back into the hand or leaves the body. Two worn jellies
   count once. Rising in a jump is unchanged; only the fall is slowed. See
   [Worn creatures and influence](../Movement/README.md#worn-creatures-and-influence).
+- **Worn on the Head** (since 2026-12-06, so the passive effect is visible). Put away, it always goes to the
+  `BodyMounts` special part **Head** (`SpecialMount => "Head"`), whichever slot it is in.
+  - There it floats small at a fixed spot above the head (since 2026-12-07; not tied to the view). Looking ahead it
+    is out of view. The player looks up to see it, and its canopy and light show plainly while it slows a fall.
+  - Checked: viewport y 3.4 looking ahead; centred in the view looking up 70 degrees.
+  - Its arms are hidden there, so they do not hang across the screen.
+  - If another jelly is already on the Head, it uses its slot's usual part until the Head is free.
+- **Canopy (the worn feedback).** It opens while the jelly holds the wearer's fall: worn, airborne, and falling faster
+  than 2.5 m/s.
+  - The bell spreads to about twice its width, flattens and strokes in a steady rhythm.
+  - Its arms show, and its light brightens to light the ground below (intensity up to about 1.9, range 8 m).
+  - `Canopy` (0..1) reads how open it is.
 
 ## How the dash moves the player
 

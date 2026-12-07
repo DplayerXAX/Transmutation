@@ -5,7 +5,7 @@ using UnityEngine;
 /// Teaches controls with signs written by droplet creatures (the same creatures as region titles), standing
 /// in the world rather than on the screen. While the player is inside this zone's box, each hint's sign is
 /// written at its own spot; when the player leaves, the signs scatter. A trigger-once sign (the default) is not
-/// written again on return; others are.
+/// written again on return; others are. A Keep Written sign, once written, stays standing after the player leaves.
 /// A hint with a dismiss action stops showing for good once the player has done that action (at any time
 /// this session, inside the zone or not).
 /// </summary>
@@ -27,6 +27,10 @@ public sealed class ControlHintZone : MonoBehaviour
         public Dismiss dismissOn = Dismiss.None;
         [Tooltip("Write this sign only the first time the player enters; after they leave it never comes back (this session).")]
         public bool triggerOnce = true;
+        [Tooltip("Once written, the sign stays: leaving the zone does not scatter it (a tutorial sign that should be " +
+                 "there to look back at). It is only taken down while the player is farther than the zone's Keep Radius, " +
+                 "and written again when they come back. Overrides Trigger Once after the first writing.")]
+        public bool keepWritten;
     }
 
     [Tooltip("The zone: a box this size, centred on this object, in its space.")]
@@ -34,6 +38,8 @@ public sealed class ControlHintZone : MonoBehaviour
     [Tooltip("Seconds inside before the signs are written, so passing a corner does not set them off.")]
     [Min(0f)] [SerializeField] private float settleTime = 0.5f;
     [SerializeField] private Hint[] hints = new Hint[0];
+    [Tooltip("Keep Written signs are taken down while the player is farther than this from them (m), to save the droplets' cost.")]
+    [Min(5f)] [SerializeField] private float keepRadius = 70f;
     [Tooltip("Droplet material; Resources/GlyphCreatures/MAT_GlyphGold when empty.")]
     [SerializeField] private Material material;
 
@@ -108,6 +114,15 @@ public sealed class ControlHintZone : MonoBehaviour
         insideTime = inside ? insideTime + Time.deltaTime : 0f;
         for (int i = 0; i < hints.Length; i++)
         {
+            // A kept sign, once written, stays while the player is anywhere near it (written again on return).
+            if (hints[i].keepWritten && written[i])
+            {
+                bool near = (transform.TransformPoint(hints[i].localPosition) - player.position).sqrMagnitude <= keepRadius * keepRadius;
+                bool keep = near && !IsDone(hints[i]);
+                if (keep && signs[i] == null) signs[i] = Write(hints[i]);
+                else if (!keep && signs[i] != null) { signs[i].Release(); signs[i] = null; }
+                continue;
+            }
             // A trigger-once sign that has been written and then left never comes back.
             bool spent = hints[i].triggerOnce && written[i] && signs[i] == null;
             bool want = inside && insideTime >= settleTime && !IsDone(hints[i]) && !spent;

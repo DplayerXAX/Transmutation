@@ -12,7 +12,7 @@ One huge block of ground with an underground cave carved out of it, built from t
 | A | Square niche cut into the south wall at x ≈ 12, z ≈ -18, its floor about 1 m below the cave floor nearby. |
 | B | Narrow neck (about 5 m) at x ≈ 39 where the floor steps up an 8 m, ~80° cliff, steep enough for `HandClimber` (needs > 55°). |
 | Chamber 2 | Raised room (floor ≈ 6) that hooks south and back west round a rock tongue. |
-| "...." | Assumed continuation: a tunnel from chamber 2's south edge ramps up (about 24°) and opens on the block top (y 30) near (52, -90). |
+| "...." | A tunnel from chamber 2's south edge. Since 2026-12-06 it no longer reaches the surface: it branches west at z ≈ -44 to area D, the Tutorial Hollow (below). The rest of the old tunnel is filled. |
 
 The block runs x -50…100, z -125…50, y -30…30. Point lights under `Sketch Marks` light each mark.
 
@@ -25,7 +25,7 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 | Area | Contents (under `Tutorial Contents`) |
 | --- | --- |
 | A | Control hint signs (`ControlHintZone` prefab instances, trigger once; see [ControlHints/README.md](../ControlHints/README.md)) at x 6, read facing east: `wasd`, then with a gap `plus key:SHIFT` (sprint), then `bar:SPACE` (jump). They go when the player leaves A. Two Fuzz, which join the player's chain on their own. |
-| B | Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one static Mushroom Tree (2.5 m bouncy cap you can jump onto; see [Mushrooms](../Creatures/MushroomREADME.md)). |
+| B | (2026-12-07: this zone had been moved into chamber 2 with its signs under the floor; it is switched off and the Hollow teaches pick up and use.) Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one static Mushroom Tree (2.5 m bouncy cap you can jump onto; see [Mushrooms](../Creatures/MushroomREADME.md)). |
 | C | One resting creature (`RestingCreature` prefab instance; see [Meditation](../Meditation/README.md#resting-creature)): left-click to sit, again to enter the reflection space. The saved scene still holds the legacy `WorldMapRestSite` marker until it is converted with Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene. |
 
 ## Setup
@@ -46,6 +46,63 @@ A separate hint zone beside the Area C resting creature shows a single rectangul
   the cave ground's palette and lighting with world-space contours on all faces, independent of the cave mesh.
   See [World shader setup and tuning](../World/README.md#shaders-assetsshadersworld).
 
+## Area D: the Tutorial Hollow
+
+Added 2026-12-06. A large open cavern (about 75 x 66 x 34 m) after chamber 2. The player drops 20 m from an overlook
+to its floor, then has to get back up past a mesa and a floating island to an exit ledge. Areas A–C can be finished
+with the keyboard only; the Hollow's exit needs creatures. It teaches LMB use, RMB pick-up and throw, carrying several
+creatures (slot switching) and the worn Cave Parachute, with kept droplet signs (round 3: pick up, use, switch, worn, throw). The layout, routes, measured numbers and the
+reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md).
+
+- **Terrain:** the `Tutorial AI Layout` layer, written from
+  `Assets/Terrain/Layers/Scene_Tutorial/TutorialHollow.layer.json` (44 stamps since round 3: cavern carve, floor hills, wall alcoves and buttresses, stalactites and stalagmites, a pillar stair up toward D0, boulders, an arch, old-tunnel fill, branch
+  tunnel, overlook, parachute nook, gecko pocket, glide island G, mesa, islands, D7 column/shelf, exit tunnel). Edit
+  the JSON and re-import; hand
+  work goes in `Tutorial Human Detail`.
+- **Contents:** the scene root `Tutorial Hollow Contents`, made by `Editor/TutorialHollowSetup.cs`. It holds:
+  - creatures: Bounce Shrooms (Age Rate 0, launch 24 m/s), Cave Parachutes, 3 static Mushroom Trees (cap 2 m,
+    launch 14), a Ceiling BatBug habitat with 5 adults on the D7 column, 4 Light Moths, a Skate Gecko in the
+    floor pocket under the overlook, and a Thief Swift on D5 (it steals one carried creature; see
+    [ThiefSwiftREADME.md](../Creatures/ThiefSwiftREADME.md));
+  - five kept hint signs at D0 and the landing floor, plus the D4 throw sign;
+  - point lights;
+  - glowing Scene_World decor (crystals, glow sacs) on D6 and in the exit tunnel, and WorldDecor pieces along the floor (round 3 replaced the unlit glow stones).
+- **Menus** (Tools > Capstone > Tutorial Cave > Hollow (Area D)):
+  - *Import Hollow Terrain Layer* replaces only that layer's stamps and rebuilds the preview.
+  - *Add Hollow Contents (Open Scene)* replaces `Tutorial Hollow Contents`. It needs the terrain's colliders, so run
+    the import first after a script reload.
+  - Then bake the chunk meshes (Level Editor) and save the scene.
+- **Verify (Play mode):** `TutorialHollowTestDriver.Run()` (Dev) drives the player with simulated W + Shift and real
+  pads. Its report goes to `Temp/TutorialHollowValidation/report.txt`.
+  - Last run (2026-12-06), all passed:
+    - jump 2.52 m; pad apex 10.4–10.7 m;
+    - floor → D4 and D4 → D5 with one pad each;
+    - D5 → D6 without a parachute falls short, including with the pad at the very lip (1.3 m short);
+    - a worn glide and a held dash at the apex both land on D6;
+    - the air dash is ready again after a pad landing;
+    - a put-away Cave Parachute rides on the Head, and its canopy opens fully while gliding;
+    - the glide island G (top -5.5, 17 m out from the overlook) is reached by a worn glide from D0, but not by a jump
+      plus a held dash;
+    - from G, a jump plus a held dash lands on D4.
+  - `Run()` switches the D5 Thief Swift off while it runs. `TutorialHollowTestDriver.RunThief()` checks the thief, the
+    shroom hard hit, the throw origin fix, ledge-shy jellies and the worn gecko's standing grip.
+  - After playtest 2 (2026-12-07): route 15 of 15 and thief 12 of 12 passed. D5 is now 1.5 m higher (top +2.5), and
+    the worn glide to D6 has 2.9 m to spare.
+  - Round 2 added "Route Glow Creatures" (jellies over G and D4, a moth on D4). See
+    [TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md) "Round 2".
+  - The driver moves the Hollow's creatures, so exit Play afterwards without saving.
+- **Checked in Play by observation:** nook parachutes stay in the nook for 60 s, BatBugs stay on the column below +5
+  and lay eggs, and the moths stay at the exit and on D5.
+- **Not verified:**
+  - riding a BatBug onto the D7 shelf (the grip needs a held mouse button);
+  - letting a moth go;
+  - the hint signs' readability;
+  - a full playthrough from area C.
+- **Known gaps:**
+  - throwing is optional: a thrown shroom did not knock the D7 shrooms down;
+  - the worn effect has no on-screen feedback (by design: the canopy over the head is the feedback);
+  - from the overlook, the exit glow is small.
+
 ## Level layers (since 2026-12-02)
 
 Scene_Tutorial is the first scene on the [Level Editor](../MarchingCubes/Layers/README.md) layers
@@ -56,7 +113,7 @@ Scene_Tutorial is the first scene on the [Level Editor](../MarchingCubes/Layers/
   `Assets/Terrain/Layers/Scene_Tutorial/`:
   1. **Tutorial Cave (from block)** holds one Volume stamp: an exact copy of `TutorialCaveBlock`'s shape on the
      same sample grid. Floors and ceilings matched the old meshes at 435 checked points (largest difference 0.000 m).
-  2. **Tutorial AI Layout** is empty, for AI JSON passes.
+  2. **Tutorial AI Layout** holds area D, the Tutorial Hollow (from `TutorialHollow.layer.json`, see above).
   3. **Tutorial Human Detail** is empty, for hand sculpting, stamps and placed objects.
 - Play loads `Scene_Tutorial_ChunkMeshes.bytes` (149 chunks in about 40 ms). Bake again from the Level Editor
   after edits, or the world is generated at Play start.
@@ -90,6 +147,6 @@ route, climbing B with `HandClimber`, and getting up the exit ramp.
 ## Known limits
 
 - The interior lighting is temporary point lights only; there is no audio or tutorial prompts yet.
-- The exit tunnel and the flat block top are assumptions; the sketch only shows that the cave continues.
+- The way to the surface (now through area D) and the flat block top are assumptions; the sketch only shows that the cave continues.
 - Plain `MonoBehaviour` generation on the main thread (about a few seconds); it does not use `ProceduralWorld`, so
   the sculpt brushes and erosion do not apply to this block.

@@ -217,6 +217,25 @@ Four slots; the selected slot is the hand.
   when there is no tool. These defaults live in `BodyMounts`, so every scene using this inventory gets them.
   Number keys use the same carry/stow and tentacle restrictions as scrolling, ignore wheel cooldown, and do not
   switch while left click is held, during blocked interactions/cutscenes/meditation, or while typing in the journal.
+- **Special body parts** (`specialMounts`). There are two defaults:
+  - **Feet**: under the soles, measured from the bottom of the player's body with `fromFeet`, always facing forward
+    with `faceForward`.
+  - **Head** (since 2026-12-07): a fixed spot 0.62 m above and 0.18 m in front of the eye, fitted to 0.16 m. It turns
+    with the body's yaw only, not the view. Looking ahead it is out of view; the player looks up (about 60 degrees) to
+    see it. It is never hidden for blocking the view (`alwaysVisible`).
+    - The first Head (2026-12-06) was `viewLocked` at the top edge of the view. The owner found it too close and moving
+      with the view. A Head saved with those old values gets the new default at Awake.
+    - `viewLocked` (placed in the view's frame, pitch included) still exists, but no default part uses it.
+
+  A saved list that lacks a default part (saved before that part existed) gets it at Awake, by name. A creature whose `Creature.SpecialMount`
+  names one goes there when put away instead of its slot's usual part; it keeps its slot and dot. Only one creature
+  per special part: another copy goes to its slot's usual part and moves over when the special part is free.
+  `MountNameOf(slot)` reports which part a slot's creature is on. Used by the Skate Gecko (worn on the feet = skating) and the Cave Parachute (worn on the head, where its
+  canopy is seen).
+
+  `TakeAway(slot)` (2026-12-06) removes a creature slot's creature from the player. Taken from the hand, it is dropped.
+  Taken from the body, it comes back to full size with its carry ended. It never touches the tool slot. Used by the
+  Thief Swift.
 
 Number shortcuts checked in Play mode (2026-12-03): 28 assertions covered top-row/numpad 1–4, ignoring 5 without a
 tool, equipping/retrieving the optional tool with 5, and putting it away by selecting a creature slot. Compilation passed.
@@ -259,6 +278,9 @@ hand is held, not worn, and has no influence. The hand is how you use it, and th
 - **Current influences:** Cave Parachute worn: the fall speeds up half as fast (`FallSpeed` ×0.5) and tops out at
   6 m/s (`MaxFallSpeed`). Mushroom
   Essence eaten makes jumps stronger (`Jump`) for a while.
+- **Worn effects that are not influence:** a Skate Gecko worn (on the Feet) turns on `PlayerSkateShoes` from
+  `OnWornStarted` / `OnWornEnded` (`WearGecko` / `TakeOffGecko`), because skating is a whole movement mode, not a
+  multiplier. Skating stays on while any gecko is worn. See [SkateGeckoREADME.md](../Creatures/SkateGeckoREADME.md).
 - Scenes without `BodyMounts` (Scene_Yoyo) have no worn creatures. The collector looks for one about once a second.
 - Checked by **Tools > Creatures > Cave Parachute > Validate (Play Mode)**. It checks held vs worn fall, that two
   worn count once, taking one back into the hand, and a worn one destroyed. In Scene_Yoyo it adds a temporary BodyMounts.
@@ -269,6 +291,8 @@ RMB charge scales launch speed from `minimumThrowSpeed` (4 m/s) to `throwSpeed` 
 `Throw(float charge01)` accepts clamped normalized charge; `Throw()` remains a maximum-strength launch.
 Usable creatures retain LMB abilities. Throwing the tentacle retracts anchors; tapping still places its bridge.
 `debugShowThrowTrajectory` is off by default and skips preview creation and calculation until enabled.
+A flight step whose sweep starts already touching something hits where the step starts (2026-12-06). Before, Unity's
+zero-distance hit point (0,0,0) landed such throws at the world origin (seen in Tutorial Hollow playtest 2).
 The HUD shows charge percentage through `IsChargingThrow` and `ThrowCharge01` on the carrier.
 
 **PlayerCreatureInteractor**

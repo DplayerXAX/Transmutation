@@ -102,6 +102,18 @@ public sealed class BounceShroom : Creature
             SetRemainingAge(Age * Random.Range(1f - lifespanJitter, 1f + lifespanJitter));
     }
 
+    [Header("Hard Hit")]
+    [Tooltip("A creature striking it at least this fast (a throw) expands it where it is, as LMB does. 0 = never.")]
+    [Min(0f)] [SerializeField] private float hardHitSpeed = 9f;
+    public override float MinimumImpactSpeed => hardHitSpeed > 0f ? hardHitSpeed : float.PositiveInfinity;
+
+    public override void ReceiveImpact(CreatureImpact impact)
+    {
+        // Only a hit by another creature; a shroom that is itself thrown at a wall stays compact.
+        if (hardHitSpeed <= 0f || impact.OtherCreature == null || IsCarried || currentState != ShroomState.Compact) return;
+        ReceiveInteraction(new CreatureInteraction(impact.OtherCreature.gameObject, impact.Point, -impact.Normal));
+    }
+
     public override void ReceiveInteraction(CreatureInteraction interaction)
     {
         if (!isActiveAndEnabled || !SimulationEnabled || platform == null ||

@@ -35,6 +35,11 @@ public sealed class CaveParachute : Creature
     [Tooltip("Slow sinking speed between pulses.")]
     [SerializeField] private float sinkSpeed = 0.25f;
     [SerializeField] private float obstacleLook = 1.6f;
+    [Tooltip("Ledge-shy: ground further below than the hover band's top plus this counts as a drop. A free jelly turns back " +
+             "from a drop ahead, and one already over a drop holds its height and drifts back to where it last had ground " +
+             "(within Ledge Return Radius). Keeps freed or dropped jellies over the ledge they were on. 0 = off.")]
+    [SerializeField, Min(0f)] private float ledgeDrop = 4f;
+    [SerializeField, Min(0f)] private float ledgeReturnRadius = 8f;
 
     [Header("Startle dash (LMB, not carried)")]
     [SerializeField] private float selfDashSpeed = 4.5f;
@@ -72,6 +77,9 @@ public sealed class CaveParachute : Creature
     public static Color EyeTint => EyeColor;
 
     private Rigidbody body;
+    private Vector3 lastGround;
+    private float lastGroundFloorY;
+    private bool hasGround;
     private float seed, pulseTimer, pulse, readyAt, lastSelfDash = -10f, yaw;
     private Vector3 lastWind, selfDashDir;
     private float selfDashStart = -10f;
@@ -91,6 +99,21 @@ public sealed class CaveParachute : Creature
     public bool AirDashReady => airDashReady;
 
     public override bool IgnoreCarrySizeLimit => true;
+
+    /// <summary>Put away, it floats at a fixed spot above the head (BodyMounts special part "Head"); look up to see it.</summary>
+    public override string SpecialMount => "Head";
+
+    /// <summary>0..1: how open the canopy is. It opens while worn and holding the wearer's fall.</summary>
+    public float Canopy => canopy;
+    private float canopy, baseScale;
+    private MeshRenderer strandRenderer;
+
+    void UpdateCanopy(float dt)
+    {
+        var player = IsWorn && !IsDead && Carrier != null ? Carrier.PlayerController : null;
+        bool holding = player != null && player.Body != null && !player.Grounded && player.Body.linearVelocity.y < -2.5f;
+        canopy = Mathf.MoveTowards(canopy, holding ? 1f : 0f, dt * (holding ? 5f : 2.5f));
+    }
 
     /// <summary>
     /// Worn on the body it acts as a parachute: the fall speeds up half as fast and tops out at wornMaxFallSpeed.
@@ -113,6 +136,7 @@ public sealed class CaveParachute : Creature
         SetCreatureName("Cave Parachute");
         SetFoodAndDiet(FoodTag.Meat, FoodTag.None);
         body = GetComponent<Rigidbody>();
+        baseScale = transform.lossyScale.y;
         body.isKinematic = false;
         body.useGravity = false;
         body.mass = 0.3f;
@@ -228,6 +252,8 @@ public sealed class CaveParachute : Creature
         }
         Vector3 h = Flat(v);
         Vector3 look = h.sqrMagnitude > 0.0004f ? h.normalized : Flat(steer).normalized;
+        float floor = Probe(pos, Vector3.down, 15f);
+        bool overDrop = LedgeShy(pos, floor, look, ref steer);
         if (look.sqrMagnitude > 0.5f && Physics.SphereCast(pos, 0.2f * size, look, out RaycastHit wall, obstacleLook, ~0, QueryTriggerInteraction.Ignore)
             && !wall.collider.transform.IsChildOf(transform))
             steer += Flat(wall.normal).normalized * 2.5f;
@@ -237,7 +263,6 @@ public sealed class CaveParachute : Creature
 
         // Height: pulse up when below its wandering target height, sink slowly otherwise.
         float vy = v.y;
-        float floor = Probe(pos, Vector3.down, 15f);
         float roof = Probe(pos, Vector3.up, 4f);
         float target = Mathf.Lerp(hoverHeight.x, hoverHeight.y, Mathf.PerlinNoise(seed + 31f, t * 0.03f));
         if (floor < 0.7f * size) pulseTimer = Mathf.Min(pulseTimer, 0.1f);
@@ -245,7 +270,8 @@ public sealed class CaveParachute : Creature
         if (pulseTimer <= 0f)
         {
             pulseTimer = Random.Range(pulseInterval.x, pulseInterval.y);
-            bool wantsUp = float.IsInfinity(floor) ? vy < -0.15f : floor < target;
+            // Over a drop next to its ledge it keeps the height it had above that ledge.
+            bool wantsUp = overDrop ? pos.y - lastGroundFloorY < target : float.IsInfinity(floor) ? vy < -0.15f : floor < target;
             if (wantsUp && roof > 1f * size)
             {
                 vy = Mathf.Max(vy, 0f) + pulseKick;
@@ -257,6 +283,32 @@ public sealed class CaveParachute : Creature
         if (roof < 0.6f * size) vy = Mathf.Min(vy, -0.2f);
         vy = Mathf.Clamp(vy, -maxVerticalSpeed, maxVerticalSpeed);
         return new Vector3(h.x, vy, h.z);
+    }
+
+    /// <summary>Ledge-shy steering (see ledgeDrop). Returns true when it is over a drop beside remembered ground.</summary>
+    bool LedgeShy(Vector3 pos, float floor, Vector3 look, ref Vector3 steer)
+    {
+        if (ledgeDrop <= 0f) return false;
+        float dropBelow = hoverHeight.y + ledgeDrop;
+        if (!float.IsInfinity(floor) && floor <= dropBelow)
+        {
+            lastGround = pos;
+            lastGroundFloorY = pos.y - floor;
+            hasGround = true;
+            // A drop just ahead: turn back before going over it.
+            if (look.sqrMagnitude > 0.5f)
+            {
+                float ahead = Probe(pos + look * 1.2f, Vector3.down, 15f);
+                float aheadFloorY = pos.y - ahead;
+                if (float.IsInfinity(ahead) || lastGroundFloorY - aheadFloorY > ledgeDrop) steer -= look * 2f;
+            }
+            return false;
+        }
+        if (!hasGround) return false;
+        Vector3 back = Flat(lastGround - pos);
+        if (back.magnitude > ledgeReturnRadius) { hasGround = false; return false; }
+        steer += back.normalized * 2f;
+        return true;
     }
 
     float Probe(Vector3 from, Vector3 dir, float range)
@@ -652,6 +704,7 @@ public sealed class CaveParachute : Creature
         strandMesh.normals = normals;
         go.AddComponent<MeshFilter>().sharedMesh = strandMesh;
         var r = go.AddComponent<MeshRenderer>();
+        strandRenderer = r;
         r.sharedMaterial = jellyMaterial;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         strandsPlaced = false;
@@ -679,15 +732,24 @@ public sealed class CaveParachute : Creature
         visual.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         // Bell stroke: the mantle squeezes in and stretches on a pulse, then relaxes.
+        UpdateCanopy(dt);
         float squeeze = Mathf.Sin(Mathf.Clamp01(pulse) * Mathf.PI * 0.5f);
+        // Holding a fall, the canopy strokes in a steady rhythm.
+        squeeze = Mathf.Lerp(squeeze, 0.5f + 0.5f * Mathf.Sin(Time.time * 6f), canopy);
         float breathe = 0.03f * Mathf.Sin(Time.time * 1.3f + seed);
-        mantle.localScale = new Vector3(1f - 0.2f * squeeze + breathe, 1f + 0.1f * squeeze, 1f - 0.2f * squeeze + breathe);
+        float spread = 1f + 0.9f * canopy;
+        mantle.localScale = new Vector3((1f - 0.2f * squeeze + breathe) * spread, (1f + 0.1f * squeeze) * (1f - 0.3f * canopy), (1f - 0.2f * squeeze + breathe) * spread);
 
         float life = IsDead ? 0.25f : 1f;
         jellyMaterial.SetFloat("_Pulse", squeeze);
         jellyMaterial.SetFloat("_Opacity", 0.6f * life);
         SetGlow(eyeMaterial, EyeColor * (IsDead ? 0.2f : 1.6f + squeeze));
-        if (glow != null) glow.intensity = IsDead ? 0f : 0.45f + 0.5f * squeeze;
+        if (glow != null)
+        {
+            // An open canopy lights the ground the wearer is gliding down to.
+            glow.intensity = IsDead ? 0f : Mathf.Lerp(0.45f + 0.5f * squeeze, 1.5f + 0.4f * squeeze, canopy);
+            glow.range = Mathf.Lerp(3.5f * size, 8f, canopy);
+        }
 
         StepStrands(dt, squeeze);
     }
@@ -695,16 +757,23 @@ public sealed class CaveParachute : Creature
     void StepStrands(float dt, float squeeze)
     {
         if (strands == null) return;
+        // Riding over the head the arms would hang across the view: they show only while the canopy is open.
+        if (strandRenderer != null) strandRenderer.enabled = !IsWorn || canopy > 0.2f;
         Camera cam = Camera.main;
         Vector3 camPos = cam != null ? cam.transform.position : transform.position + Vector3.back * 5f;
         Vector3 squeezeScale = new Vector3(1f - 0.25f * squeeze, 1f + 0.1f * squeeze, 1f - 0.25f * squeeze);
         Matrix4x4 toLocal = strandRoot.worldToLocalMatrix;
         float time = Time.time;
+        // Put away, the body is shrunk: arms shrink with it. Over the head they drape back, out of the view.
+        float shrink = baseScale > 0f ? Mathf.Clamp(transform.lossyScale.y / baseScale, 0.05f, 1f) : 1f;
+        Vector3 drape = Vector3.zero;
+        if (IsWorn && Carrier != null && Carrier.PlayerController != null && Carrier.PlayerController.Orientation != null)
+            drape = -Carrier.PlayerController.Orientation.forward * (2.5f * (1f - canopy));
         for (int s = 0; s < strands.Length; s++)
         {
             var st = strands[s];
             Vector3 root = visual.TransformPoint(Vector3.Scale(st.anchor, squeezeScale));
-            float seg = st.length / (StrandPoints - 1);
+            float seg = st.length * shrink / (StrandPoints - 1);
             if (!strandsPlaced || (st.pos[0] - root).sqrMagnitude > 9f)
                 for (int p = 0; p < StrandPoints; p++) st.pos[p] = st.prev[p] = root + Vector3.down * seg * p;
 
@@ -716,7 +785,7 @@ public sealed class CaveParachute : Creature
                 st.prev[p] = st.pos[p];
                 // Weak sag plus a slow sideways undulation that grows towards the tip.
                 Vector3 sway = new Vector3(Mathf.Sin(time * 0.9f + st.phase + k * 3f), 0f, Mathf.Cos(time * 0.7f + st.phase * 1.3f + k * 2.5f)) * (0.35f * k);
-                st.pos[p] += vel + (Vector3.down * 1.6f + sway) * dt * dt;
+                st.pos[p] += vel + (Vector3.down * 1.6f + sway + drape) * dt * dt;
             }
             for (int iter = 0; iter < 3; iter++)
                 for (int p = 1; p < StrandPoints; p++)
@@ -738,6 +807,7 @@ public sealed class CaveParachute : Creature
                 float w = st.ribbon
                     ? st.width * (1f - 0.55f * k) * (0.8f + 0.35f * Mathf.Sin(k * 9f + st.phase))
                     : st.width * (1f - 0.6f * k);
+                w *= shrink;
                 int v = (s * StrandPoints + p) * 2;
                 strandVerts[v] = toLocal.MultiplyPoint3x4(st.pos[p] - side * w);
                 strandVerts[v + 1] = toLocal.MultiplyPoint3x4(st.pos[p] + side * w);

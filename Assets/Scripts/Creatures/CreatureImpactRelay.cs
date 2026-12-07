@@ -102,6 +102,8 @@ public sealed class CreatureImpactRelay : MonoBehaviour
     /// <summary>Shared filtering and per-physics-step body-pair deduplication for both producers.</summary>
     internal static void Dispatch(Creature receiver, CreatureImpact impact)
     {
+        // A creature a Thief Swift holds is not hit itself: the thief is, and lets go of it.
+        if (receiver != null && receiver.TryGetComponent<ThiefGrip>(out var grip) && grip.IsHeld) receiver = grip.Thief;
         if (receiver == null || !receiver.CanReceiveImpact(impact)) return;
         var relay = receiver.GetComponent<CreatureImpactRelay>();
         if (relay == null) return;
