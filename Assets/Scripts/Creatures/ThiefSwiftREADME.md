@@ -10,6 +10,9 @@ so nothing is ever lost.
 - **Watch.** When the player comes within `noticeRadius` (7.5 m, level) and `noticeHeight` (3.5 m) of the roost's
   ground, carrying anything it can take, it turns to face them. Its head snaps about and its wings twitch for
   `watchSeconds` (2.6 s). Its amber light pulses brightly while it watches (`watchLightIntensity` 3), the warning.
+  - Since 2026-12-07 the warning only counts while the thief is in view: within 30 degrees of the middle of the
+    player's view, with no rock in between. A theft never starts from behind the player.
+  - If the player never looks at it, it still strikes after 4 × `watchSeconds`.
 - **Swoop and snatch.** It darts at the player's chest (8 m/s, a short arc). Within 1.1 m it takes **one creature at
   random from every creature slot**: the one in the hand or one put away on the body (`BodyMounts.TakeAway`).
   - **The reach (2026-12-07, owner: the theft has to be obvious).** Within `reachStart` (3.5 m) it slows to a third of

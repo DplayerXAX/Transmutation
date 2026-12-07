@@ -54,7 +54,7 @@ public sealed class ThiefSwift : Creature
     [Min(1f)] [SerializeField] private float flapRate = 22f;
 
     private State state = State.Roost;
-    private float stateTime;
+    private float stateTime, seenFor;
     private Vector3 roost, roostGround;
     private bool haveRoost;
     private ThiefGrip loot;
@@ -131,7 +131,10 @@ public sealed class ThiefSwift : Creature
             case State.Watch:
                 Face(toPlayer, dt, 8f);
                 if (!inZone || !HasSomethingToSteal()) { Enter(State.Roost); break; }
-                if (stateTime >= watchSeconds) { StartFlight(chest); Enter(State.Swoop); }
+                // Playtest 3: a theft from out of view was confusing. The warning only counts while the player can see it
+                // (near the middle of the view); if they never look, it still strikes after a long wait.
+                if (InPlayerView()) seenFor += dt;
+                if (seenFor >= watchSeconds || stateTime >= watchSeconds * 4f) { StartFlight(chest); Enter(State.Swoop); }
                 break;
             case State.Swoop:
                 flying = true;
@@ -276,7 +279,17 @@ public sealed class ThiefSwift : Creature
 
     // ---- Flight
 
-    private void Enter(State next) { state = next; stateTime = 0f; }
+    private void Enter(State next) { state = next; stateTime = 0f; seenFor = 0f; }
+
+    /// <summary>True when the thief is within 30 degrees of the middle of the player's view, with nothing in between.</summary>
+    private bool InPlayerView()
+    {
+        Camera cam = carrier != null && carrier.CarryCamera != null ? carrier.CarryCamera : Camera.main;
+        if (cam == null) return true;
+        Vector3 to = transform.position - cam.transform.position;
+        if (Vector3.Angle(cam.transform.forward, to) > 30f) return false;
+        return !Physics.Raycast(cam.transform.position, to.normalized, to.magnitude - 0.4f, 1 << 7, QueryTriggerInteraction.Ignore);
+    }
 
     private void FlyHome()
     {

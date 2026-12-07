@@ -227,6 +227,11 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
         yield return Bounce("D4 -> grove", floorShrooms[2], Ground(new Vector3(10.5f, -4f, -87.5f)), new Vector3(21f, 4f, -91f), null, r);
         report.AppendLine(r[0] > 3f ? "PASS  D4 -> D7 grove island with one pad" : "FAIL  D4 -> D7 grove island with one pad");
 
+        // Playtest 3: the D4 side terrace must not make floor -> D4 a plain jump (with the automatic pull-up).
+        Vector3 terrace = Ground(new Vector3(11.5f, -9f, -81f));
+        yield return Hop("terrace -> D4 plain jump", terrace + Vector3.up * 1.2f, new Vector3(6f, -5.35f, -86f), 7.2f, r);
+        report.AppendLine(r[0] < -6.5f ? $"PASS  D4 needs a pad even from its side terrace (terrace top {terrace.y:F1})" : $"FAIL  D4 reached from the terrace without a pad (terrace top {terrace.y:F1})");
+
         foreach (var t in FindObjectsByType<ThiefSwift>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) t.enabled = true;
         Finish();
     }
@@ -273,7 +278,7 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
         yield return new WaitForSeconds(1f);
         report.AppendLine($"thief roost {thief.transform.position}, ground under it {Ground(thief.transform.position)}");
 
-        Vector3 arrive = Ground(new Vector3(-3.5f, 1f, -93f)) + Vector3.up * 1.1f;
+        Vector3 arrive = Ground(new Vector3(-3f, 1f, -97f)) + Vector3.up * 1.1f;
         Vector3 away = Ground(new Vector3(20f, -12f, -100f)) + Vector3.up * 1.1f;
         var calm = typeof(ThiefSwift).GetField("calmUntil", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
@@ -508,7 +513,14 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
     IEnumerator WaitForTheft(ThiefSwift thief, float seconds, System.Action<Creature> took)
     {
         float t0 = Time.time;
-        while (Time.time - t0 < seconds && !thief.IsGuarding) yield return null;
+        while (Time.time - t0 < seconds && !thief.IsGuarding)
+        {
+            // Look at it: its warning only counts while it is in view (round 4).
+            Vector3 to = thief.transform.position - (Camera.main != null ? Camera.main.transform.position : rb.position + Vector3.up * 0.6f);
+            float pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+            player.SetLook(Yaw(rb.position, thief.transform.position), pitch);
+            yield return null;
+        }
         report.AppendLine($"theft wait: {Time.time - t0:F1} s, state {thief.StateName}");
         took(thief.IsGuarding ? thief.Loot : null);
     }

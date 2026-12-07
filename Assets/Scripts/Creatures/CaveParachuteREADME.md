@@ -12,6 +12,11 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
   (`pulseKick` 1 m/s) when it is below its target height. Between pulses it sinks slowly (`sinkSpeed` 0.25 m/s).
   The target height wanders inside `hoverHeight` (1.6–4.5 m above the floor), and it stays clear of ceilings.
   No gravity is used while it is alive.
+- **Home leash (2026-12-07, `homeRadius`, default 0 = off).** A free jelly further than this (level distance) from
+  where it started steers back, gently at first and harder further out. The leash is dropped for good once the player
+  has carried it.
+  - The Tutorial Hollow's placed jellies use it (nook 2.5 m, floor 6 m, route 2 m, grove 2.5 m). Without it, the nook
+    jellies drifted into the branch tunnel within minutes.
 - **Ledge-shy (2026-12-06).** Free jellies stay over the ledge they are on.
   - Ground more than `ledgeDrop` (4 m) below the hover band's top counts as a drop.
   - With a drop 1.2 m ahead, it turns back.

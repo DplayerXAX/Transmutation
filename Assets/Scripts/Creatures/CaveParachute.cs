@@ -40,6 +40,10 @@ public sealed class CaveParachute : Creature
              "(within Ledge Return Radius). Keeps freed or dropped jellies over the ledge they were on. 0 = off.")]
     [SerializeField, Min(0f)] private float ledgeDrop = 4f;
     [SerializeField, Min(0f)] private float ledgeReturnRadius = 8f;
+    [Tooltip("Home leash: a free jelly further than this (m, level) from where it started drifts back. 0 = none. " +
+             "Dropped for good once the player has carried it, so a jelly the player moved stays where they left it. " +
+             "Used for placed jellies a level relies on (the Tutorial Hollow's nook, floor and route jellies).")]
+    [SerializeField, Min(0f)] private float homeRadius;
 
     [Header("Startle dash (LMB, not carried)")]
     [SerializeField] private float selfDashSpeed = 4.5f;
@@ -78,6 +82,11 @@ public sealed class CaveParachute : Creature
 
     private Rigidbody body;
     private Vector3 lastGround;
+    private Vector3 home;
+    private bool hasHome;
+
+    /// <summary>The player took it: the home leash no longer applies.</summary>
+    protected override void OnCarryStarted() { base.OnCarryStarted(); homeRadius = 0f; }
     private float lastGroundFloorY;
     private bool hasGround;
     private float seed, pulseTimer, pulse, readyAt, lastSelfDash = -10f, yaw;
@@ -254,6 +263,13 @@ public sealed class CaveParachute : Creature
         Vector3 look = h.sqrMagnitude > 0.0004f ? h.normalized : Flat(steer).normalized;
         float floor = Probe(pos, Vector3.down, 15f);
         bool overDrop = LedgeShy(pos, floor, look, ref steer);
+        if (homeRadius > 0f)
+        {
+            if (!hasHome) { home = pos; hasHome = true; }
+            Vector3 toHome = Flat(home - pos);
+            float over = toHome.magnitude - homeRadius;
+            if (over > 0f) steer += toHome.normalized * Mathf.Min(3f, 1f + over); // soft: stronger the further out
+        }
         if (look.sqrMagnitude > 0.5f && Physics.SphereCast(pos, 0.2f * size, look, out RaycastHit wall, obstacleLook, ~0, QueryTriggerInteraction.Ignore)
             && !wall.collider.transform.IsChildOf(transform))
             steer += Flat(wall.normal).normalized * 2.5f;

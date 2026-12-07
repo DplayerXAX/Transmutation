@@ -254,3 +254,31 @@ Checks (`Run()`, Play): all route checks passed, including the new ones:
 - D4 → grove with one pad (feet 4.9).
 
 The thief's reach was checked on a paused frame of a real swoop.
+
+### Playtest 3 fixes (2026-12-07)
+
+Report: [TutorialHollowPlaytest3.md](TutorialHollowPlaytest3.md). The grove question: a pad on the grove plus a worn
+glide reaches D5 (about 28 m), so the grove is a second way up to D5. It was kept as a second route.
+
+| Finding | Fix |
+| --- | --- |
+| F1 (bug): the new D4 terrace made floor → D4 two plain jumps | The terrace is now a low bulge at D4's foot (top about -10.1), with no step to stand on partway up. A new `Run()` check: D4 still needs a pad from it. |
+| F3 (bug): the nook jellies drifted into the branch tunnel; the floor and route jellies wandered | New `CaveParachute.homeRadius` (a soft home leash, dropped once the player has carried it): nook 2.5 m, floor 6 m, route 2 m, grove 2.5 m. After 90 s in Play every group stayed within its radius. |
+| F4 (should-fix): the worn sign was written on arrival at D0, before any pick-up | It has its own small zone at D0's west lip (centre (35.5, 10, -57), 4 × 6 × 10). The sign stands 5 m out over the drop, read while about to step off. |
+| F5 (should-fix): the theft could start from out of view | The thief's warning (`watchSeconds`) only counts while it is within 30 degrees of the middle of the view, with no rock in between. If the player never looks, it still strikes after 4× the time. |
+| F7: the grove had no parachute | One jelly placed on the grove (leash 2.5 m). |
+| F8: from S3, D5 was a blank overhang | A glow sac on D5's north rim, visible from S3. |
+| F6 (stacked pads to D6 without a jelly) | Not changed: stacking pads was accepted as emergent in round 1. Not tested. |
+| F9 (`GameplayPrefabLibrary has no Resting Creature prefab`, `RestSpots.cs`) | Outside the Hollow. Not changed. |
+
+Checks after the fixes (Play):
+
+- `Run()`: every check passed, including the terrace check.
+- `RunThief()`: every check passed. A theft took about 5.6 s with the player looking at the thief. The test now looks
+  at it, and its arrival point moved off the new D5 ridge.
+
+Not checked:
+
+- the BatBug ride to the grove (the grip needs a held mouse button);
+- climbing D4's steep sides by hand (`HandClimber` climbs any face steeper than 55 degrees);
+- a hand playthrough.

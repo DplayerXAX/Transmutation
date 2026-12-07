@@ -58,9 +58,9 @@ public static class TutorialHollowSetup
         // D0: parachute nook at the overlook. A shroom beside the jellies: carrying both means a slot switch,
         // so the jelly is usually worn when the player steps off.
         var nook = Group(root, "D0 Overlook Nook");
-        Parachute(nook, new Vector3(44.6f, 10.2f, -63.2f));
-        Parachute(nook, new Vector3(45.6f, 10.7f, -64.8f));
-        Parachute(nook, new Vector3(44.2f, 11.1f, -66.0f));
+        Parachute(nook, new Vector3(44.6f, 10.2f, -63.2f), 2.5f);
+        Parachute(nook, new Vector3(45.6f, 10.7f, -64.8f), 2.5f);
+        Parachute(nook, new Vector3(44.2f, 11.1f, -66.0f), 2.5f);
         missing += Shroom(nook, new Vector3(45.6f, 8f, -63.6f), 20f);
 
         // D1: the floor. Supply of shrooms around the mesa, a low parachute school, three static coral trees.
@@ -71,9 +71,9 @@ public static class TutorialHollowSetup
         missing += Shroom(floor, new Vector3(21f, -12f, -69f), 200f);
         missing += Shroom(floor, new Vector3(1f, -12f, -68f), 260f);
         missing += Shroom(floor, new Vector3(-6f, -12f, -106f), 320f);
-        Parachute(floor, new Vector3(12f, -9f, -66f));
-        Parachute(floor, new Vector3(13.2f, -8.8f, -64.6f));
-        Parachute(floor, new Vector3(11f, -8.4f, -64.2f));
+        Parachute(floor, new Vector3(12f, -9f, -66f), 6f);
+        Parachute(floor, new Vector3(13.2f, -8.8f, -64.6f), 6f);
+        Parachute(floor, new Vector3(11f, -8.4f, -64.2f), 6f);
         missing += GroveTree(floor, new Vector3(29f, -12f, -61f));
         missing += GroveTree(floor, new Vector3(26f, -12f, -104f));
         missing += GroveTree(floor, new Vector3(-18f, -12f, -70f));
@@ -88,6 +88,7 @@ public static class TutorialHollowSetup
         missing += GroveTree(shelf, new Vector3(23.5f, 3.5f, -93.5f));
         Decor(shelf, "Mushrooms_0", new Vector3(26.5f, 3.5f, -91.5f), 40f, 0.45f, false);
         Decor(shelf, "Fronds_2", new Vector3(18.5f, 3.5f, -93.8f), 160f, 0.4f, false);
+        Parachute(shelf, new Vector3(21f, 5.5f, -92f), 2.5f); // a jelly on the grove, so its pad + glide to D5 needs no carrying (playtest 3)
 
         // Gecko pocket under the overlook, where the player lands: a Skate Gecko. Cornered in the pocket it can be caught
         // (LMB); put away it goes under the feet and the player skates. The obvious worn effect, met first.
@@ -123,9 +124,9 @@ public static class TutorialHollowSetup
         // shader, glowing creatures do). Two jellies hover over G (they are ledge-shy, so they stay over it) and one
         // over D4; a moth on D4.
         var route = Group(root, "Route Glow Creatures");
-        Parachute(route, new Vector3(17.5f, -2.8f, -74.5f));
-        Parachute(route, new Vector3(19f, -2.2f, -73.2f));
-        Parachute(route, new Vector3(6.5f, -2.5f, -86.5f));
+        Parachute(route, new Vector3(17.5f, -2.8f, -74.5f), 2f);
+        Parachute(route, new Vector3(19f, -2.2f, -73.2f), 2f);
+        Parachute(route, new Vector3(6.5f, -2.5f, -86.5f), 2f);
         Instance(route, MothPath, new Vector3(4.5f, -3.5f, -84.5f), 0f);
 
         // Exit glow (round 3, owner: the old unlit glow stones were not creatures and looked ugly): glowing Scene_World
@@ -153,6 +154,8 @@ public static class TutorialHollowSetup
         Decor(decor, "Mushrooms_3", new Vector3(9.5f, -5f, -89f), 200f, 0.4f, false);
         Decor(decor, "Polyps_1", new Vector3(18.5f, -5f, -72.5f), 120f, 0.35f, false);
         Decor(decor, "GlowSacs_3", new Vector3(0f, 1f, -104f), 0f, 0.35f, false);
+        // A glow sac on D5's north rim, seen from stepping stone 3, so the overhanging wall reads as "the top is the goal".
+        Decor(decor, "GlowSacs_5", new Vector3(-6.8f, 2.7f, -90.8f), 0f, 0.35f, false);
 
         // Hints (round 3, owner): the Hollow teaches pick up, use, switching and worn (passive) effects; moving, jumping and
         // running are taught before it. Every sign is kept once written (it never scatters while the player is near) and
@@ -161,10 +164,14 @@ public static class TutorialHollowSetup
         // D0: the first creatures of the Hollow. Pick up a jelly from the nook, then the wheel to carry the shroom too;
         // at the lip, the inventory sign says a put-away creature still works (the worn jelly glides).
         Vector3 d0 = new Vector3(41f, 10f, -60f);
-        Keep(ControlHintSetup.Create(hints, "D0 Hints (pick up, switch, worn)", d0, Quaternion.identity, new Vector3(18f, 9f, 26f),
+        Keep(ControlHintSetup.Create(hints, "D0 Hints (pick up, switch)", d0, Quaternion.identity, new Vector3(18f, 9f, 26f),
             new ControlHintZone.Hint { glyph = "mouse:right|PICK UP", localPosition = new Vector3(3.5f, 1.9f, -0.6f), readerYaw = 180f, letterHeight = 0.34f },
-            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(38.07f, 12.3f, -64.26f) - d0, readerYaw = 202f, letterHeight = 0.32f },
-            new ControlHintZone.Hint { glyph = "inventory|WORN CREATURES STILL WORK", localPosition = new Vector3(34.4f, 11f, -56.5f) - d0, readerYaw = 270f, letterHeight = 0.3f }));
+            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(38.07f, 12.3f, -64.26f) - d0, readerYaw = 202f, letterHeight = 0.32f }));
+        // The worn sign has its own small zone at D0's west lip (playtest 3: in the D0 zone it was written on arrival, before
+        // any pick-up). It is read while standing at the edge, about to step off with a jelly put away.
+        Vector3 lip = new Vector3(35.5f, 10f, -57f);
+        Keep(ControlHintSetup.Create(hints, "D0 Lip Hint (worn)", lip, Quaternion.identity, new Vector3(4f, 6f, 10f),
+            new ControlHintZone.Hint { glyph = "inventory|WORN CREATURES STILL WORK", localPosition = new Vector3(-5f, 1f, 0f), readerYaw = 270f, letterHeight = 0.3f }));
         // The landing floor under D0: pick up a shroom, use it (LMB) for a pad. The pillar stair back up to D0 ends in a
         // pad jump, and D4 needs one, so the use is needed right away.
         Vector3 landing = new Vector3(25f, -8f, -62f);
@@ -275,7 +282,14 @@ public static class TutorialHollowSetup
         return go;
     }
 
-    private static void Parachute(Transform parent, Vector3 position) => Instance(parent, ParachutePath, position, 0f);
+    /// <summary>A Cave Parachute kept near where it is placed (homeRadius, m) until the player first carries it (playtest 3: placed jellies drifted away).</summary>
+    private static void Parachute(Transform parent, Vector3 position, float leash)
+    {
+        var go = Instance(parent, ParachutePath, position, 0f);
+        var so = new SerializedObject(go.GetComponent<CaveParachute>());
+        so.FindProperty("homeRadius").floatValue = leash;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
 
     private static int Shroom(Transform parent, Vector3 near, float yaw)
     {
