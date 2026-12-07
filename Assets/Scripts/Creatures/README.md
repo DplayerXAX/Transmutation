@@ -327,6 +327,18 @@ Bones and skin are laid out in world space only while it simulates. Whenever it 
 frozen, distance-dormant or dead), the whole pose is parented to the body so it moves with it, and the ring shader's
 world-space `_Center` keeps following the body. When simulation resumes after the body moved, the arms let go and
 reach again.
+Frame cost (2026-12-06):
+- GPU skin (`TentacleCreature.UseGpuSkin`, default on): the membrane mesh is fixed; uv2 says where each vertex sits
+  (body direction, or arm/ring/angle, or a tip) and the script only sends ring centres, radii and frames plus the body
+  pose per renderer. `Capstone/Creatures/Membrane` with keyword `_GPU_SKIN` (on a shared copy of the material, so the
+  squirrels and the tether keep the original) shapes the same lumps, pulses and swellings and takes normals from
+  neighbouring surface points. About 0.12 ms per creature instead of 0.48 ms. Falls back to the CPU rebuild when an
+  arm count over 12 or arms x rings over 256 would not fit. Check: write anything to `Temp/TentacleSkin.request`
+  (Editor/TentacleSkinCheck) for GPU vs CPU shots of the nearest three plus a frozen pose in ArtCaptures/TentacleSkin.
+- Hanging, pinned or externally moved tentacles (sky-stone hangers, spire crawlers) run at full rate only within
+  60 m of the camera; far or unseen ones are throttled like idle ones (visible: every frame within 45 m, every 2nd to
+  80 m, every 3rd beyond; unseen: every 4th beyond 25 m). Carried, petted or holding prey: every frame.
+- Profiler markers `Tentacle.Run busy/seen/unseen`, `Tentacle.Hunt/Wander/Limbs/Membrane`.
 
 **Droplet Choir** (`DropletChoir` + `GlyphDroplet`, glyph shapes in `DropletGlyphs`) — a cloud of small floating
 water beads that every 12-20 s (after 5 s when the player is within 10 m) gathers in the air and *writes* a glyph,
