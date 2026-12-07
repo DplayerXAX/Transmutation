@@ -1,0 +1,1 @@
+Computed hull pairs=124 penetrations=0

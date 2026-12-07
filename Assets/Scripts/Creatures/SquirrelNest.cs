@@ -96,8 +96,7 @@ public sealed class SquirrelNest : Creature
 
     public bool PlaceOnTerrain(Vector3 requestedGround)
     {
-        if (!gameObject.scene.GetPhysicsScene().Raycast(requestedGround + Vector3.up * 100f, Vector3.down,
-                out var hit, 200f, 1 << 7, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.7f) return false;
+        if (!SquirrelTree.TryFindGround(gameObject,requestedGround + Vector3.up * 100f,200f,out var hit) || hit.normal.y < 0.7f) return false;
         // A horizontal box rests on the uphill rim and leaves the downhill side hanging.
         // Align the actual support plane, independently of renderer bounds or stored food.
         Quaternion rotation = Quaternion.FromToRotation(transform.up, hit.normal) * transform.rotation;

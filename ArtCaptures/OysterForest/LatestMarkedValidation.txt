@@ -1,0 +1,3 @@
+PASS saved Edit mode: 3 yellow giants at planned feet, yellow cross replaced by ordinary 10.3m tree, 46 whole trees relocated; orange counts 13/62 -> 7/33, blue 11 -> 57.
+PASS Play: four convex platforms per new giant, original forest clearance failures/conflicts 0, full oyster physics validation PASS.
+PASS 124 nearby new giant hull-pair checks: zero penetrations >4cm.

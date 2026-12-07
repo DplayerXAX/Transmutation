@@ -1,0 +1,1 @@
+Edit mode. Saved vine meshes: 500. All three shaders compile. Purple reference ground feet 5 / ~1046m2; blue 77, green 9 and 5, yellow corridor 0. Physics validation PASS. Equal one-second load: middle 7 degrees, top 12.6 degrees. See SoftCreatureAppearance/FunctionRecheck.txt and WorldSquirrelPickup.txt for creature tests.

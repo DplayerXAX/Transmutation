@@ -124,7 +124,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5957568931718797047}
-  - {fileID: 119384094174879873}
+  - {fileID: 4320998358677828868}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8973654822643235722
@@ -206,6 +206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squirrel
   creatureName: Unnamed Creature
   minimumImpactSpeed: 15.6
+  windResistance: 0
   maxHealth: 100
   initialPolarity: 3
   health: 0
@@ -224,7 +225,7 @@ MonoBehaviour:
   heat: 0
   luminosity: 0
   emissionOrigin: {fileID: 0}
-  ignoreCarrySizeLimit: 0
+  ignoreCarrySizeLimit: 1
   affectionGain: 0.35
   affectionFade: 0.05
   moveSpeed: 2
@@ -254,7 +255,7 @@ MonoBehaviour:
   continuedStareDuration: 2
   escapeSpeed: 80
   warningClip: {fileID: 0}
---- !u!1 &2742904879864836882
+--- !u!1 &7380586928926725153
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -262,9 +263,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 119384094174879873}
-  - component: {fileID: 6709049738019611234}
-  - component: {fileID: 1145938544707972189}
+  - component: {fileID: 4320998358677828868}
+  - component: {fileID: 1877872969268016248}
+  - component: {fileID: 2547140286914589282}
+  - component: {fileID: 2023388477284632087}
   m_Layer: 0
   m_Name: Squirrel Visual
   m_TagString: Untagged
@@ -272,13 +274,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &119384094174879873
+--- !u!4 &4320998358677828868
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2742904879864836882}
+  m_GameObject: {fileID: 7380586928926725153}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -287,21 +289,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1888497250294609430}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &6709049738019611234
+--- !u!33 &1877872969268016248
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2742904879864836882}
-  m_Mesh: {fileID: 4300000, guid: 716b727822dce7b4cbb62dff318f6472, type: 2}
---- !u!23 &1145938544707972189
+  m_GameObject: {fileID: 7380586928926725153}
+  m_Mesh: {fileID: 4300000, guid: ccd4d3a0d57caed428c10044e53ea931, type: 2}
+--- !u!23 &2547140286914589282
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2742904879864836882}
+  m_GameObject: {fileID: 7380586928926725153}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -320,8 +322,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b9ee27ded86bd46568937ae3654c3885, type: 2}
-  - {fileID: 2100000, guid: 3c3fde6e85ba64ac48b4365eeccdde4d, type: 2}
+  - {fileID: 2100000, guid: 66f4c95a268d08f4ba2aef97c73dafa0, type: 2}
+  - {fileID: 2100000, guid: ec706b6d686030a40973d0a23b5c5f53, type: 2}
+  - {fileID: 2100000, guid: 66f4c95a268d08f4ba2aef97c73dafa0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -345,3 +348,18 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2023388477284632087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7380586928926725153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea44b2c35de68e94cb25ffe4dbaa93b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SoftCreatureMotion
+  manta: 0
+  animationAmount: 1
+  travelSpeed: 1.8

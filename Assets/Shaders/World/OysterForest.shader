@@ -13,10 +13,11 @@ Shader "Capstone/World/Midnight Bubble Oyster"
         _HighlightStrength("Bubble Highlight Strength", Range(0,1)) = .24
         [Header(Glass Transparency)]
         _CapOpacity("Cap Center Opacity", Range(0,1)) = .16
+        _TopSurfaceOpacity("Top Surface Fill Opacity", Range(0,1)) = 1
         _CapEdgeOpacity("Cap Edge Opacity", Range(0,1)) = .40
         _UndersideOpacity("Underside Opacity", Range(0,1)) = .40
         _GlassReflection("Glass Reflection Strength", Range(0,2)) = .55
-        [HideInInspector] _ZWrite("Depth Write", Float) = 0
+        [HideInInspector] _ZWrite("Depth Write", Float) = 1
         [Header(Cap Underside)]
         _UndersideColor("Underside Deep Blue", Color) = (.025,.05,.13,1)
         [HDR] _GillColor("Gill Lines", Color) = (.84,.92,1,1)
@@ -38,7 +39,7 @@ Shader "Capstone/World/Midnight Bubble Oyster"
         {
             Name "MidnightBubbleOyster"
             Tags { "LightMode"="UniversalForward" }
-            Cull Off
+            Cull Back
             Blend One OneMinusSrcAlpha
             ZWrite [_ZWrite]
             HLSLPROGRAM
@@ -51,7 +52,7 @@ Shader "Capstone/World/Midnight Bubble Oyster"
                 half4 _UndersideColor, _GillColor, _StalkColor, _StalkRimColor, _FarTint;
                 float _CapEdgeWidth, _CapRimWidth, _CapRimGlow, _HighlightStrength;
                 float _GillGlow, _GillCount, _GillLineWidth, _StalkRimPower, _StalkRimGlow;
-                float _CapOpacity, _CapEdgeOpacity, _UndersideOpacity, _GlassReflection, _ZWrite;
+                float _CapOpacity, _TopSurfaceOpacity, _CapEdgeOpacity, _UndersideOpacity, _GlassReflection, _ZWrite;
                 float _DepthNear, _DepthFar, _DepthFadeStrength;
             CBUFFER_END
             struct Attributes {
@@ -127,6 +128,8 @@ Shader "Capstone/World/Midnight Bubble Oyster"
                     half rim=smoothstep(1-_CapRimWidth-max(fwidth(radius),.001),1-_CapRimWidth,radius);
                     color=lerp(color,_CapRimColor.rgb*(1+_CapRimGlow),rim);
                     opacity=lerp(opacity,1,max(rim,highlight*_HighlightStrength));
+                    // Fill the upper surface when seen from above; retain the underside's glass treatment.
+                    opacity=max(opacity,_TopSurfaceOpacity*smoothstep(-.05,.08,view.y));
                 }
                 float fade=smoothstep(_DepthNear,max(_DepthNear+1,_DepthFar),distance(GetCameraPositionWS(),i.positionWS));
                 color=lerp(color,color*_FarTint.rgb,fade*_DepthFadeStrength);

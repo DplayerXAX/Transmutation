@@ -573,7 +573,7 @@ player transfer, empty/full behavior, no remote knowledge, paid rebuilding, near
 
 ### Witnessed player actions
 
-`Squirrel.prefab` now contains the squirrel and motor components. Its **green +Z face is the front**;
+`Squirrel.prefab` contains the squirrel and motor components. Its **+Z side with pale-yellow beads is the front**;
 the **blue -Z face is the back**. The nest owner reacts only when it sees the player at the moment
 of a successful action: within **18 m**, inside its **120 degree forward cone**, and with unobstructed
 line of sight. Back-facing or occluded actions retain the normal remembered-home behavior.
@@ -627,3 +627,9 @@ relocated placement, the two-squirrel population, local anchor isolation and cap
 **Create Squirrel Museum Display Prefab** rebuilds a missing asset without overwriting an existing one.
 
 Every living creature is now played with the body's controls in Scene_World: see "Creature song" in the World README. Its role (melody, accompaniment, drums) and how it follows are in `Resources/CreatureNotes.asset`.
+
+### Slime squirrel / manta bird reference appearance
+
+The squirrel and bird now use the supplied slime and manta designs, with idle feelers/breathing, a travelling squirrel foot wave, and manta wing/tail deformation. The squirrel front is the +Z side with pale-yellow beads; the rear has one small yellow spot. The independent WorldForestSquirrel prefab and Scene_World's five authored birds are updated too. See [Soft creature appearance](SoftCreatureAppearance.md) for assets, material/animation controls, rebuild setup, verification and known limits. This replaces the earlier green-front/blue-back FBX display; behavior and facing remain unchanged.
+
+Slime squirrel follow-up: both squirrel prefabs bypass the carry-size limit for the enlarged decorative feeler bounds. The shared skin material now exposes Surface Opacity / Slime Softness. Scene_World habitat readiness, home placement and spawn rays ignore oyster platforms through `SquirrelTree.TryFindGround`, preventing canopy colliders from blocking initialization; squirrel motors still use ordinary platform collision. Three visited habitats spawned six squirrels each, and their largest squirrels passed actual player pickup/drop checks. Bird food snapshots now refresh on registry revision and disabled food is rejected immediately. See the linked soft creature guide for functional verification reports.

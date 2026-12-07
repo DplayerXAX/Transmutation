@@ -22,7 +22,7 @@ public static class OysterForestGeometry
         return at;
     }
 
-    public static float CapOffset(bool giant,int layer,int layers) => giant && layer==layers-1 ? .45f : .85f;
+    public static float CapOffset(bool giant,int layer,int layers) => layer==layers-1 ? .45f : .85f;
 
     public static float StalkRadius(float radius, float t, bool giant)
     {
@@ -34,6 +34,34 @@ public static class OysterForestGeometry
     {
         float bend = Mathf.Sin(t * Mathf.PI * .75f) * height * .018f;
         return foot + new Vector3(Mathf.Cos(phase) * bend, height * t, Mathf.Sin(phase) * bend);
+    }
+
+    // Shared by the stalk skin and vines, including flutes, lean and the cap's curved junction.
+    public static Vector3 StalkSurfacePoint(Vector3 foot,float height,float stemRadius,int variant,int layers,float width,float bearing,float t,float angle,bool giant,float clearance=0)
+    {
+        float phase=variant*2.399963f+bearing, radius=height*RadiusRatio*width;
+        float stem=height-radius*DomeHeight;
+        float flesh=StalkRadius(stemRadius,t,giant)*(1+.035f*Mathf.Sin(angle*7+phase+t*2));
+        var offset=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*flesh;
+        float topAngle=phase+(layers-1)*(123+variant%5*6)*Mathf.Deg2Rad;
+        var across=new Vector3(-Mathf.Sin(topAngle),0,Mathf.Cos(topAngle));
+        var rotation=Quaternion.AngleAxis(TiltDegrees(variant,layers-1,layers),across);
+        var up=rotation*Vector3.up;var facing=rotation*new Vector3(Mathf.Cos(topAngle),0,Mathf.Sin(topAngle));
+        float follow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,1,t));
+        offset=Quaternion.Slerp(Quaternion.identity,rotation,follow)*offset;
+        var point=Spine(foot,stem,phase,t)+offset;
+        var top=Spine(foot,stem,phase,1);var delta=point-top;
+        float x=Vector3.Dot(delta,facing),z=Vector3.Dot(delta,across)/Aspect(variant,layers-1);
+        float theta=Mathf.Atan2(z,x),off=CapOffset(giant,layers-1,layers);
+        float reach=radius*(off*Mathf.Cos(theta)+Mathf.Sqrt(1-off*off*Mathf.Sin(theta)*Mathf.Sin(theta)));
+        float u=Mathf.Clamp01(Mathf.Sqrt(x*x+z*z)/Mathf.Max(.001f,reach));
+        float cx=Mathf.Cos(theta)*reach*u/radius-off,cz=Mathf.Sin(theta)*reach*u/radius;
+        float dome=Mathf.Sqrt(Mathf.Max(0,1-cx*cx-cz*cz));
+        float lift=radius*(.36f*dome-.36f*Mathf.Sqrt(1-off*off)*(1-u)+.05f*u);
+        float lower=lift-radius*(.09f+.08f*Mathf.Sin(Mathf.PI*u))-(1-u)*(giant?Mathf.Min(stemRadius*.3f,radius*.15f):stemRadius);
+        // Only the final neck section approaches the underside, and stays embedded in it.
+        if(t>.82f)point+=up*(lower+stemRadius*.035f-Vector3.Dot(delta,up))*follow;
+        return point+Quaternion.Slerp(Quaternion.identity,rotation,follow)*new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*clearance;
     }
 
     public static Mesh Build(Vector3 foot, float height, float stemRadius, int variant, bool distant, bool crown, int layers, float widthScale = 1f, float bearing = 0f, int onlyLayer = -1, bool collision = false, bool giant = false)
@@ -54,18 +82,7 @@ public static class OysterForestGeometry
                 for (int s = 0; s <= sides; s++)
                 {
                     float a = s * Mathf.PI * 2 / sides;
-                    float flute = 1 + .035f * Mathf.Sin(a * 7 + phase + t * 2);
-                    var offset=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*radius*flute;
-                    var centre=At(t);
-                    if(giant) {
-                        float topAngle=phase+(layers-1)*(123+variant%5*6)*Mathf.Deg2Rad;
-                        var topAcross=new Vector3(-Mathf.Sin(topAngle),0,Mathf.Cos(topAngle));
-                        float follow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,1,t));
-                        var rotation=Quaternion.AngleAxis(TiltDegrees(variant,layers-1,layers)*follow,topAcross);
-                        offset=rotation*offset;
-                        centre-=(rotation*Vector3.up)*stemRadius*.03f*follow;
-                    }
-                    b.Vertex(centre + offset,
+                    b.Vertex(StalkSurfacePoint(foot,height,stemRadius,variant,layers,widthScale,bearing,t,a,giant),
                         new Color(.91f, .98f, .91f, 0), new Vector2(s / (float)sides, t));
                     if (row == 0 || s == 0) continue;
                     int k = row * (sides + 1) + s;

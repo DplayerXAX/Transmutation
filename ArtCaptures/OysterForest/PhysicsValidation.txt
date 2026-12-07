@@ -1,5 +1,5 @@
 PASS Main grove initialized
-PASS Authored or automatically selected thick stalk count: 8
+PASS Authored or automatically selected thick stalk count: 7
 PASS Giants retain authored feet; automatically selected giants lie inside the dense grove core
 PASS Only originally tall trees become giants
 PASS Every giant is taller than the tallest ordinary tree
@@ -8,7 +8,7 @@ PASS Giant stalk uses its tapered surface collider rather than an oversized caps
 PASS Full-width stalk top fits beneath the broader cap attachment without poking out
 PASS Dense narrow crown selection: 9
 PASS Initial crown reservations have no conflicts
-PASS Individual solid layers: 1925
+PASS Individual solid layers: 1923
 PASS All layer hulls are convex kinematic platforms
 PASS Platform layers participate in player ground and moving-support checks
 PASS Small rigid and large yielding layers both exist

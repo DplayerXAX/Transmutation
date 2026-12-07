@@ -1,0 +1,7 @@
+Bird life and food passed: 108 assertions. PASS: 91 shared creature lifecycle checks.
+Runtime passed: 582 assertions.
+72 birds: 0.8930 ms/step, 0 allocated bytes over 500 steps, 1981/5184 average candidate distance checks.
+72 birds with 12 Plant targets: 0.8633 ms/step, 0 allocated bytes over 500 steps (fixed position snapshot benchmark).
+200 birds: 5.0199 ms/step, 0 allocated bytes over 500 steps, 13574/40000 average candidate distance checks.
+200 birds with 12 Plant targets: 5.2865 ms/step, 0 allocated bytes over 500 steps (fixed position snapshot benchmark).
+Bird web capture passed: 10 assertions, including firm carrying.

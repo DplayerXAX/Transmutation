@@ -77,6 +77,7 @@ Material:
     - _Subsurface: 0.38
     - _SwayAmount: 0
     - _SwaySpeed: 0.7
+    - _TopSurfaceOpacity: 1
     - _UndersideOpacity: 0.4
     - _ZWrite: 0
     m_Colors:

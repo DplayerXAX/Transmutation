@@ -10,14 +10,15 @@ public sealed class OysterCapPlatform : MonoBehaviour, IRideSurface
     public bool Flexible { get; private set; }
     public float CurrentTilt => Vector3.Angle(currentNormal,Vector3.up);
     public float AccumulatedBend { get; private set; }
+    public bool TopLayer { get; private set; }
     Rigidbody body;
     Quaternion restRotation;
     Vector3 restNormal,currentNormal, angularVelocity;
     readonly Dictionary<Rigidbody,Vector3> contacts=new Dictionary<Rigidbody,Vector3>();
     readonly List<Rigidbody> stale=new List<Rigidbody>();
-    public void Initialize(float radius,bool flexible,Vector3 normal)
+    public void Initialize(float radius,bool flexible,Vector3 normal,bool topLayer=false)
     {
-        Radius=radius;Flexible=flexible;restRotation=transform.rotation;
+        Radius=radius;Flexible=flexible;TopLayer=topLayer;restRotation=transform.rotation;
         restNormal=currentNormal=normal.normalized;
         body=GetComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;
         body.interpolation=RigidbodyInterpolation.Interpolate;
@@ -63,7 +64,7 @@ public sealed class OysterCapPlatform : MonoBehaviour, IRideSurface
         torque=Vector3.ProjectOnPlane(torque,Vector3.up);
         float magnitude=torque.magnitude;
         if(magnitude<=s.yieldTorque)return;
-        float step=Mathf.Min(s.maximumBendSpeed,(magnitude-s.yieldTorque)*s.bendCompliance)*dt;
+        float step=Mathf.Min(s.maximumBendSpeed,(magnitude-s.yieldTorque)*s.bendCompliance)*dt*(TopLayer?s.topLayerBendMultiplier:1);
         Vector3 next=(Quaternion.AngleAxis(step,torque/magnitude)*currentNormal).normalized;
         float limit=Mathf.Clamp(s.maximumTilt,0,70);
         float angle=Vector3.Angle(Vector3.up,next);

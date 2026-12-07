@@ -41,4 +41,5 @@ MonoBehaviour:
   yieldTorque: 0.6
   bendCompliance: 0.35
   maximumBendSpeed: 7
+  topLayerBendMultiplier: 1.8
   contactFriction: 0.65

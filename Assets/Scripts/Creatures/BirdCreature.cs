@@ -169,7 +169,7 @@ public sealed class BirdCreature : Creature
         for (int i = 0; i < foods.Count; i++)
         {
             Creature food = foods[i];
-            if (food == null || !food.CanBeAITargeted || food.IsConsumptionPending || !CanEat(food)) continue;
+            if (food == null || !food.isActiveAndEnabled || food.gameObject.scene!=gameObject.scene || !food.CanBeAITargeted || food.IsConsumptionPending || !CanEat(food)) continue;
             Vector3 offset = foodPositions[i] - position;
             float distanceSquared = offset.sqrMagnitude;
             if (distanceSquared > nearestSquared) continue;

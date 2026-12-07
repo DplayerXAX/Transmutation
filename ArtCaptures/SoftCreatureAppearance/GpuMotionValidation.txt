@@ -1,0 +1,2 @@
+Slime idle feelers/breath then walking foot: changed pixels=9661,5396
+Manta wing/tail: changed pixels=14860,0

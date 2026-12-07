@@ -22,7 +22,7 @@ public sealed class WorldForestHabitat : MonoBehaviour
             for(int i=0;i<treeRoots.Length;i+=Mathf.Max(1,treeRoots.Length/8))
             {
                 if(treeRoots[i]==null)continue;var point=treeRoots[i].GroundPosition;
-                if(gameObject.scene.GetPhysicsScene().Raycast(point+Vector3.up*4,Vector3.down,out var hit,9,1<<7,QueryTriggerInteraction.Ignore)&&Mathf.Abs(hit.point.y-point.y)<1.5f)grounded++;
+                if(SquirrelTree.TryFindGround(gameObject,point+Vector3.up*4,9,out var hit)&&Mathf.Abs(hit.point.y-point.y)<1.5f)grounded++;
             }
             if(grounded>=3)
             {

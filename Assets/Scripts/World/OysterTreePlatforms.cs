@@ -15,7 +15,7 @@ public sealed class OysterTreePlatforms : MonoBehaviour
     void Start()
     {
         if(!installed && OysterForestSettings.Current.solidCaps)
-            Create(transform,GetComponent<LODGroup>(),Vector3.zero,height,stemRadius,variant,layers,width,bearing);
+            Create(transform,GetComponent<LODGroup>(),Vector3.zero,height,stemRadius,variant,layers,width,bearing,giant);
     }
     public static void Install(Transform tree,LODGroup group,Vector3 foot,float height,float radius,int variant,int layers,float width,float bearing,bool giant=false)
     {
@@ -52,7 +52,7 @@ public sealed class OysterTreePlatforms : MonoBehaviour
             float tilt=OysterForestGeometry.TiltDegrees(shape,layer,count)*Mathf.Deg2Rad;
             var normal=Vector3.up*Mathf.Cos(tilt)-new Vector3(Mathf.Cos(phase),0,Mathf.Sin(phase))*Mathf.Sin(tilt);
             bool flexible=r*Mathf.Abs(tree.lossyScale.x)>=settings.minimumFlexibleRadius && OysterForestGeometry.LayerScale(layer,count,giant)>=settings.minimumFlexibleLayerScale;
-            platform.Initialize(r,flexible,tree.TransformDirection(normal));
+            platform.Initialize(r,flexible,tree.TransformDirection(normal),layer==count-1);
             for(int lod=0;lod<2;lod++){
                 var mesh=OysterForestGeometry.Build(foot,h,radius,shape,lod==1,true,count,w,angle,layer,giant:giant);
                 Centre(mesh,pivot);

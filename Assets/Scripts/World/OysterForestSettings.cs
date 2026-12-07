@@ -42,6 +42,8 @@ public sealed class OysterForestSettings : ScriptableObject
     [Tooltip("Degrees per second per N m above the yield torque.")]
     [Min(0)] public float bendCompliance=.35f;
     [Range(.1f,20)] public float maximumBendSpeed=7;
+    [Tooltip("Top caps yield faster than intermediate layers under the same torque.")]
+    [Range(1,4)] public float topLayerBendMultiplier=1.8f;
     [Range(0,1)] public float contactFriction=.65f;
 
     public static float Noise(int seed) { uint x=unchecked((uint)seed);x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;return (x&0xffffff)/16777216f; }

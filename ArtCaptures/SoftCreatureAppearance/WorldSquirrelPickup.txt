@@ -1,0 +1,3 @@
+PASS Dense forest habitat 1: 6 squirrels, largest scale=1.238738, actual pickup/drop succeeded, new slime visual=True
+PASS Dense forest habitat 2: 6 squirrels, largest scale=1.235513, actual pickup/drop succeeded, new slime visual=True
+PASS Dense forest habitat 3: 6 squirrels, largest scale=1.068434, actual pickup/drop succeeded, new slime visual=True

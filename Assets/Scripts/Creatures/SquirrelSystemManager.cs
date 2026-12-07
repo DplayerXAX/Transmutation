@@ -189,8 +189,7 @@ public sealed partial class SquirrelSystemManager : MonoBehaviour
                 if (inward.sqrMagnitude > 0.001f) ground = tree.GroundPosition + inward.normalized * nestTreeDistance;
             }
             if (spreadHomes != null) ground = spreadHomes[i];
-            if (gameObject.scene.GetPhysicsScene().Raycast(ground + Vector3.up * 20f, Vector3.down,
-                    out var groundHit, 40f, 1 << 7, QueryTriggerInteraction.Ignore)) ground = groundHit.point;
+            if (SquirrelTree.TryFindGround(gameObject,ground + Vector3.up * 20f,40f,out var groundHit)) ground = groundHit.point;
             if (!home.PlaceOnTerrain(ground)) SquirrelTree.PlaceOnGround(home.transform, ground);
             home.name = squirrel.name + " Nest";
             home.AssignOwner(squirrel);
@@ -198,8 +197,7 @@ public sealed partial class SquirrelSystemManager : MonoBehaviour
             squirrel.Initialize(this, home, Random.Range(minimum, maximum), baseCapacity, territoryRadius);
             // Body height is adjusted after random scaling so all sizes stand on the same floor.
             Vector3 spawn = ground + Vector3.forward * Mathf.Min(squirrelSpawnRadius, territoryRadius * 0.5f);
-            if (gameObject.scene.GetPhysicsScene().Raycast(spawn + Vector3.up * 20f, Vector3.down,
-                    out var spawnHit, 40f, 1 << 7, QueryTriggerInteraction.Ignore)) spawn = spawnHit.point;
+            if (SquirrelTree.TryFindGround(gameObject,spawn + Vector3.up * 20f,40f,out var spawnHit)) spawn = spawnHit.point;
             SquirrelTree.PlaceOnGround(squirrel.transform, spawn);
         }
         // Explicit initialization order: relocate both existing food and new food only after trees are known.

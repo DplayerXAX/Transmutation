@@ -1,0 +1,1 @@
+Saved Edit scene: old Giant Oyster Tree 06 and its whole LOD group deleted; 1 yellow marker giant, 22 blue ordinary prefab trees. Play checks passed: 7 remaining original giants, 0 original forest clearance failures/conflicts; 4 correct standalone giant platforms. First image's 3 yellow markers await camera mapping.
