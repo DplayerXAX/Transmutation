@@ -1,0 +1,31 @@
+Forest giant-vine and performance follow-up
+
+Saved changes:
+- All 11 giants enforce two or three strands. Primary radius stays full; secondary defaults 0.24, third 0.144. Giant Secondary Scale remains editable independently of ordinary-tree strand variation.
+- Compact but separated, full-radius bridge anchors preserve clear tree connections for multi-strand giants; current scene has 216 bridges, including 8 connected giants.
+- Three forest meadow roots use one-time Unity native static batching for eligible fixed opaque Lit meshes. Source renderer enabled/culling behavior, nectar components and colliders are retained. No per-frame scan or creature simulation throttling.
+- PC SSAO stays enabled at the same resolution/intensity and now reuses depth after opaque rendering with reconstructed normals; saved via Editor asset API.
+- BoneKiln skips identical heat-color property-block writes while retaining heat/fuel/warmth and animation updates.
+- Authoring bridge clearance has conservative transformed bounds before its original detailed cap checks.
+
+Measurements (Unity Editor, one player view, moving ecology; timings vary):
+Meadow native static batching: phase 0 original / phase 1 batched
+  phase 0: draw calls mean 24352; main_ms mean 71.53 / median 70.42
+  phase 1: draw calls mean 19727; main_ms mean 72.88 / median 71.40
+Warmed SSAO comparison: phase 0 old / phase 1 depth reuse / phase 2 old restored
+  phase 0: draw calls mean 19657; main_ms mean 72.50 / median 71.68; cpu_frame_ms mean 39.13 / median 37.21
+  phase 1: draw calls mean 11582; main_ms mean 68.15 / median 68.00; cpu_frame_ms mean 36.28 / median 35.38
+  phase 2: draw calls mean 19583; main_ms mean 74.32 / median 72.70; cpu_frame_ms mean 39.33 / median 37.74
+
+Interpretation: native batching lowers rendering submissions (4,941 compatible renderers batched), but its isolated full Editor frame average did not improve clearly. The warmed SSAO A/B/A comparison consistently lowers CPU frame time from about 39.2 to 36.3 ms, with draw calls about 19.6k to 11.6k. Initial non-warmed AO comparison was noisier; use A/B/A for the quoted gain. Main-thread profiling still includes substantial Editor overhead and simulation costs. No standalone build FPS, exhaustive camera sweep or full GPU benchmark is claimed.
+
+Verification:
+- Re-entered Play: saved SSAO settings still active on High; all three native batching components complete; all 4,941 eligible active renderers batched.
+- Nectar accounting retained for 318 active flowers; renderer enabled flag remains controllable; no population or creature ownership rules changed.
+- All 11 giants have at least two strands with one thick primary. Persistent vine LOD reuse and bridge streaming pass.
+- 62 sampled vine meshes are closed/finite; all 500 main helices rotate monotonically.
+- Cold heat colors initialize; unchanged warmth skips repeated writes; warming updates; cooling restores original colors.
+- Conservative bridge bounds contain all sampled cap vertices on 38 normal/giant shapes.
+- C# compilation and diff whitespace checks passed; existing unrelated warnings remain.
+
+Evidence: MeadowBatchPerformance.csv, AOPerformanceABA.csv, AO_Before.png, AO_After.png, FrameCostAfterMeadowAO.txt, MeadowAndGiantRuntimeValidation.txt, HeatColorCacheValidation.txt, BridgeBroadPhaseValidation.txt, SpringVineValidation.txt, SpringVineRuntimeValidation.txt.

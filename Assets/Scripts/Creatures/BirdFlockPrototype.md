@@ -25,7 +25,7 @@ Each physics step snapshots every flying bird, rebuilds a pooled octree, compute
 new velocities, and only then applies movement. The root encloses actual bird positions,
 including releases outside the sky volume. Exact spherical queries filter octree cells;
 leaf capacity is 8 and subdivision stops at depth 6. Coincident positions are supported.
-Rendering uses individual cube GameObjects with a shared instanced URP Lit material.
+Rendering uses the saved manta mesh with shared instanced soft-skin materials and visual wing/tail deformation.
 Food is snapshotted at most every 0.1 s of simulation time (sooner if time rewinds) and each step
 only the food inside the flock's bounds, grown by twice the largest hunt radius, is considered.
 
@@ -173,6 +173,10 @@ include both timings rather than assuming spatial partitioning is always faster.
 The project includes `com.unity.pipeline` for live Editor automation and verification.
 Bird behavior itself uses Unity physics and ordinary GameObjects.
 
-This prototype has no bird models, wing animation, dedicated audio, starvation death,
+This prototype uses the procedural manta appearance described below. It has no dedicated audio, starvation death,
 or waypoint routes. Pausing creature simulation stops steering, while its dynamic
 body can still move under physics, consistent with the shared Creature lifecycle.
+
+## Manta appearance update
+
+The old cube body is replaced by the saved cyan manta mesh, branching dark spine, curved pale highlights and tapered tail. `SoftCreatureMotion` drives continuous wing and tail waves in the display shader, freezes on semantic simulation pause and stops on death. It does not alter flock steering, Rigidbody ownership, capture, food, age or bones behavior. Mesh bounds include the wave envelope and per-instance animation properties support GPU instancing. See [Soft creature appearance](SoftCreatureAppearance.md) for authoring, preview images, controls and validation. The earlier paragraph describing individual cube rendering is historical.

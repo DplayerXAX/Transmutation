@@ -346,6 +346,18 @@ Bones and skin are laid out in world space only while it simulates. Whenever it 
 frozen, distance-dormant or dead), the whole pose is parented to the body so it moves with it, and the ring shader's
 world-space `_Center` keeps following the body. When simulation resumes after the body moved, the arms let go and
 reach again.
+Frame cost (2026-12-06):
+- GPU skin (`TentacleCreature.UseGpuSkin`, default on): the membrane mesh is fixed; uv2 says where each vertex sits
+  (body direction, or arm/ring/angle, or a tip) and the script only sends ring centres, radii and frames plus the body
+  pose per renderer. `Capstone/Creatures/Membrane` with keyword `_GPU_SKIN` (on a shared copy of the material, so the
+  squirrels and the tether keep the original) shapes the same lumps, pulses and swellings and takes normals from
+  neighbouring surface points. About 0.12 ms per creature instead of 0.48 ms. Falls back to the CPU rebuild when an
+  arm count over 12 or arms x rings over 256 would not fit. Check: write anything to `Temp/TentacleSkin.request`
+  (Editor/TentacleSkinCheck) for GPU vs CPU shots of the nearest three plus a frozen pose in ArtCaptures/TentacleSkin.
+- Hanging, pinned or externally moved tentacles (sky-stone hangers, spire crawlers) run at full rate only within
+  60 m of the camera; far or unseen ones are throttled like idle ones (visible: every frame within 45 m, every 2nd to
+  80 m, every 3rd beyond; unseen: every 4th beyond 25 m). Carried, petted or holding prey: every frame.
+- Profiler markers `Tentacle.Run busy/seen/unseen`, `Tentacle.Hunt/Wander/Limbs/Membrane`.
 
 **Droplet Choir** (`DropletChoir` + `GlyphDroplet`, glyph shapes in `DropletGlyphs`) — a cloud of small floating
 water beads that every 12-20 s (after 5 s when the player is within 10 m) gathers in the air and *writes* a glyph,
@@ -605,7 +617,7 @@ player transfer, empty/full behavior, no remote knowledge, paid rebuilding, near
 
 ### Witnessed player actions
 
-`Squirrel.prefab` now contains the squirrel and motor components. Its **green +Z face is the front**;
+`Squirrel.prefab` contains the squirrel and motor components. Its **+Z side with pale-yellow beads is the front**;
 the **blue -Z face is the back**. The nest owner reacts only when it sees the player at the moment
 of a successful action: within **18 m**, inside its **120 degree forward cone**, and with unobstructed
 line of sight. Back-facing or occluded actions retain the normal remembered-home behavior.
@@ -659,3 +671,9 @@ relocated placement, the two-squirrel population, local anchor isolation and cap
 **Create Squirrel Museum Display Prefab** rebuilds a missing asset without overwriting an existing one.
 
 Every living creature is now played with the body's controls in Scene_World: see "Creature song" in the World README. Its role (melody, accompaniment, drums) and how it follows are in `Resources/CreatureNotes.asset`.
+
+### Slime squirrel / manta bird reference appearance
+
+The squirrel and bird now use the supplied slime and manta designs, with idle feelers/breathing, a travelling squirrel foot wave, and manta wing/tail deformation. The squirrel front is the +Z side with pale-yellow beads; the rear has one small yellow spot. The independent WorldForestSquirrel prefab and Scene_World's five authored birds are updated too. See [Soft creature appearance](SoftCreatureAppearance.md) for assets, material/animation controls, rebuild setup, verification and known limits. This replaces the earlier green-front/blue-back FBX display; behavior and facing remain unchanged.
+
+Slime squirrel follow-up: both squirrel prefabs bypass the carry-size limit for the enlarged decorative feeler bounds. The shared skin material now exposes Surface Opacity / Slime Softness. Scene_World habitat readiness, home placement and spawn rays ignore oyster platforms through `SquirrelTree.TryFindGround`, preventing canopy colliders from blocking initialization; squirrel motors still use ordinary platform collision. Three visited habitats spawned six squirrels each, and their largest squirrels passed actual player pickup/drop checks. Bird food snapshots now refresh on registry revision and disabled food is rejected immediately. See the linked soft creature guide for functional verification reports.

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4415a40ecddee40449b616660bb9bfd1, type: 3}
+  m_Name: OysterForestSettings
+  m_EditorClassIdentifier: Assembly-CSharp::OysterForestSettings
+  horizontalTreeFraction: 0.4
+  steepTreeFraction: 0.025
+  ordinaryMaxTilt: 18
+  middleMaxTilt: 15
+  rareMaxTilt: 45
+  smallestFraction: 0.15
+  shorterFraction: 0.35
+  tallFraction: 0.1
+  thickStalkCount: 6
+  thickStalkMultiplier: 6
+  thickInteriorFraction: 0.5
+  thickInteriorProbeRadius: 30
+  thickInteriorMaxDistance: 45
+  thickInteriorRequiredSectors: 6
+  thickTreeSeparation: 12
+  thickMinimumSourceHeightFraction: 0.7
+  thickHeightMultiplier: 1.2
+  thickCrownMultiplier: 1.6
+  narrowCrownCount: 9
+  narrowCrownMultiplier: 0.6
+  neighbourhoodRadius: 10
+  solidCaps: 1
+  allowCollapse: 1
+  maximumTilt: 70
+  minimumFlexibleRadius: 0.8
+  minimumFlexibleLayerScale: 0.5
+  yieldTorque: 0.6
+  bendCompliance: 0.35
+  maximumBendSpeed: 7
+  topLayerBendMultiplier: 1.8
+  contactFriction: 0.65

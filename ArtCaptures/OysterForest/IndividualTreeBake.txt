@@ -1,0 +1,1 @@
+Saved 794 individually aligned trees and 3176 persistent mesh references; source capsules, global IDs, hierarchy and materials preserved.

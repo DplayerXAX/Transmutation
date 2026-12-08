@@ -1,0 +1,27 @@
+PASS Assets/Prefabs/Creatures/Squirrels/Squirrel.prefab: original physics/capture components present
+PASS Persistent soft mesh and motion controller
+PASS All skin material passes compile
+PASS Body, locomotor surface and free appendage deformation weights
+PASS Alive locomotion advances visual phase and travel waves
+PASS Animation never takes ownership of root position or Rigidbody velocity
+PASS Semantic pause freezes phase and locomotor deformation
+PASS Idle squirrel retains breathing/sensing without foot locomotion
+PASS Death stops breathing and appendage motion
+PASS Assets/Generated/WorldForestFinish/WorldForestSquirrel.prefab: original physics/capture components present
+PASS Persistent soft mesh and motion controller
+PASS All skin material passes compile
+PASS Body, locomotor surface and free appendage deformation weights
+PASS Alive locomotion advances visual phase and travel waves
+PASS Animation never takes ownership of root position or Rigidbody velocity
+PASS Semantic pause freezes phase and locomotor deformation
+PASS Idle squirrel retains breathing/sensing without foot locomotion
+PASS Death stops breathing and appendage motion
+PASS Assets/Prefabs/Creatures/Birds/BirdCreature.prefab: original physics/capture components present
+PASS Persistent soft mesh and motion controller
+PASS All skin material passes compile
+PASS Body, locomotor surface and free appendage deformation weights
+PASS Alive locomotion advances visual phase and travel waves
+PASS Animation never takes ownership of root position or Rigidbody velocity
+PASS Semantic pause freezes phase and locomotor deformation
+PASS Idle squirrel retains breathing/sensing without foot locomotion
+PASS Death stops breathing and appendage motion

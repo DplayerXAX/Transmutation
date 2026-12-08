@@ -1,0 +1,1 @@
+Continuous pointed-tip loose vine bake and Scene_World save complete under Direct3D11.

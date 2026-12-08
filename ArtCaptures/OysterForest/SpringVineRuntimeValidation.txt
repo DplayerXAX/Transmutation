@@ -1,0 +1,3 @@
+PASS active vine wraps use persistent baked near/far meshes; no startup mesh regeneration
+PASS baked bridge present and target streaming hides/restores it
+Active roots=239

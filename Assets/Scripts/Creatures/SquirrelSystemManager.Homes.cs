@@ -19,8 +19,7 @@ public sealed partial class SquirrelSystemManager
             Vector3 inward = Vector3.ProjectOnPlane(center - tree.GroundPosition, Vector3.up).normalized;
             if (inward.sqrMagnitude < 0.01f) inward = Vector3.forward;
             Vector3 point = tree.GroundPosition + inward * nestTreeDistance;
-            if (gameObject.scene.GetPhysicsScene().Raycast(point + Vector3.up * 100f, Vector3.down,
-                    out var hit, 200f, 1 << 7, QueryTriggerInteraction.Ignore) && hit.normal.y >= 0.7f)
+            if (SquirrelTree.TryFindGround(gameObject,point + Vector3.up * 100f,200f,out var hit) && hit.normal.y >= 0.7f)
                 candidates.Add(hit.point);
         }
         // Farthest-point sampling covers the whole habitat instead of choosing adjacent trees.

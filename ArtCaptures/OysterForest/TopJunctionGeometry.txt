@@ -1,0 +1,1 @@
+PASS 24 normal/giant shapes across widths .3/.6/1/1.6: all 408 top stalk ring vertices covered by the top cap; no stalk vertex protrudes above it.

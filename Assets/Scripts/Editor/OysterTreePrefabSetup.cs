@@ -85,6 +85,8 @@ public static class OysterTreePrefabSetup
                     var collision = new GameObject("StalkCollision", typeof(MeshCollider));
                     collision.transform.SetParent(root.transform, false);
                     collision.GetComponent<MeshCollider>().sharedMesh = colliderMesh;
+                    var platforms = root.AddComponent<OysterTreePlatforms>();
+                    platforms.height=form.height;platforms.stemRadius=radius;platforms.variant=form.shape;platforms.layers=form.layers;platforms.width=form.width;platforms.bearing=form.yaw*Mathf.Deg2Rad-form.shape*2.399963f;
                     PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/" + form.name + ".prefab");
                 }
                 finally { Object.DestroyImmediate(root); }
@@ -132,7 +134,7 @@ public static class OysterTreePrefabSetup
             {
                 void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(path + ": " + message); }
                 Require(root.transform.localPosition == Vector3.zero && root.transform.localScale == Vector3.one, "Root must be at the foot with unit scale.");
-                Require(root.GetComponentsInChildren<MonoBehaviour>(true).Length == 0, "Prefab must not depend on runtime scripts.");
+                Require(root.GetComponent<OysterTreePlatforms>() != null, "Playable cap setup missing.");
                 Require(root.GetComponentsInChildren<Transform>(true).All(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0), "Missing script.");
                 var lods = root.GetComponent<LODGroup>().GetLODs();
                 Require(lods.Length == 2 && lods.All(l => l.renderers.Length == 4 && l.renderers.All(r => r != null)), "Two complete LODs required.");
@@ -141,8 +143,11 @@ public static class OysterTreePrefabSetup
                 Require(root.GetComponentsInChildren<MeshCollider>(true).Length == 1 && root.GetComponentInChildren<MeshCollider>(true).sharedMesh != null, "Stalk collision missing.");
                 Require(root.GetComponentsInChildren<Rigidbody>(true).Length == 0, "Decorative tree must be stationary.");
                 var canopy = root.transform.Find("LOD0_Detailed/Canopy").GetComponent<MeshFilter>().sharedMesh;
-                Require(Mathf.Abs(canopy.bounds.max.y - form.height) < .15f, "Canopy height outside intended range.");
-                report.Add($"PASS {form.name}: {form.height:F1}m, {form.layers} layers, 2 LODs, saved mesh/material references, static stalk collider, no runtime scripts.");
+                float capRadius = form.height * OysterForestGeometry.RadiusRatio * form.width;
+                float tilt = OysterForestGeometry.TiltDegrees(form.shape, form.layers - 1, form.layers) * Mathf.Deg2Rad;
+                float stemTop = form.height - capRadius * OysterForestGeometry.DomeHeight;
+                Require(canopy.bounds.max.y >= stemTop - capRadius * 1.9f && canopy.bounds.max.y <= stemTop + capRadius * (1.9f * Mathf.Max(0,Mathf.Sin(tilt)) + .4f) + .01f, "Tilted canopy exceeds its conservative height envelope.");
+                report.Add($"PASS {form.name}: {form.height:F1}m, {form.layers} layers, 2 LODs, saved mesh/material references, static stalk collider, runtime solid cap platforms.");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

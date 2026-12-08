@@ -1,0 +1,1 @@
+Candidates=4941, static batched=4941, combine ms=24

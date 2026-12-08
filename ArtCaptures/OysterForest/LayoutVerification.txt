@@ -1,0 +1,2 @@
+Edit mode=True; saved scene dirty=False; trees=795; verified moves=58; giants=5; orange ordinary=51; blue ordinary=70; purple=10,15,13
+Play validation: five authored giants, four platforms each, zero clearance failures/conflicts. OysterForestPhysicsValidation.Run: PASS.

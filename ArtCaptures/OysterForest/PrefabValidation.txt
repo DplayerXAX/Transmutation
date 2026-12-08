@@ -1,4 +1,4 @@
-PASS OysterTree_01_ShortRound: 3.4m, 1 layers, 2 LODs, saved mesh/material references, static stalk collider, no runtime scripts.
-PASS OysterTree_02_MediumOval: 7.6m, 2 layers, 2 LODs, saved mesh/material references, static stalk collider, no runtime scripts.
-PASS OysterTree_03_MediumRound: 10.3m, 3 layers, 2 LODs, saved mesh/material references, static stalk collider, no runtime scripts.
-PASS OysterTree_04_TallLayered: 16.0m, 4 layers, 2 LODs, saved mesh/material references, static stalk collider, no runtime scripts.
+PASS OysterTree_01_ShortRound: 3.4m, 1 layers, 2 LODs, saved mesh/material references, static stalk collider, runtime solid cap platforms.
+PASS OysterTree_02_MediumOval: 7.6m, 2 layers, 2 LODs, saved mesh/material references, static stalk collider, runtime solid cap platforms.
+PASS OysterTree_03_MediumRound: 10.3m, 3 layers, 2 LODs, saved mesh/material references, static stalk collider, runtime solid cap platforms.
+PASS OysterTree_04_TallLayered: 16.0m, 4 layers, 2 LODs, saved mesh/material references, static stalk collider, runtime solid cap platforms.

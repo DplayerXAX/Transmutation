@@ -1,0 +1,1 @@
+PASS conservative bridge broad-phase bounds contain every sampled cap vertex across 38 normal/giant shapes.

@@ -1,0 +1,1 @@
+PASS actual endpoint deactivate/reactivate: bridge hides then reappears, main trunk vine mesh retained.

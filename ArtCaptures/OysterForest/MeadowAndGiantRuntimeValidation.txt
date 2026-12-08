@@ -1,0 +1,5 @@
+PASS three forest meadow batching components installed
+PASS native batching candidates=4941, batched=4941
+PASS nectar accounting retained for 318 active flowers; renderer enabled flag remains controllable
+PASS 11 giants have at least two strands and only one thick strand
+Connected giants=8

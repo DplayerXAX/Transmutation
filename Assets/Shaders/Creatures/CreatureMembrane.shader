@@ -4,6 +4,9 @@ Shader "Capstone/Creatures/Membrane"
     // slowly drifting holes cut through the skin, edged with a bright lip, and the raw inside
     // of the skin (back faces) shows as dark flesh around whatever bone lies beneath.
     // Uses mesh UVs from TentacleCreature: uv0 = stable surface position, uv1.x = limb id.
+    // _GPU_SKIN (set on TentacleCreature's own copy of the material): the skin is shaped here instead of on the CPU.
+    // uv2 says where a vertex sits (body direction, or tentacle/ring/angle, or a tentacle tip) and the script only
+    // sends the body pose and each tentacle's ring centres and frames (per renderer, see TentacleCreature.UpdateMembrane).
     Properties
     {
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Face Culling", Float) = 0
@@ -114,7 +117,134 @@ Shader "Capstone/Creatures/Membrane"
             float3 normalOS : NORMAL;
             float3 surface : TEXCOORD0;
             float2 limb : TEXCOORD1;
+            float4 skin : TEXCOORD2;
         };
+
+        // ---- GPU skin (TentacleCreature). Everything is in the renderer's object space. ----
+        #define SKIN_MAX_RINGS 256
+        float4 _SkinCentre;      // xyz body centre, w body skin radius
+        float4 _SkinRotation;    // body rotation (quaternion)
+        float4 _SkinStretch;     // xyz body stretch, w breath
+        float4 _SkinParams;      // x time, y irregularity, z tip skin radius, w rings per tentacle
+        float4 _SkinCounts;      // x tentacles, y body bumps
+        float4 _SkinBumps[6];    // xyz direction (body space), w size
+        float4 _SkinBumpSharpness[2];
+        float4 _SkinRoots[12];   // xyz root direction for the body swell, w arm phase
+        float4 _SkinRings[SKIN_MAX_RINGS];   // xyz ring centre, w unlumped radius
+        float4 _SkinFrames[SKIN_MAX_RINGS];  // xyz ring normal (parallel-transported)
+
+        float3 SkinRotate(float4 q, float3 v)
+        {
+            float3 t = 2.0 * cross(q.xyz, v);
+            return v + q.w * t + cross(q.xyz, t);
+        }
+
+        // Same shape as the CPU path in TentacleCreature.UpdateMembrane.
+        float3 SkinBodyPoint(float3 local)
+        {
+            float time = _SkinParams.x, irregularity = _SkinParams.y;
+            float3 direction = SkinRotate(_SkinRotation, local);
+            float lopsided = 0.0;
+            int bumps = (int)_SkinCounts.y;
+            for (int b = 0; b < 6; b++)
+            {
+                if (b >= bumps) break;
+                float sharp = _SkinBumpSharpness[b >> 2][b & 3];
+                lopsided += _SkinBumps[b].w * pow(max(0.0, dot(local, _SkinBumps[b].xyz)), sharp);
+            }
+            float lump = sin(direction.x * 4.1 + time * 0.9) * 0.5 +
+                         sin(direction.y * 5.3 - time * 1.3 + direction.z * 3.0) * 0.3 +
+                         sin(direction.z * 6.7 + time * 0.7) * 0.2;
+            float swell = 0.0;
+            int arms = (int)_SkinCounts.x;
+            for (int k = 0; k < 12; k++)
+            {
+                if (k >= arms) break;
+                float d = max(0.0, dot(direction, _SkinRoots[k].xyz));
+                float d3 = d * d * d;
+                swell = max(swell, d3 * d3);
+            }
+            float breath = _SkinStretch.w;
+            float radius = _SkinCentre.w * (1.0 + irregularity * lump + 0.18 * swell + lopsided);
+            float3 offset = SkinRotate(_SkinRotation, local * _SkinStretch.xyz) * radius;
+            offset.y *= direction.y > 0.0 ? 2.0 - breath : 0.85;
+            offset.x *= breath;
+            offset.z *= breath;
+            return _SkinCentre.xyz + offset;
+        }
+
+        float3 SkinRingTangent(int arm, int ring, int rings)
+        {
+            int prev = arm * rings + max(ring - 1, 0), next = arm * rings + min(ring + 1, rings - 1);
+            float3 tangent = _SkinRings[next].xyz - _SkinRings[prev].xyz;
+            return dot(tangent, tangent) > 1e-10 ? normalize(tangent) : float3(0, 1, 0);
+        }
+
+        float3 SkinTubePoint(int arm, int ring, float angle, int rings, out float3 radial)
+        {
+            float time = _SkinParams.x, irregularity = _SkinParams.y;
+            int i = arm * rings + ring;
+            float3 tangent = SkinRingTangent(arm, ring, rings);
+            float phase = _SkinRoots[arm].w;
+            float t = ring / max(rings - 1.0, 1.0);
+            float3 normal = _SkinFrames[i].xyz;
+            float3 binormal = cross(tangent, normal);
+            float pulse = 1.0 + 0.25 * max(0.0, sin(t * 9.0 - time * 2.4 + phase));
+            float lump = sin(t * 9.0 + phase + time * 1.4) * 0.5 +
+                         sin(angle * 3.0 + t * 13.0 - time + phase * 2.0) * 0.3 +
+                         sin(angle * 2.0 - t * 5.0 + phase * 0.7) * 0.2;
+            float radius = _SkinRings[i].w * pulse * (1.0 + irregularity * lump);
+            radial = normal * cos(angle) + binormal * sin(angle);
+            return _SkinRings[i].xyz + radial * radius;
+        }
+
+        // Positions as on the CPU; normals from neighbouring surface points, so the lumps shade as they did with
+        // Mesh.RecalculateNormals.
+        void SkinVertex(float4 skin, inout float3 positionOS, inout float3 normalOS)
+        {
+            int rings = (int)_SkinParams.w;
+            if (skin.w < 0.5)
+            {
+                float3 local = skin.xyz;
+                float3 side = normalize(cross(local, abs(local.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0)));
+                float3 up = cross(local, side);
+                positionOS = SkinBodyPoint(local);
+                float3 a = SkinBodyPoint(normalize(local + side * 0.12)) - SkinBodyPoint(normalize(local - side * 0.12));
+                float3 b = SkinBodyPoint(normalize(local + up * 0.12)) - SkinBodyPoint(normalize(local - up * 0.12));
+                float3 n = cross(a, b);
+                float3 outward = positionOS - _SkinCentre.xyz;
+                n = dot(n, n) > 1e-12 ? normalize(n) : normalize(outward + 1e-5);
+                normalOS = dot(n, outward) < 0.0 ? -n : n;
+                return;
+            }
+            int arm = (int)(skin.x + 0.5);
+            int ring = (int)(skin.y + 0.5);
+            if (skin.w > 1.5)
+            {
+                // Closed tip just beyond the last ring.
+                float3 tangent = SkinRingTangent(arm, ring, rings);
+                positionOS = _SkinRings[arm * rings + ring].xyz + tangent * _SkinParams.z;
+                normalOS = tangent;
+                return;
+            }
+            float3 radial, unused;
+            positionOS = SkinTubePoint(arm, ring, skin.z, rings, radial);
+            float3 around = SkinTubePoint(arm, ring, skin.z + 0.3, rings, unused) - SkinTubePoint(arm, ring, skin.z - 0.3, rings, unused);
+            float3 along = SkinTubePoint(arm, min(ring + 1, rings - 1), skin.z, rings, unused) - SkinTubePoint(arm, max(ring - 1, 0), skin.z, rings, unused);
+            float3 n = cross(along, around);
+            n = dot(n, n) > 1e-12 ? normalize(n) : radial;
+            normalOS = dot(n, radial) < 0.0 ? -n : n;
+        }
+
+        // Object-space position and normal of a vertex, shaped on the GPU when _GPU_SKIN is on.
+        void MembraneVertex(Attributes input, out float3 positionOS, out float3 normalOS)
+        {
+            positionOS = input.positionOS.xyz;
+            normalOS = input.normalOS;
+        #if defined(_GPU_SKIN)
+            SkinVertex(input.skin, positionOS, normalOS);
+        #endif
+        }
         ENDHLSL
 
         Pass
@@ -131,6 +261,7 @@ Shader "Capstone/Creatures/Membrane"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
+            #pragma multi_compile_local_vertex _ _GPU_SKIN
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -155,10 +286,12 @@ Shader "Capstone/Creatures/Membrane"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
+                float3 positionOS, normalOS;
+                MembraneVertex(input, positionOS, normalOS);
+                VertexPositionInputs vertexInput = GetVertexPositionInputs(positionOS);
                 output.positionCS = vertexInput.positionCS;
                 output.positionWS = vertexInput.positionWS;
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.normalWS = TransformObjectToWorldNormal(normalOS);
                 output.surface = input.surface;
                 output.limb = input.limb.x;
                 output.fogFactor = ComputeFogFactor(vertexInput.positionCS.z);
@@ -224,6 +357,7 @@ Shader "Capstone/Creatures/Membrane"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_local_vertex _ _GPU_SKIN
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
@@ -240,8 +374,10 @@ Shader "Capstone/Creatures/Membrane"
             Varyings ShadowVert(Attributes input)
             {
                 Varyings output;
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float3 positionOS, normalOS;
+                MembraneVertex(input, positionOS, normalOS);
+                float3 positionWS = TransformObjectToWorld(positionOS);
+                float3 normalWS = TransformObjectToWorldNormal(normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                 float3 lightDirectionWS = normalize(_LightPosition - positionWS);
             #else
@@ -277,6 +413,7 @@ Shader "Capstone/Creatures/Membrane"
 
             HLSLPROGRAM
             #pragma vertex DepthVert
+            #pragma multi_compile_local_vertex _ _GPU_SKIN
             #pragma fragment DepthFrag
 
             struct Varyings
@@ -289,7 +426,9 @@ Shader "Capstone/Creatures/Membrane"
             Varyings DepthVert(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                float3 positionOS, normalOS;
+                MembraneVertex(input, positionOS, normalOS);
+                output.positionCS = TransformObjectToHClip(positionOS);
                 output.surface = input.surface;
                 output.limb = input.limb.x;
                 return output;
@@ -312,6 +451,7 @@ Shader "Capstone/Creatures/Membrane"
 
             HLSLPROGRAM
             #pragma vertex NormalsVert
+            #pragma multi_compile_local_vertex _ _GPU_SKIN
             #pragma fragment NormalsFrag
 
             struct Varyings
@@ -325,8 +465,10 @@ Shader "Capstone/Creatures/Membrane"
             Varyings NormalsVert(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                float3 positionOS, normalOS;
+                MembraneVertex(input, positionOS, normalOS);
+                output.positionCS = TransformObjectToHClip(positionOS);
+                output.normalWS = TransformObjectToWorldNormal(normalOS);
                 output.surface = input.surface;
                 output.limb = input.limb.x;
                 return output;

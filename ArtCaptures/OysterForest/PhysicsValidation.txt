@@ -1,0 +1,23 @@
+PASS Main grove initialized
+PASS Authored or automatically selected thick stalk count: 7
+PASS Giants retain authored feet; automatically selected giants lie inside the dense grove core
+PASS Only originally tall trees become giants
+PASS Every giant is taller than the tallest ordinary tree
+PASS Giant crowns stay enlarged, with four layers
+PASS Giant stalk uses its tapered surface collider rather than an oversized capsule
+PASS Full-width stalk top fits beneath the broader cap attachment without poking out
+PASS Dense narrow crown selection: 9
+PASS Initial crown reservations have no conflicts
+PASS Individual solid layers: 1923
+PASS All layer hulls are convex kinematic platforms
+PASS Platform layers participate in player ground and moving-support checks
+PASS Small rigid and large yielding layers both exist
+PASS All non-top initial pitches are at most 20 degrees
+PASS Tilt distribution: horizontal trees=324, >35 degree trees=19, upward layers=907, downward layers=977
+PASS Equal weight at longer lever arm bends more
+PASS Small rigid layer ignores sustained load
+PASS Extreme sustained load stops at 70 degrees
+PASS Real oyster collision hull cooks and receives a top raycast
+PASS Dynamic body stands on actual oyster hull instead of falling through
+PASS Real collision weight produces gradual bending
+Measured supported load: tilt=15.65 degrees, probe y=0.359

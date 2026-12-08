@@ -26,6 +26,7 @@ public sealed class BirdFlockManager : MonoBehaviour
     private readonly List<Vector3> allFoodPositionsWS = new List<Vector3>(1024);
     private float nextFoodSnapshot = float.NegativeInfinity, lastFoodSnapshot = float.NegativeInfinity;
     private bool snapshotUntagged;
+    private int foodRegistryRevision=-1;
     private readonly List<BirdCreature> mealRecipients = new List<BirdCreature>(256);
     private BirdCreature[] activeBirds = new BirdCreature[256];
     private Vector3[] positionsWS = new Vector3[256];
@@ -162,12 +163,13 @@ public sealed class BirdFlockManager : MonoBehaviour
             // All food is listed ten times a second (it walks every creature of the scene), and each step only the
             // food within hunting reach of the flock's box is handed to the birds: every bird tested every food
             // creature of the map each physics step, several ms a frame in Scene_World (2026-12-06).
-            if (simulationTime >= nextFoodSnapshot || simulationTime < lastFoodSnapshot || includeUntaggedFood != snapshotUntagged)
+            if (simulationTime >= nextFoodSnapshot || simulationTime < lastFoodSnapshot || includeUntaggedFood != snapshotUntagged || foodRegistryRevision!=CreatureRegistry.CombatRevision)
             {
                 CreatureRegistry.SnapshotFood(gameObject.scene, includeUntaggedFood, allFoods, allFoodPositionsWS);
                 lastFoodSnapshot = simulationTime;
                 nextFoodSnapshot = simulationTime + 0.1f;
                 snapshotUntagged = includeUntaggedFood;
+                foodRegistryRevision=CreatureRegistry.CombatRevision;
             }
             foods.Clear();
             foodPositionsWS.Clear();

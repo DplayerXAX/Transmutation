@@ -1,0 +1,2 @@
+Four blue regions: [10, 8, 15, 12]
+Added 8 / 4 / 10 / 11 ordinary trees; saved edit layout.

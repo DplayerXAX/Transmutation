@@ -55,16 +55,17 @@ public static class WorldForestOysterTrees
             int index = 0;
             foreach (var tree in trees)
             {
+                if(tree.GetComponent<OysterBakedGiant>() != null || tree.GetComponent<OysterSlenderTree>() != null){index++;continue;}
                 var group = tree.GetComponentInParent<LODGroup>(true);
-                float height = tree.height;
+                float height = heights[tree]/Mathf.Abs(tree.transform.lossyScale.y);
                 int layers = Layers(heights[tree]);
                 counts[layers - 1]++;
-                Vector3 foot = tree.center - Vector3.up * height * .5f;
+                Vector3 foot = tree.center - Vector3.up * tree.height * .5f;
                 foreach (string name in Parts)
                 {
                     var filter = group.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
                     if (!owned.Add(filter.sharedMesh)) continue;
-                    var mesh = OysterForestGeometry.Build(foot, height, tree.radius, index % 11, name.EndsWith("distant", StringComparison.Ordinal), name.StartsWith("Crown", StringComparison.Ordinal), layers);
+                    var mesh = OysterForestGeometry.Build(foot, height, Mathf.Min(tree.radius,height*.035f), index, name.EndsWith("distant", StringComparison.Ordinal), name.StartsWith("Crown", StringComparison.Ordinal), layers);
                     var mapping = filter.transform.worldToLocalMatrix * tree.transform.localToWorldMatrix;
                     mesh.vertices = mesh.vertices.Select(mapping.MultiplyPoint3x4).ToArray();
                     mesh.RecalculateNormals();
