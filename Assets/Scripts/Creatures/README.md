@@ -345,6 +345,9 @@ stroke by stroke. Spare droplets keep behind the glyph plane. The glyph turns sl
 component implementing `IDropletGlyphSource.TryGetStrokes(key, strokes)` on the **Glyph Source** field: strokes
 are 2D polylines in writing order, y up, any units (a one-point stroke is a dot); it is asked first, the test font is
 the fallback. Code can call `Show(key)`, `Release()` and listen to `GlyphFormed`.
+**Surface droplets:** with **Surface Share** above 0 and one or more **Surface Boxes** (bounds in the choir's own
+space), that share of the droplets crawls over the boxes' faces (mostly tops and sides, a bead's radius off the face)
+instead of drifting in the cloud; the resting creature's drift-only choir uses its slab and base.
 **Test scene:** `Scene_Droplets` (one choir of words in front of the spawn, one of figures to the left), built by
 `Editor/DropletSceneBuilder.Build()` (no menu). `DropletSceneBuilder.BuildAndTest` with `-dropletTest` runs
 `Dev/DropletTestDriver`: five glyphs placed within 5 cm, a pushed droplet returning, the choir starting by itself,

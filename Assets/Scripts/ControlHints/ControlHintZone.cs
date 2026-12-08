@@ -7,7 +7,8 @@ using UnityEngine;
 /// written at its own spot; when the player leaves, the signs scatter. A trigger-once sign (the default) is not
 /// written again on return; others are. A Keep Written sign, once written, stays standing after the player leaves.
 /// A hint with a dismiss action stops showing for good once the player has done that action (at any time
-/// this session, inside the zone or not).
+/// this session, inside the zone or not). A hint with a Change To glyph shifts into it once its own glyph has formed
+/// and held (and back again in turn if Change Back After is set): one sign that changes rather than two side by side.
 /// </summary>
 public sealed class ControlHintZone : MonoBehaviour
 {
@@ -31,6 +32,13 @@ public sealed class ControlHintZone : MonoBehaviour
                  "there to look back at). It is only taken down while the player is farther than the zone's Keep Radius, " +
                  "and written again when they come back. Overrides Trigger Once after the first writing.")]
         public bool keepWritten;
+        [Tooltip("Optional second glyph: once the sign has formed and held for Change After seconds, its droplets shift " +
+                 "into this one (DropletChoir.Show). Empty = the sign keeps its glyph.")]
+        public string changeTo = "";
+        [Tooltip("Seconds the first glyph holds, once formed, before the sign changes into Change To.")]
+        [Min(0f)] public float changeAfter = 1f;
+        [Tooltip("Seconds Change To holds before the sign changes back, and so on in turn. 0 = it stays as Change To.")]
+        [Min(0f)] public float changeBackAfter;
     }
 
     [Tooltip("The zone: a box this size, centred on this object, in its space.")]
@@ -47,6 +55,7 @@ public sealed class ControlHintZone : MonoBehaviour
     private ControlGlyphSource glyphs;
     private DropletChoir[] signs = new DropletChoir[0];
     private bool[] written = new bool[0];
+    private float[] heldFor = new float[0];
     private Transform player;
     private PlayerCreatureCarrier carrier;
     private float insideTime;
@@ -73,6 +82,7 @@ public sealed class ControlHintZone : MonoBehaviour
         hints = zoneHints ?? new Hint[0];
         signs = new DropletChoir[hints.Length];
         written = new bool[hints.Length];
+        heldFor = new float[hints.Length];
     }
 
     public bool Contains(Vector3 worldPoint)
@@ -96,6 +106,7 @@ public sealed class ControlHintZone : MonoBehaviour
         if (material == null) material = Resources.Load<Material>(MaterialResource);
         signs = new DropletChoir[hints.Length];
         written = new bool[hints.Length];
+        heldFor = new float[hints.Length];
     }
 
     private void Update()
@@ -129,13 +140,36 @@ public sealed class ControlHintZone : MonoBehaviour
             if (want && signs[i] == null) { signs[i] = Write(hints[i]); written[i] = true; }
             else if (!want && signs[i] != null) { signs[i].Release(); signs[i] = null; }
         }
+        for (int i = 0; i < hints.Length; i++) StepChange(i);
+    }
+
+    /// <summary>
+    /// A sign with a Change To glyph: once its glyph has formed and held long enough, its droplets shift into the
+    /// other one (the choir's own gather), and with Change Back After, back again in turn.
+    /// </summary>
+    private void StepChange(int i)
+    {
+        Hint hint = hints[i];
+        DropletChoir sign = signs[i];
+        if (sign == null || string.IsNullOrEmpty(hint.changeTo) || sign.CurrentPhase != DropletChoir.Phase.Hold)
+        {
+            heldFor[i] = 0f;
+            return;
+        }
+        heldFor[i] += Time.deltaTime;
+        bool showingFirst = sign.CurrentGlyph == hint.glyph;
+        float wait = showingFirst ? hint.changeAfter : hint.changeBackAfter;
+        if (!showingFirst && wait <= 0f) return; // stays as Change To
+        if (heldFor[i] < wait) return;
+        heldFor[i] = 0f;
+        sign.Show(showingFirst ? hint.changeTo : hint.glyph);
     }
 
     private DropletChoir Write(Hint hint)
     {
         Vector3 centre = transform.TransformPoint(hint.localPosition);
         float yaw = transform.eulerAngles.y + hint.readerYaw;
-        return DropletChoir.SummonSign(centre, yaw, hint.glyph, glyphs, material, hint.letterHeight);
+        return DropletChoir.SummonSign(centre, yaw, hint.glyph, glyphs, material, hint.letterHeight, alsoFits: hint.changeTo);
     }
 
     private void OnDisable()

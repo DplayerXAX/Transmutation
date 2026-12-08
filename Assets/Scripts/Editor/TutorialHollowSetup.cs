@@ -145,7 +145,7 @@ public static class TutorialHollowSetup
         Decor(glow, "GlowSacs_2", new Vector3(-36.5f, 4f, -98f), 0f, 0.4f, false);
         Decor(glow, "GlowSacs_0", new Vector3(-40.5f, 9.5f, -98.6f), 60f, 0.4f, false);
         Decor(glow, "Crystals_2", new Vector3(-43.6f, 11.6f, -94.4f), 200f, 0.4f, false);
-        Decor(glow, "GlowSacs_4", new Vector3(-45.5f, 14f, -86f), 110f, 0.4f, false);
+        Decor(glow, "GlowSacs_4", new Vector3(-39.5f, 10f, -87f), 110f, 0.4f, false); // rest room, south-east lobe wall
         // Sky Island crystals (owner, 2026-12-07: "make it clear that's where you're going"): clusters of the same teal ore /
         // purple geode crystal as the giant gem under Scene_World's sky island, framing the tunnel mouth, on D6's near lip
         // and along the tunnel's turns. Decoration only: no colliders.
@@ -157,8 +157,8 @@ public static class TutorialHollowSetup
         SkyCrystal(sky, new Vector3(-32f, 5f, -102.2f), 300f, 1.3f);
         SkyCrystal(sky, new Vector3(-42.6f, 11f, -99f), 70f, 1.4f);
         SkyCrystal(sky, new Vector3(-46f, 13f, -90.5f), 200f, 1.3f);
-        SkyCrystal(sky, new Vector3(-43f, 17f, -79f), 20f, 1.2f);
-        SkyCrystal(sky, new Vector3(-46f, 23f, -63f), 140f, 1.2f);
+        SkyCrystal(sky, new Vector3(-39.8f, 10f, -79f), 20f, 1.2f); // rest room east wall
+        SkyCrystal(sky, new Vector3(-63.5f, 14f, -63.5f), 140f, 1.2f); // exit tunnel, first turn after the room
 
         // Cave decor (Scene_World's WorldDecor pieces) along the walls, off the routes: a lived-in, less boxy floor.
         var decor = Group(root, "Hollow Decor");
@@ -217,7 +217,7 @@ public static class TutorialHollowSetup
         Light(lights, "D6 Crystals", new Vector3(-35.5f, 6.5f, -98f), new Color(0.75f, 0.85f, 1f), 9f, 2.2f);
         Light(lights, "Exit Tunnel Sacs", new Vector3(-42f, 11.5f, -95f), new Color(0.75f, 0.85f, 1f), 8f, 1.8f);
         Light(lights, "Pillar Stair", new Vector3(24f, -2f, -55f), new Color(1f, 0.82f, 0.62f), 14f, 1.4f);
-        Light(lights, "Exit Tunnel Daylight", new Vector3(-44f, 20f, -70f), new Color(0.95f, 0.97f, 1f), 22f, 3f);
+        Light(lights, "Exit Tunnel Daylight", new Vector3(-65f, 18.5f, -57f), new Color(0.95f, 0.97f, 1f), 22f, 3f);
         Light(lights, "D4 Mesa", new Vector3(6f, 0f, -86f), new Color(0.6f, 0.75f, 1f), 16f, 2f);
         Light(lights, "D5 Island", new Vector3(-8f, 8f, -96f), new Color(0.6f, 0.75f, 1f), 16f, 2f);
         Light(lights, "D7 Grove", new Vector3(22f, 7.5f, -90f), new Color(0.65f, 0.8f, 1f), 11f, 1.5f);
@@ -233,10 +233,38 @@ public static class TutorialHollowSetup
         Light(lights, "Exit Gate Purple", new Vector3(-36f, 8f, -95.7f), new Color(0.62f, 0.45f, 1f), 12f, 3.5f);
         Light(lights, "D6 Lip Crystals", new Vector3(-29.5f, 6.5f, -98f), new Color(0.35f, 0.95f, 0.85f), 7f, 2f);
         Light(lights, "Exit Tunnel Crystals 1", new Vector3(-44f, 13.5f, -92f), new Color(0.62f, 0.45f, 1f), 9f, 2.2f);
-        Light(lights, "Exit Tunnel Crystals 2", new Vector3(-44f, 19f, -78f), new Color(0.35f, 0.95f, 0.85f), 10f, 2.2f);
-        Light(lights, "Exit Tunnel Crystals 3", new Vector3(-44.5f, 25f, -62f), new Color(0.62f, 0.45f, 1f), 10f, 2.2f);
+        Light(lights, "Exit Tunnel Crystals 2", new Vector3(-56f, 13.5f, -70f), new Color(0.35f, 0.95f, 0.85f), 10f, 2.2f);
+        Light(lights, "Exit Tunnel Crystals 3", new Vector3(-62f, 22.5f, -44f), new Color(0.62f, 0.45f, 1f), 10f, 2.2f);
 
+        AddRestRoom(root);
         return $"Tutorial Hollow contents placed ({missing} without ground below).";
+    }
+
+    /// <summary>
+    /// The rest room (owner, 2026-12-08): a soft cave room just after the exit tunnel's first bend (terrain stamps
+    /// "rest_room", "rest_room_nw", "rest_room_se"), where resting and the reflection space are taught, after the Hollow has taught creature use. A
+    /// resting creature in the middle, and by the north wall, read coming in from the bend, one droplet sign that forms the
+    /// reflect symbol (ControlGlyphSource "reflect") and then changes into the left mouse button. No words. Replaces an existing "Rest Room" group.
+    /// </summary>
+    public static Transform AddRestRoom(Transform root)
+    {
+        Transform old = root.Find("Rest Room");
+        if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+        var room = Group(root, "Rest Room");
+        // Round 8: a larger, soft room (three blobs, ~350 m² of floor) entered from the bend in the south-east; the way
+        // out leaves its north-west lobe and turns twice before the surface, so no sky shows from inside.
+        RestingCreatureSetup.Place(room, "Resting Creature", new Vector3(-46.5f, 10f, -80.5f), 160f);
+        // One sign by the north wall, read by someone coming in from the bend (looking a little west of north): the
+        // droplets form the reflect symbol, hold it a second, then shift into the left mouse button and stay so
+        // (owner, 2026-12-08: one changing sign instead of two side by side).
+        const float readerYaw = 350f;
+        Ground(new Vector3(-45.8f, 10f, -74.8f), out Vector3 signFoot);
+        Vector3 centre = new Vector3(-48.5f, 12.5f, -79.5f);
+        Keep(ControlHintSetup.Create(room, "Rest Room Sign (reflect, then sit)", centre, Quaternion.identity, new Vector3(18f, 6f, 20f),
+            new ControlHintZone.Hint { glyph = "reflect", changeTo = "mouse:left", changeAfter = 1f, changeBackAfter = 0f,
+                localPosition = signFoot + Vector3.up * 2.3f - centre, readerYaw = readerYaw, letterHeight = 0.42f }));
+        Light(room, "Rest Room", new Vector3(-48f, 15f, -80f), new Color(1f, 0.85f, 0.65f), 15f, 1.8f);
+        return room;
     }
 
     /// <summary>

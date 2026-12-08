@@ -58,7 +58,7 @@ only be reached with creatures. The player learns by experimenting, not by being
 | D6 | Exit ledge | Top +4, lip x -28.5, at (-32.5, -98) | 1.5 m above D5, 14.5 m beyond its lip. A pad plus a worn glide or a held dash. Unworn falls short |
 | D7 | Shelf cache on a floor-to-ceiling column | Shelf +3.5, x 21…29, roofed from x 23, column at (28, -86) | 2 shrooms. Reached by riding a BatBug up the column, or by a bounce from D4 plus a held dash |
 | D7 grove | Floating island joined to the shelf, with a gourd-shaped lobe off its west tip (round 5) | Top +3.8…+4.4, centre (22.5, -91); lobe bulb +1.3 at (12.8, -92), neck +2.3…+3.1 | Optional. Reached on foot by the D4 steps, by one pad from D4 or from the SE stone, or by a BatBug ride |
-| X | Exit tunnel | D6 → bend at (-42.5, 10, -96) → block top at (-44, 33, -40), ≤ 24° | Sky Island crystals and teal/purple lights frame the mouth and follow the turns (round 6), plus the glow decor of round 3 |
+| X | Exit tunnel | D6 → bend at (-42.5, 10, -96) → rest room (round 8: soft, ~350 m², floor +8…+10.5) → turns west, north and back east → block top at (-54, 30, -18), about 23–27° after the room | Sky Island crystals and teal/purple lights frame the mouth and follow the turns (round 6), plus the glow decor of round 3 |
 
 ## Routes
 
@@ -382,3 +382,65 @@ Not checked:
   - picked up both by interaction and with RMB;
   - each one flew about 12 m and a live one grabbed the far rock again.
   - Not changed. The cause still needs repro steps.
+
+## Round 7: rest room after the Hollow (owner, 2026-12-08)
+
+- **Why.** The TAB area in chamber 2 also taught the resting creature, but there the player cannot use creatures
+  yet. Resting and the reflection space are now taught after the Hollow. Chamber 2 keeps only its TAB sign; its
+  resting creature was removed.
+- **Room.** Terrain stamp `rest_room` (Box carve, half extents 4.75 x 2.8 x 6, rounding 1.5) just after the exit
+  tunnel's first bend: flat floor at +9.2, world x -47…-37.5, z -89…-77, ceiling about +15.3. It is kept 2.5 m
+  inside the world's west side (x -50); a first try at x -49 broke through to the sky.
+- **Tunnel.** To keep the room flat the tunnel path after the bend was changed: level through the room, then
+  climbing to the surface, which it now meets about 10 m farther north (z ≈ -29.5 instead of -40). Slopes measured
+  along the climb: 21–27°.
+- **Contents** (`Tutorial Hollow Contents/Rest Room`, `TutorialHollowSetup.AddRestRoom`): a resting creature at
+  (-42.3, 9.2, -83) and, 3.4 m behind it, two kept droplet signs read walking north: `mouse:left` and `reflect`
+  (the reflection sign; see the ControlHints README), no words. A warm point light.
+- **Moved to fit the new tunnel** (otherwise they floated in the room or sat inside rock): Decor_GlowSacs_4 (to the
+  room's west wall), two Sky Crystals (one to the room's NE corner, one down onto the new tunnel floor at z -63), and
+  the lights "Exit Tunnel Daylight", "Exit Tunnel Crystals 2" and "3". Nothing before the bend changed.
+- **Checked in Play:** both signs are written and hold (reflect: 870 droplets, 738 of them in the glyph; mouse: 174 and 146); the room's
+  walls are closed on all sides; the floor is flat (+9.2 ± 0.2).
+- **Not checked:** walking the new climb to the surface by hand; sitting and entering the reflection space from this
+  seat; how the 870-droplet sign costs while Burst is not running on this machine (the Console reported it).
+
+## Round 8: a larger, softer rest room (owner, 2026-12-08)
+
+- **Owner:** the room should be larger (at least half the TAB area, chamber 2, which has about 550 m² of floor),
+  soft and curvy rather than square, and the sky must not show from it ("a mystery of what's outside"), so the
+  way out needs another curve. Extending past the map's border is fine: this will be merged into the world later.
+- **Room:** the box carve was replaced by three overlapping ellipsoid carves with noise: main hollow
+  (`rest_room`, radii 10 x 4.5 x 9.5, world centre (-48, 13, -81)), a north-west lobe toward the exit and a
+  south-east lobe at the entry from the bend. Measured: about 350 m² of walkable floor, a gentle bowl from +8.0 to
+  +10.5.
+- **Exit:** the tunnel now leaves the north-west lobe, turns west (-64, -63), north (-66, -51) and back east
+  (-60, -39), and meets the surface at about (-54, 30, -18). Lowest-line slopes along it: 23–27°.
+- **Map border:** the room and the new turns lie west of the old block edge (x -50). A rock fill
+  (`west_rock`, first in the stamp list, world x -82…-49, z -112…-5, top +29.8, flush with the block top) and a
+  wider Level World grid (`worldSize` 154.5 → 202.5, one 24 m chunk more on each side, x -83…133; the sample grid
+  stays aligned) make room for them. Floor heights checked at eleven points across the level, from spawn to D6
+  and the block top, are unchanged to the millimetre.
+- **Contents:** the resting creature at (-46.5, 8.6, -80.5); the two signs by the north wall at (-47.5, -75.1)
+  and (-44.1, -74.5), read looking a little west of north from the entry. The rest-room light reaches 15 m. Moved
+  again to fit: Decor_GlowSacs_4 (south-east lobe wall), two Sky Crystals (room east wall; the exit's first turn),
+  and the lights "Exit Tunnel Crystals 2" (north-west lobe), "Exit Tunnel Daylight" and "Exit Tunnel Crystals 3"
+  (along the new turns, all checked clear of rock).
+- **Checked:** 2000 random rays from each of four eye points in the room: none reaches the sky. In Play both signs
+  are written and hold, and the room reads as one soft hollow with only a dark tunnel mouth out.
+- **Not checked:** walking the new exit to the surface by hand; sitting and entering the reflection space from this
+  seat.
+
+## Round 9: one changing sign (owner, 2026-12-08)
+
+- **Owner:** two signs side by side looked odd; one sign that changes is better. It forms the shattered `reflect`
+  symbol first, holds it for a second, then shifts into the left mouse button and stays.
+- **How:** a new hint option, `ControlHintZone.Hint.changeTo` (with `changeAfter`, default 1 s, and
+  `changeBackAfter`, 0 = stay), drives the choir's existing gather (`DropletChoir.Show`). Small supporting changes
+  in `DropletChoir`: a sign can be summoned with enough droplets for a second glyph (`alsoFits`), and spare droplets
+  now fade out over 1.5 s whenever they leave the glyph, not only after the first writing, so a change does not make
+  hundreds of droplets blink out.
+- **Rest room:** one sign, "Rest Room Sign (reflect, then sit)", at (-45.8, 12.3, -74.8), letter height 0.42.
+- **Checked in Play:** entering the room writes `reflect` (gather about 5 s, then hold), and about 1 s later the
+  droplets shift into `mouse:left`, which holds. 870 droplets; the spare ones fade out.
+- **Not checked:** the shift itself frame by frame (samples caught before and after it).

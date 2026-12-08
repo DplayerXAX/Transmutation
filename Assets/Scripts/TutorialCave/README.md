@@ -26,11 +26,11 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 | --- | --- |
 | A | Control hint signs (`ControlHintZone` prefab instances, trigger once; see [ControlHints/README.md](../ControlHints/README.md)) at x 6, read facing east: `wasd`, then with a gap `plus key:SHIFT` (sprint), then `bar:SPACE` (jump). They go when the player leaves A. Two Fuzz, which join the player's chain on their own. |
 | B | (2026-12-07: this zone had been moved into chamber 2 with its signs under the floor; it is switched off and the Hollow teaches pick up and use.) Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one static Mushroom Tree (2.5 m bouncy cap you can jump onto; see [Mushrooms](../Creatures/MushroomREADME.md)). |
-| C | One resting creature (`RestingCreature` prefab instance; see [Meditation](../Meditation/README.md#resting-creature)): left-click to sit, again to enter the reflection space. The saved scene still holds the legacy `WorldMapRestSite` marker until it is converted with Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene. |
+| C | The **TAB** sign (`Rest Site Hint (Tab)`, a single rectangular TAB key written when approached). Its resting creature was removed on 2026-12-08 (owner): the player cannot use creatures yet here, so resting and the reflection space are taught in the Hollow's rest room instead (area D, below). |
 
 ## Setup
 
-A separate hint zone beside the Area C resting creature shows a single rectangular **TAB** key when approached.
+Area C keeps only its TAB hint zone, at the spot where its resting creature used to be.
 
 - **Tools > Capstone > Tutorial Cave > Create Scene_Tutorial**: makes `Assets/Scenes/Scene_Tutorial.unity`
   with the block, the marks and `PlayerObjects` (a scene root) at X, with `BodyMounts` (the four-slot hotbar, so a
@@ -69,6 +69,16 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
   - kept hint signs: pick up and switch in the approach tunnel, worn at D0's lip, pick up and use on the landing
     floor, and the D4 throw sign;
   - point lights;
+  - the **rest room** (2026-12-08, owner): a soft cave room (three overlapping ellipsoid carves, `rest_room`,
+    `rest_room_nw`, `rest_room_se`; about 350 m² of floor, a gentle bowl at +8…+10.5, world x -58…-38, z -97…-66)
+    just after the exit tunnel's first bend. The way out leaves its north-west lobe and turns west, north and back
+    east before the surface, so no sky shows from inside. It holds a resting creature (left click sits, again enters
+    the reflection space) and, by the north wall, read coming in from the bend, one kept droplet sign with
+    no words: it forms the `reflect` symbol, holds it a second, then shifts into the left mouse button and stays (see
+    [ControlHints](../ControlHints/README.md) `changeTo`). A warm
+    point light. Made by `TutorialHollowSetup.AddRestRoom`. To make room, the rock was extended west past the old
+    block edge (stamp `west_rock`, world x -82…-49, top +29.8) and the Level World's grid widened to x -83…133
+    (`worldSize` 202.5 x 180).
   - glowing Scene_World decor (crystals, glow sacs) on D6 and in the exit tunnel, and WorldDecor pieces along the floor (round 3 replaced the unlit glow stones).
 - **Menus** (Tools > Capstone > Tutorial Cave > Hollow (Area D)):
   - *Import Hollow Terrain Layer* replaces only that layer's stamps and rebuilds the preview.

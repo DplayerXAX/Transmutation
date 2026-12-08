@@ -39,16 +39,20 @@ Carryable while compact; it hops about on its own. Interact (or LMB while held) 
 4 x 1 x 4 spring platform for 10 s, then it shrinks back. It lives about 8 minutes and dies into a young Mushroom
 Tree unless another tree is within 6 m.
 
-**Hard hit (2026-12-06).** A creature striking a compact shroom at `hardHitSpeed` (9 m/s) or more expands it where it
-is, as LMB does. A full throw is about 26 m/s.
-- It must be a creature: a shroom thrown at a wall or the floor stays compact.
-- A thrown shroom that hits another creature also expands.
+**Hard hit (2026-12-07, like goo).** Any solid hit at `hardHitSpeed` (9 m/s) or more expands a compact shroom where
+it is, as LMB does. A full throw is about 26 m/s.
+- A shroom thrown at a wall, the floor or a creature expands where it strikes (it does not stick to the wall; it
+  opens in place).
+- A creature striking a resting shroom that fast expands it too: hit a shroom you cannot reach to open a pad there.
+- A fall of about 4 m or more also reaches 9 m/s, so a dropped shroom can open on landing.
+- Inventory: a shroom in the hand or put away on the body takes no impacts (carried creatures are skipped, and stowed
+  ones have their solid colliders off). The player landing hard does nothing to it either. Nothing special is done
+  for inventory yet; this is the current state, to be tried in play.
 - Set `hardHitSpeed` to 0 to turn this off.
 
-This gives throwing a use: hit a shroom you cannot reach to open a pad there.
-
-Checked in Scene_Tutorial (`TutorialHollowTestDriver.RunThief`): a shroom driven into another at 12 m/s expands it.
-A shroom that skids along the floor slows below 9 m/s before it arrives and does not expand it.
+Until 2026-12-07 only a hit by another creature counted. Checked then in Scene_Tutorial
+(`TutorialHollowTestDriver.RunThief`): a shroom driven into another at 12 m/s expands it. The any-surface version is
+not yet checked in Play mode.
 
 ## Verify
 

@@ -38,6 +38,7 @@ public static class RestingCreatureSetup
             GameObject marker = Block(root.transform, "New Rest Marker", new Vector3(0f, 1.6f, 0f), Vector3.one * 0.18f, 0f, glow, false);
             marker.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
             marker.SetActive(false);
+            AddGlyphDroplets(root.transform);
 
             RestSpot spot = root.AddComponent<RestSpot>();
             var fields = new SerializedObject(spot);
@@ -93,6 +94,42 @@ public static class RestingCreatureSetup
             if (group.GetComponentInChildren<WorldMapRestSite>(true) == null) Undo.DestroyObjectImmediate(group);
         if (count > 0) EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log($"Replaced {count} rest site marker(s) with Resting Creature prefab instances. Save the scene to keep them.");
+    }
+
+    /// <summary>
+    /// A sparse, drift-only DropletChoir of gold glyph droplets on the seat: about half crawl over the slab's and
+    /// base's faces, the rest drift around it, slipping into the stone and out again. It never writes a glyph.
+    /// </summary>
+    public static DropletChoir AddGlyphDroplets(Transform restingRoot)
+    {
+        Transform existing = restingRoot.Find("Glyph Droplets");
+        GameObject go = existing != null ? existing.gameObject : new GameObject("Glyph Droplets");
+        go.transform.SetParent(restingRoot, false);
+        go.transform.localPosition = Vector3.zero;
+        DropletChoir choir = go.GetComponent<DropletChoir>();
+        if (choir == null) choir = go.AddComponent<DropletChoir>();
+        var fields = new SerializedObject(choir);
+        fields.FindProperty("dropletCount").intValue = 18;
+        fields.FindProperty("dropletDiameter").floatValue = 0.08f;
+        fields.FindProperty("maxSpeed").floatValue = 1.2f;
+        fields.FindProperty("dropletMaterial").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/GlyphCreatures/MAT_GlyphGold.mat");
+        fields.FindProperty("glyphs").arraySize = 0;
+        fields.FindProperty("hoverHeight").floatValue = 0.45f;
+        fields.FindProperty("cloudExtents").vector3Value = new Vector3(1.1f, 0.6f, 1f);
+        fields.FindProperty("wanderRate").floatValue = 0.06f;
+        fields.FindProperty("surfaceShare").floatValue = 0.5f;
+        SerializedProperty boxes = fields.FindProperty("surfaceBoxes");
+        boxes.arraySize = 2;
+        boxes.GetArrayElementAtIndex(0).boundsValue = new Bounds(new Vector3(0f, 0.43f, 0f), new Vector3(1.2f, 0.08f, 0.9f)); // slab
+        boxes.GetArrayElementAtIndex(1).boundsValue = new Bounds(new Vector3(0f, 0.2f, 0f), new Vector3(0.9f, 0.4f, 0.7f));   // base
+        fields.FindProperty("mergeSurface").boolValue = false;
+        fields.FindProperty("stickiness").floatValue = 0.2f;
+        // Never gathers: drift only.
+        fields.FindProperty("driftTimeRange").vector2Value = new Vector2(1e6f, 1e6f);
+        fields.FindProperty("noticeRadius").floatValue = 0f;
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        return choir;
     }
 
     private static GameObject Block(Transform parent, string name, Vector3 local, Vector3 size, float tilt, Material material, bool solid)
