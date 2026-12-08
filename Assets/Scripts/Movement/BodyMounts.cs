@@ -340,6 +340,15 @@ public sealed class BodyMounts : MonoBehaviour
     public string MountNameOf(int i) =>
         Ensure() && i >= 0 && i < stowed.Length && stowed[i] != null && stowed[i].Creature != null ? MountOf(i).name : null;
 
+    /// <summary>Name of the body part this stowed creature is on now, or null when it is not stowed here.</summary>
+    public string MountNameOf(Creature creature)
+    {
+        if (creature == null || !Ensure()) return null;
+        for (int i = 0; i < stowed.Length; i++)
+            if (stowed[i] != null && stowed[i].Creature == creature) return MountOf(i).name;
+        return null;
+    }
+
     /// <summary>The special part this creature wants, if no other slot's creature is on it, else -1.</summary>
     private int FreeSpecialMount(Creature creature)
     {

@@ -64,6 +64,9 @@ public sealed class CaveParachute : Creature
     [Range(0.05f, 1f)] [SerializeField] private float wornFallSpeed = 0.5f;
     [Tooltip("While worn, the player never falls faster than this (m/s). Normal falls have no top speed.")]
     [Min(0.5f)] [SerializeField] private float wornMaxFallSpeed = 6f;
+    [Tooltip("Worn and holding a fall, the whole jelly grows this many times around its own spot (it does not move), so " +
+             "the open bell's rim just shows at the top of the view looking ahead. 1 = no growth.")]
+    [Min(1f)] [SerializeField] private float wornCanopyGrowth = 5.4f;
 
     [Header("Look")]
     [SerializeField] private float size = 1f;
@@ -114,12 +117,21 @@ public sealed class CaveParachute : Creature
 
     /// <summary>0..1: how open the canopy is. It opens while worn and holding the wearer's fall.</summary>
     public float Canopy => canopy;
+    /// <summary>How many times its size the whole jelly is drawn: 1, up to wornCanopyGrowth with the canopy open.</summary>
+    public float CanopyGrowth => Mathf.Lerp(1f, wornCanopyGrowth, canopy);
     private float canopy, baseScale;
+    private Vector3 visualScale = Vector3.one;
     private MeshRenderer strandRenderer;
+
+    /// <summary>
+    /// Worn on the Head special part: the active parachute. A second jelly waiting on its slot's usual part does
+    /// nothing until the Head is free.
+    /// </summary>
+    public bool OnHead => IsWorn && WornBy.MountNameOf(this) == SpecialMount;
 
     void UpdateCanopy(float dt)
     {
-        var player = IsWorn && !IsDead && Carrier != null ? Carrier.PlayerController : null;
+        var player = OnHead && !IsDead && Carrier != null ? Carrier.PlayerController : null;
         bool holding = player != null && player.Body != null && !player.Grounded && player.Body.linearVelocity.y < -2.5f;
         canopy = Mathf.MoveTowards(canopy, holding ? 1f : 0f, dt * (holding ? 5f : 2.5f));
     }
@@ -130,6 +142,7 @@ public sealed class CaveParachute : Creature
     /// </summary>
     public override void AddWornInfluence(ref PlayerInfluence influence)
     {
+        if (!OnHead) return; // only the jelly on the Head is the active parachute
         influence.FallSpeed *= wornFallSpeed;
         influence.LimitFall(wornMaxFallSpeed);
     }
@@ -538,6 +551,7 @@ public sealed class CaveParachute : Creature
         // The prefab's Model (mantle, eyes, still arms; Tools > Creatures > Cave Parachute > Bake Model Into Prefab)
         // is the body. Play animates it; only the swaying arms and the light are made here.
         if (!UseModel(transform.Find(ModelName))) BuildBody();
+        visualScale = visual.localScale;
 
         var lightGo = new GameObject("Glow");
         lightGo.transform.SetParent(visual, false);
@@ -749,6 +763,8 @@ public sealed class CaveParachute : Creature
 
         // Bell stroke: the mantle squeezes in and stretches on a pulse, then relaxes.
         UpdateCanopy(dt);
+        // Worn and holding a fall it grows around its own spot, so the open bell's rim peeks into the top of the view.
+        visual.localScale = visualScale * CanopyGrowth;
         float squeeze = Mathf.Sin(Mathf.Clamp01(pulse) * Mathf.PI * 0.5f);
         // Holding a fall, the canopy strokes in a steady rhythm.
         squeeze = Mathf.Lerp(squeeze, 0.5f + 0.5f * Mathf.Sin(Time.time * 6f), canopy);
@@ -773,8 +789,8 @@ public sealed class CaveParachute : Creature
     void StepStrands(float dt, float squeeze)
     {
         if (strands == null) return;
-        // Riding over the head the arms would hang across the view: they show only while the canopy is open.
-        if (strandRenderer != null) strandRenderer.enabled = !IsWorn || canopy > 0.2f;
+        // Riding over the head the arms would hang across the view (the open canopy grows into the top of it): hidden while worn.
+        if (strandRenderer != null) strandRenderer.enabled = !IsWorn;
         Camera cam = Camera.main;
         Vector3 camPos = cam != null ? cam.transform.position : transform.position + Vector3.back * 5f;
         Vector3 squeezeScale = new Vector3(1f - 0.25f * squeeze, 1f + 0.1f * squeeze, 1f - 0.25f * squeeze);

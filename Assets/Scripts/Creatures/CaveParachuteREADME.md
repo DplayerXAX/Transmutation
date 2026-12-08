@@ -59,13 +59,22 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
   - There it floats small at a fixed spot above the head (since 2026-12-07; not tied to the view). Looking ahead it
     is out of view. The player looks up to see it, and its canopy and light show plainly while it slows a fall.
   - Checked: viewport y 3.4 looking ahead; centred in the view looking up 70 degrees.
-  - Its arms are hidden there, so they do not hang across the screen.
+  - Its arms are hidden while it is worn (also with the canopy open), so they do not hang across the screen.
   - If another jelly is already on the Head, it uses its slot's usual part until the Head is free.
+  - **Only the jelly on the Head is active** (owner, 2026-12-07). A second worn jelly waiting on its slot's usual part
+    neither slows the fall nor opens its canopy (`OnHead`, through `BodyMounts.MountNameOf(creature)`). It takes over
+    once it moves to the Head. Checked in Scene_Tutorial: two worn, falling, Head canopy 1.0 (5.4x), Belly 0 (1x),
+    fall held at 6 m/s.
 - **Canopy (the worn feedback).** It opens while the jelly holds the wearer's fall: worn, airborne, and falling faster
   than 2.5 m/s.
   - The bell spreads to about twice its width, flattens and strokes in a steady rhythm.
-  - Its arms show, and its light brightens to light the ground below (intensity up to about 1.9, range 8 m).
+  - The whole jelly also grows around its own spot (it does not move) up to `wornCanopyGrowth` (5.4x, owner round 5,
+    2026-12-07). Looking straight ahead, the open bell's rim then shows as a thin pale band at the top of the view, so
+    a worn slow fall is visible without looking up. `CanopyGrowth` reads the current factor.
+  - Its light brightens to light the ground below (intensity up to about 1.9, range 8 m).
   - `Canopy` (0..1) reads how open it is.
+  - Checked (`TutorialHollowTestDriver.RunRound5()`): looking ahead, the bell's lowest point is at viewport y 2.16
+    closed (out of view) and 0.93 open. An earlier try that also grew the arms hung them across the whole view.
 
 ## How the dash moves the player
 

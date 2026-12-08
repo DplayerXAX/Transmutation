@@ -55,8 +55,16 @@ public static class TutorialHollowSetup
         SceneManager.MoveGameObjectToScene(root.gameObject, scene);
         int missing = 0;
 
-        // D0: parachute nook at the overlook. A shroom beside the jellies: carrying both means a slot switch,
-        // so the jelly is usually worn when the player steps off.
+        // Approach tunnel (round 5, owner): the pick-up / switch / worn lessons now start in the tunnel from chamber 2, in
+        // order, and nothing is forced. A lone jelly with the PICK UP sign; further on a shroom with the switch sign (RMB
+        // with a full hand drops what is held, so carrying both needs the wheel); a shroom on D0's lip, taken with an
+        // empty hand, so the jelly is worn (on the Head) when the player steps off and the glide shows the worn effect.
+        var tunnel = Group(root, "Approach Tunnel");
+        Parachute(tunnel, new Vector3(47.2f, 8.7f, -32f), 1.5f);
+        missing += Shroom(tunnel, new Vector3(46.2f, 8f, -47.5f), 30f);
+        missing += Shroom(tunnel, new Vector3(37.2f, 8f, -56.8f), 300f); // on D0's west lip
+
+        // D0: parachute nook at the overlook: spare jellies and a shroom (the lessons are in the tunnel now).
         var nook = Group(root, "D0 Overlook Nook");
         Parachute(nook, new Vector3(44.6f, 10.2f, -63.2f), 2.5f);
         Parachute(nook, new Vector3(45.6f, 10.7f, -64.8f), 2.5f);
@@ -138,6 +146,19 @@ public static class TutorialHollowSetup
         Decor(glow, "GlowSacs_0", new Vector3(-40.5f, 9.5f, -98.6f), 60f, 0.4f, false);
         Decor(glow, "Crystals_2", new Vector3(-43.6f, 11.6f, -94.4f), 200f, 0.4f, false);
         Decor(glow, "GlowSacs_4", new Vector3(-45.5f, 14f, -86f), 110f, 0.4f, false);
+        // Sky Island crystals (owner, 2026-12-07: "make it clear that's where you're going"): clusters of the same teal ore /
+        // purple geode crystal as the giant gem under Scene_World's sky island, framing the tunnel mouth, on D6's near lip
+        // and along the tunnel's turns. Decoration only: no colliders.
+        var sky = Group(root, "Exit Sky Crystals");
+        SkyCrystal(sky, new Vector3(-35.4f, 6.5f, -99.6f), 30f, 2.4f);
+        SkyCrystal(sky, new Vector3(-35.4f, 6.5f, -95f), 160f, 2f);
+        SkyCrystal(sky, new Vector3(-28.6f, 5f, -100f), 250f, 1f);
+        SkyCrystal(sky, new Vector3(-28.6f, 5f, -95.6f), 100f, 0.9f);
+        SkyCrystal(sky, new Vector3(-32f, 5f, -102.2f), 300f, 1.3f);
+        SkyCrystal(sky, new Vector3(-42.6f, 11f, -99f), 70f, 1.4f);
+        SkyCrystal(sky, new Vector3(-46f, 13f, -90.5f), 200f, 1.3f);
+        SkyCrystal(sky, new Vector3(-43f, 17f, -79f), 20f, 1.2f);
+        SkyCrystal(sky, new Vector3(-46f, 23f, -63f), 140f, 1.2f);
 
         // Cave decor (Scene_World's WorldDecor pieces) along the walls, off the routes: a lived-in, less boxy floor.
         var decor = Group(root, "Hollow Decor");
@@ -156,17 +177,21 @@ public static class TutorialHollowSetup
         Decor(decor, "GlowSacs_3", new Vector3(0f, 1f, -104f), 0f, 0.35f, false);
         // A glow sac on D5's north rim, seen from stepping stone 3, so the overhanging wall reads as "the top is the goal".
         Decor(decor, "GlowSacs_5", new Vector3(-6.8f, 2.7f, -90.8f), 0f, 0.35f, false);
+        // Round 5: fungus on the grove's gourd lobe, so the D4 -> grove steps read as leading somewhere.
+        Decor(decor, "Mushrooms_3", new Vector3(12.4f, 1.4f, -92.2f), 140f, 0.35f, false);
 
         // Hints (round 3, owner): the Hollow teaches pick up, use, switching and worn (passive) effects; moving, jumping and
         // running are taught before it. Every sign is kept once written (it never scatters while the player is near) and
         // each zone is large, so a sign is not missed. Same droplet signs (ControlHintZone prefab) as areas A and B.
         var hints = Group(root, "Hints");
-        // D0: the first creatures of the Hollow. Pick up a jelly from the nook, then the wheel to carry the shroom too;
-        // at the lip, the inventory sign says a put-away creature still works (the worn jelly glides).
-        Vector3 d0 = new Vector3(41f, 10f, -60f);
-        Keep(ControlHintSetup.Create(hints, "D0 Hints (pick up, switch)", d0, Quaternion.identity, new Vector3(18f, 9f, 26f),
-            new ControlHintZone.Hint { glyph = "mouse:right|PICK UP", localPosition = new Vector3(3.5f, 1.9f, -0.6f), readerYaw = 180f, letterHeight = 0.34f },
-            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(38.07f, 12.3f, -64.26f) - d0, readerYaw = 202f, letterHeight = 0.32f }));
+        // Approach tunnel (round 5): PICK UP past the lone jelly, read walking south; then the switch sign past the shroom,
+        // read walking south-south-west toward D0.
+        Vector3 pickUp = new Vector3(47.5f, 9f, -31f);
+        Keep(ControlHintSetup.Create(hints, "Tunnel Hint (pick up)", pickUp, Quaternion.identity, new Vector3(8f, 6f, 10f),
+            new ControlHintZone.Hint { glyph = "mouse:right|PICK UP", localPosition = new Vector3(47f, 9.2f, -35.5f) - pickUp, readerYaw = 180f, letterHeight = 0.3f }));
+        Vector3 swap = new Vector3(46.5f, 10f, -46.5f);
+        Keep(ControlHintSetup.Create(hints, "Tunnel Hint (switch)", swap, Quaternion.identity, new Vector3(7f, 6f, 8f),
+            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(44.9f, 9.9f, -50.6f) - swap, readerYaw = 200f, letterHeight = 0.3f }));
         // The worn sign has its own small zone at D0's west lip (playtest 3: in the D0 zone it was written on arrival, before
         // any pick-up). It is read while standing at the edge, about to step off with a jelly put away.
         Vector3 lip = new Vector3(35.5f, 10f, -57f);
@@ -201,6 +226,15 @@ public static class TutorialHollowSetup
         Light(lights, "Nook", new Vector3(45f, 12.2f, -64.5f), new Color(0.6f, 0.8f, 1f), 7f, 1.2f);
         Light(lights, "Gecko Pocket", new Vector3(45f, -8.5f, -72f), new Color(1f, 0.8f, 0.6f), 9f, 1.6f);
         Light(lights, "G Glide Island", new Vector3(18f, -2f, -74f), new Color(0.6f, 0.75f, 1f), 10f, 1.8f);
+        Light(lights, "Tunnel Jelly", new Vector3(47.2f, 10.8f, -32f), new Color(0.6f, 0.8f, 1f), 8f, 1.2f);
+        Light(lights, "Tunnel Shroom", new Vector3(46f, 10.8f, -47.5f), new Color(1f, 0.82f, 0.62f), 8f, 1.2f);
+        // The sky crystals' glow (the island gem's teal and purple): the tunnel mouth reads as a lit gate from across the cavern.
+        Light(lights, "Exit Gate Teal", new Vector3(-36f, 8f, -98.9f), new Color(0.35f, 0.95f, 0.85f), 12f, 3.5f);
+        Light(lights, "Exit Gate Purple", new Vector3(-36f, 8f, -95.7f), new Color(0.62f, 0.45f, 1f), 12f, 3.5f);
+        Light(lights, "D6 Lip Crystals", new Vector3(-29.5f, 6.5f, -98f), new Color(0.35f, 0.95f, 0.85f), 7f, 2f);
+        Light(lights, "Exit Tunnel Crystals 1", new Vector3(-44f, 13.5f, -92f), new Color(0.62f, 0.45f, 1f), 9f, 2.2f);
+        Light(lights, "Exit Tunnel Crystals 2", new Vector3(-44f, 19f, -78f), new Color(0.35f, 0.95f, 0.85f), 10f, 2.2f);
+        Light(lights, "Exit Tunnel Crystals 3", new Vector3(-44.5f, 25f, -62f), new Color(0.62f, 0.45f, 1f), 10f, 2.2f);
 
         return $"Tutorial Hollow contents placed ({missing} without ground below).";
     }
@@ -256,6 +290,102 @@ public static class TutorialHollowSetup
         if (!solid)
             foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) { c.enabled = false; PrefabUtility.RecordPrefabInstancePropertyModifications(c); }
         PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
+    }
+
+    private const string SkyCrystalMeshPath = "Assets/Generated/TutorialHollow/SkyCrystalCluster.asset";
+    private const string SkyOrePath = "Assets/Materials/World/MAT_SkyIsland_CrystalOre.mat";
+    private const string SkyGeodePath = "Assets/Materials/World/MAT_SkyIsland_CrystalGeode.mat";
+
+    /// <summary>A cluster of Sky Island crystals (the island gem's ore and geode materials) on the ground below near,
+    /// height metres tall. No collider.</summary>
+    private static void SkyCrystal(Transform parent, Vector3 near, float yaw, float height)
+    {
+        Ground(near, out Vector3 at);
+        var go = new GameObject("Sky Crystal", typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(at + Vector3.down * 0.15f * height, Quaternion.Euler(0f, yaw, 0f));
+        go.transform.localScale = Vector3.one * height;
+        go.GetComponent<MeshFilter>().sharedMesh = SkyCrystalMesh();
+        var renderer = go.GetComponent<MeshRenderer>();
+        renderer.sharedMaterials = new[] { AssetDatabase.LoadAssetAtPath<Material>(SkyOrePath), AssetDatabase.LoadAssetAtPath<Material>(SkyGeodePath) };
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    /// <summary>One crystal cluster, 1 m tall, rooted at the origin: a tall central point and smaller ones leaning out,
+    /// six-sided and flat shaded like the sky island gem's crystals. Sub-mesh 0 ore (teal), 1 geode (purple).
+    /// Rebuilt into the same asset each run.</summary>
+    private static Mesh SkyCrystalMesh()
+    {
+        var random = new System.Random(907);
+        float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+        var v = new System.Collections.Generic.List<Vector3>();
+        var ore = new System.Collections.Generic.List<int>();
+        var geode = new System.Collections.Generic.List<int>();
+        void Tri(System.Collections.Generic.List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector3 inside)
+        {
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f - inside) < 0f) (b, c) = (c, b);
+            int n = v.Count; v.Add(a); v.Add(b); v.Add(c); t.Add(n); t.Add(n + 1); t.Add(n + 2);
+        }
+        void Shard(System.Collections.Generic.List<int> t, Vector3 root, Vector3 dir, float radius, float length)
+        {
+            Vector3 side = Vector3.Cross(dir, Vector3.up);
+            side = side.sqrMagnitude < 1e-4f ? Vector3.right : side.normalized;
+            Vector3 up2 = Vector3.Cross(side, dir);
+            const int n = 6;
+            var bottom = new Vector3[n]; var shoulder = new Vector3[n];
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k + Range(-0.12f, 0.12f)) * Mathf.PI * 2f / n, rr = radius * Range(0.88f, 1.08f);
+                Vector3 off = side * Mathf.Cos(a) * rr + up2 * Mathf.Sin(a) * rr;
+                bottom[k] = root + off * 0.9f;
+                shoulder[k] = root + dir * length * Range(0.7f, 0.8f) + off;
+            }
+            Vector3 point = root + dir * length + side * Range(-0.12f, 0.12f) * radius;
+            for (int k = 0; k < n; k++)
+            {
+                int k1 = (k + 1) % n;
+                Vector3 c0 = root + dir * Vector3.Dot((bottom[k] + shoulder[k1]) * 0.5f - root, dir);
+                Tri(t, bottom[k], shoulder[k], shoulder[k1], c0);
+                Tri(t, bottom[k], shoulder[k1], bottom[k1], c0);
+                Tri(t, shoulder[k], shoulder[k1], point, root + dir * length * 0.8f);
+            }
+        }
+        // The tall middle crystal, then a ring of smaller ones leaning out; every third one geode.
+        Shard(ore, Vector3.zero, (Vector3.up + new Vector3(0.08f, 0f, -0.05f)).normalized, 0.13f, 1.05f);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = (i + Range(-0.3f, 0.3f)) * Mathf.PI * 2f / 8f;
+            Vector3 radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            Vector3 dir = (Vector3.up + radial * Range(0.35f, 0.9f)).normalized;
+            float length = Range(0.3f, 0.75f);
+            Shard(i % 3 == 1 ? geode : ore, radial * Range(0.06f, 0.16f), dir, length * Range(0.16f, 0.22f), length);
+        }
+        var uv = new Vector2[v.Count];
+        for (int i = 0; i + 2 < v.Count; i += 3)
+        {
+            Vector3 nrm = Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]).normalized;
+            Vector3 tan = Vector3.Cross(nrm, Vector3.up);
+            tan = tan.sqrMagnitude < 1e-4f ? Vector3.Cross(nrm, Vector3.forward).normalized : tan.normalized;
+            Vector3 bit = Vector3.Cross(nrm, tan);
+            for (int j = 0; j < 3; j++) uv[i + j] = new Vector2(Vector3.Dot(v[i + j], tan), Vector3.Dot(v[i + j], bit)) * 0.6f;
+        }
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(SkyCrystalMeshPath);
+        bool fresh = mesh == null;
+        if (fresh) mesh = new Mesh();
+        mesh.Clear();
+        mesh.name = "Sky crystal cluster";
+        mesh.SetVertices(v);
+        mesh.SetUVs(0, uv);
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(ore, 0); mesh.SetTriangles(geode, 1);
+        mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+        if (fresh)
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(SkyCrystalMeshPath));
+            AssetDatabase.CreateAsset(mesh, SkyCrystalMeshPath);
+        }
+        else EditorUtility.SetDirty(mesh);
+        return mesh;
     }
 
     /// <summary>Tutorial Hollow signs stay once written (ControlHintZone.Hint.keepWritten).</summary>

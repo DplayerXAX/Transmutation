@@ -55,16 +55,19 @@ creatures (slot switching) and the worn Cave Parachute, with kept droplet signs 
 reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md).
 
 - **Terrain:** the `Tutorial AI Layout` layer, written from
-  `Assets/Terrain/Layers/Scene_Tutorial/TutorialHollow.layer.json` (44 stamps since round 3: cavern carve, floor hills, wall alcoves and buttresses, stalactites and stalagmites, a pillar stair up toward D0, boulders, an arch, old-tunnel fill, branch
-  tunnel, overlook, parachute nook, gecko pocket, glide island G, mesa, islands, D7 column/shelf, exit tunnel). Edit
-  the JSON and re-import; hand
+  `Assets/Terrain/Layers/Scene_Tutorial/TutorialHollow.layer.json` (58 stamps since round 5: cavern carve, floor hills, wall alcoves and buttresses, stalactites and stalagmites, a pillar stair up toward D0, boulders, an arch, old-tunnel fill, branch
+  tunnel, overlook, parachute nook, gecko pocket, glide island G, mesa, islands, stepping stones, D7 column/shelf and
+  grove island with its gourd lobe and steps, exit tunnel). Edit the JSON and re-import; hand
   work goes in `Tutorial Human Detail`.
 - **Contents:** the scene root `Tutorial Hollow Contents`, made by `Editor/TutorialHollowSetup.cs`. It holds:
   - creatures: Bounce Shrooms (Age Rate 0, launch 24 m/s), Cave Parachutes, 3 static Mushroom Trees (cap 2 m,
     launch 14), a Ceiling BatBug habitat with 5 adults on the D7 column, 4 Light Moths, a Skate Gecko in the
     floor pocket under the overlook, and a Thief Swift on D5 (it steals one carried creature; see
     [ThiefSwiftREADME.md](../Creatures/ThiefSwiftREADME.md));
-  - five kept hint signs at D0 and the landing floor, plus the D4 throw sign;
+  - the approach tunnel from chamber 2 (round 5): a lone Cave Parachute with the PICK UP sign, a shroom with the
+    switch sign, and a shroom on D0's west lip (see "Round 5" in the design doc);
+  - kept hint signs: pick up and switch in the approach tunnel, worn at D0's lip, pick up and use on the landing
+    floor, and the D4 throw sign;
   - point lights;
   - glowing Scene_World decor (crystals, glow sacs) on D6 and in the exit tunnel, and WorldDecor pieces along the floor (round 3 replaced the unlit glow stones).
 - **Menus** (Tools > Capstone > Tutorial Cave > Hollow (Area D)):
@@ -84,6 +87,9 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
     - the glide island G (top -5.5, 17 m out from the overlook) is reached by a worn glide from D0, but not by a jump
       plus a held dash;
     - from G, a jump plus a held dash lands on D4.
+  - `TutorialHollowTestDriver.RunRound5()` checks the round 5 additions: D4 -> grove steps -> gourd -> grove by plain
+    jumps, the grove SE stone, and the worn canopy's band at the top of the view (needs an open Game view, or the
+    simulated keys do not reach the player).
   - `Run()` switches the D5 Thief Swift off while it runs. `TutorialHollowTestDriver.RunThief()` checks the thief, the
     shroom hard hit, the throw origin fix, ledge-shy jellies and the worn gecko's standing grip.
   - After playtest 2 (2026-12-07): route 15 of 15 and thief 12 of 12 passed. D5 is now 1.5 m higher (top +2.5), and

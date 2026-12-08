@@ -48,7 +48,8 @@ only be reached with creatures. The player learns by experimenting, not by being
 | Hollow | Rounded Box carve | x -33…42, z -117…-51, floor -12, ceiling +22 | Big open cavern |
 | T | Branch tunnel off chamber 2's tunnel. The old tunnel to the surface is filled | (47.5, 10.3, -42) → (41, 10.5, -56) | The Hollow is now the only way on |
 | D0 | Overlook balcony | Top +8, x 36…45, z -63…-51 | View over everything |
-| Nook | Recess at D0's south end, walled on the void side; its mouth faces the balcony | Floor +8, x 42…47, z -70…-61.5 | 3 Cave Parachutes, 1 Bounce Shroom, the `inventory mouse:wheel` sign. Carrying both creatures needs a slot switch |
+| Approach | The tunnel from chamber 2 (x ≈ 47–49, z -27…-55) | Floor +6.8…+8.3 | Round 5: lone jelly + PICK UP sign, then a shroom + switch sign, then a shroom on D0's west lip |
+| Nook | Recess at D0's south end, walled on the void side; its mouth faces the balcony | Floor +8, x 42…47, z -70…-61.5 | 3 Cave Parachutes, 1 Bounce Shroom (spares since round 5; the signs moved to the approach tunnel) |
 | D1 | Floor | -12 | 6 shrooms, a school of 3 parachutes, 3 static trees (cap 2 m, launch 14) |
 | Gecko pocket | Dead-end alcove in the east wall at floor level, under the overlook | x 37.5…49.5, z -75.5…-68.5, floor -12 | A Skate Gecko, cornered and catchable: the obvious worn effect, met where the player lands |
 | G | Glide island | Top -5.5, radius 3.5, at (18, -74); 17 m out from the overlook corner | Only a worn glide from D0 reaches it. From G, a jump plus a held dash reaches D4: wear the jelly, then hold it |
@@ -56,7 +57,8 @@ only be reached with creatures. The player learns by experimenting, not by being
 | D5 | Floating island | Top +2.5 (raised 1.5 m in round 2), radius 6, at (-8, -96) | One pad from D4. Two Light Moths on its south side. The Thief Swift roosts at (-9.5, -97.5) |
 | D6 | Exit ledge | Top +4, lip x -28.5, at (-32.5, -98) | 1.5 m above D5, 14.5 m beyond its lip. A pad plus a worn glide or a held dash. Unworn falls short |
 | D7 | Shelf cache on a floor-to-ceiling column | Shelf +3.5, x 21…29, roofed from x 23, column at (28, -86) | 2 shrooms. Reached by riding a BatBug up the column, or by a bounce from D4 plus a held dash |
-| X | Exit tunnel | D6 → bend at (-42.5, 10, -96) → block top at (-44, 33, -40), ≤ 24° | Warm unlit glow at the bend, and glow stones on D6's lip |
+| D7 grove | Floating island joined to the shelf, with a gourd-shaped lobe off its west tip (round 5) | Top +3.8…+4.4, centre (22.5, -91); lobe bulb +1.3 at (12.8, -92), neck +2.3…+3.1 | Optional. Reached on foot by the D4 steps, by one pad from D4 or from the SE stone, or by a BatBug ride |
+| X | Exit tunnel | D6 → bend at (-42.5, 10, -96) → block top at (-44, 33, -40), ≤ 24° | Sky Island crystals and teal/purple lights frame the mouth and follow the turns (round 6), plus the glow decor of round 3 |
 
 ## Routes
 
@@ -78,6 +80,7 @@ only be reached with creatures. The player learns by experimenting, not by being
 ## Hints
 
 - Since round 3 the Hollow has five kept signs (pick up, use, switch, worn) plus the throw; see "Round 3" below.
+  Round 5 moved the first pick-up and the switch sign from D0 into the approach tunnel; see "Round 5".
 - D4's south-west edge, facing D5: `mouse:right|HOLD`.
 
 ## Known gaps (follow-ups)
@@ -292,3 +295,90 @@ Later the same day:
   component has lost its script (`m_Script: {fileID: 0}`), so `GameplayPrefabLibrary.restingCreature` cannot be
   linked. Fix: rebuild it with Tools > Creatures > Resting Creature > Build Prefab. That is the owner's feature, so it
   was left alone.
+
+## Round 5: owner feedback (2026-12-07)
+
+The owner asked for:
+
+- other ways up to the optional grove;
+- a less tidy grove (a gourd-shaped lobe);
+- the pick-up and switch lessons earlier, in order, and never forced;
+- a slow fall you can see without looking up.
+
+**Steps from D4 to the grove (plain jumps).** Floating rocks spiral up from D4's south rim to a new gourd lobe on the
+grove's west tip:
+
+| Piece | Top | At (x, z) |
+| --- | --- | --- |
+| D4 south rim | -5.5 | (6.5, -90.5) |
+| Step 1 | -4.1 | (7.5, -95) |
+| Step 2 | -2.4 | (11, -97.5) |
+| Step 3 | -0.65 | (14.5, -96) |
+| Gourd bulb | +1.3 | (12.8, -92) |
+| Gourd neck | +2.3…+3.1 | (15, -91.6) |
+| Grove | +3.8…+4.4 | (22.5, -91) |
+
+- The bulb is a small place to stand. The neck slopes up to the grove's edge.
+- The grove stays optional: it leads nowhere new. From it, a pad plus a worn glide still reaches D5, as before.
+
+**Grove SE stone (one stone, as asked).**
+- A floating rock at (32.6, -97.6), top -5.6. It is a plain jump from the top SE boulder (-7.4).
+- From it, one shroom pad lands on the grove's south-east edge. A plain or sprint jump falls short.
+
+**Approach tunnel lessons.** All three are in the tunnel from chamber 2 to D0. None is forced, and the Hollow's own
+signs stay.
+1. A lone Cave Parachute (leash 1.5 m) with `mouse:right|PICK UP` just past it, read walking south.
+2. A shroom with `inventory mouse:wheel` behind it. RMB with a full hand drops what is held, so carrying both needs the
+   wheel. Switching puts the jelly on the Head (worn).
+3. A shroom on D0's west lip, beside the worn sign's zone. With the jelly put away, it is picked up with an empty hand.
+   The player steps off with the jelly worn and glides down.
+
+The D0 zone that held PICK UP over the nook and the hand-placed switch sign was removed. The nook's jellies and shroom
+stay as spares.
+
+**Canopy in view.** Worn and holding a fall, the Cave Parachute grows 5.4x around its own spot
+(`wornCanopyGrowth`). Looking ahead, a thin pale band of the open bell shows at the top of the screen. Its arms are now
+hidden while worn: grown, they hung across the whole view.
+
+Checks (Play, 2026-12-07):
+
+- `RunRound5()`, all passed:
+  - D4 → step 1 → 2 → 3 → bulb → neck → grove, each a plain jump;
+  - top SE boulder → SE stone, a plain jump;
+  - SE stone → grove: a sprint jump falls short, one pad lands;
+  - canopy: bell lowest point at viewport y 2.16 closed and 0.93 open, looking ahead.
+- `Run()`: all 19 route checks passed.
+- `RunThief()`, in two runs:
+  - Thefts 2 and 3 timed out in Watch both times. A third run with the canopy growth forced to 1 also failed theft 1.
+    The view-gated warning (playtest 3, F5) looks flaky in the driver; this was not caused by round 5, but it is not
+    fixed.
+  - The worn-gecko grip failed once and passed once.
+  - Every other check passed.
+- In Play: both tunnel signs are written, and the whole switch sign is clear of the walls. The lip shroom stands on
+  D0's edge.
+
+Not checked:
+
+- a hand playthrough of the tunnel order (pick up, switch, lip shroom, glide);
+- how the canopy band reads at other field-of-view settings.
+
+## Round 6: owner bug list (2026-12-07)
+
+- **Exit marked with Sky Island crystals.** Nine clusters of the crystal that hangs under Scene_World's sky island
+  (teal `MAT_SkyIsland_CrystalOre`, purple `MAT_SkyIsland_CrystalGeode`) in "Exit Sky Crystals":
+  - two big ones (2.4 m and 2 m) flank the tunnel mouth at x -35.4;
+  - three small ones stand on D6's near lip and south corner;
+  - four more follow the tunnel's turns up to (-46, 20, -63).
+  - Six teal and purple point lights go with them ("Exit Gate Teal/Purple", "D6 Lip Crystals", "Exit Tunnel
+    Crystals 1–3").
+  - The cluster is a generated mesh (`Assets/Generated/TutorialHollow/SkyCrystalCluster.asset`, rebuilt by Add Hollow
+    Contents), with no collider and no shadows.
+  - Checked in Play: from D5 the tunnel mouth shows as a lit crystal gate. From D6 the two gate clusters frame the
+    tunnel.
+- **Two worn Cave Parachutes.** Only the one on the Head acts (see the Cave Parachute README).
+- **"The bat can't be thrown"**: not reproduced. With real mouse input (Input System events: press, hold 1.2 s,
+  release) the throw worked every time:
+  - BatBugs taken off the column alive, hatched ones and dead ones;
+  - picked up both by interaction and with RMB;
+  - each one flew about 12 m and a live one grabbed the far rock again.
+  - Not changed. The cause still needs repro steps.
