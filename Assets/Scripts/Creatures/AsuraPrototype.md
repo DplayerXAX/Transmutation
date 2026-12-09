@@ -53,8 +53,9 @@ Prefab scales are 0.8 / 1.1 / 1.5 for melee/ranged/General, with knockback multi
 The General retains its original explosive-shooter behavior and damage-death core drop.
 
 `RollingAsura` rolls toward the nearest visible opposing creature, arms close by, waits 0.6 simulated
-seconds, then resolves one 2.8 m blast and dies. Capture/carry permanently disarms it. Damage death
-is inert. There is no runtime replenishment, squad behavior or strategy layer.
+seconds, then resolves one 2.8 m blast and dies. Capture/carry permanently disarms it, unless its fuse
+was lit from outside (`LightFuse`, used by the Scavcrow): a lit fuse burns on in a hand and nothing puts
+it out except a bubble capture. Damage death is inert. There is no runtime replenishment, squad behavior or strategy layer.
 
 Blast damage and push resolve once at full radius. The short fading sphere has no collider.
 Player blasts use additive velocity and a short launch allowance with normal gravity/air steering;

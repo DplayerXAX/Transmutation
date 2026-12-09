@@ -495,6 +495,16 @@ too steep to walk in the north and east (player slope limit 40 degrees). Baked i
 - **Switched off, not deleted**: those shelves and marcus's floating "Chimney Top (exit)" ledge with its relic. The
   west exit is unchanged (marcus's West Nest, a carried shroom from the west nursery cap).
 - **Back**: `restore` (names in `Backups/basin-level-2026-12-05/restore.txt`) or the scene copy in that folder.
+- **Fallback exit, west wall** (2026-12-08, `Editor/WorldBasinLevel.Fallback.cs`, group "06f Basin fallback exit
+  (2026-12-08)" beside the level group, so `build` keeps it; meshes in `Assets/Generated/WorldMap/BasinFallback`): the
+  probe found no way out without creature tools (the floor walk tops out about -28, the outside walk comes down to the
+  -10 band). Eight plum shelf brackets wind up the west wall from a162 to a193 (towards the flower field), 2.3 m apart
+  in height with 0-0.7 m edge gaps, so a plain jump climbs them; glow sacs on every other step mark the way. The top
+  step meets the -10 band, which is walkable out of the basin. The creature routes stay the quick ways out.
+  Commands: `fallbackprobe` (read-only: per angle the floor walk's top and the outside walk's bottom, map in
+  `Logs/BasinFallbackMap.txt`), `fallback` (rebuild), `fallbackcheck` (walk plus plain jumps up to 2.6 m, or
+  `fallbackcheck:<m>`: reports whether the floor now meets the outside, and each step's rise, gap and headroom),
+  `fallbackrestore` (removes it). After the build: way out at (55, 27).
 - **Maze ridges and colonies** (command `maze`, child group "Maze ridges and colonies"): three wobbling rings of rock
   ridges round the crown (terrain material and layer, 4.5-6.5 m high: over a plain jump, under an essence jump),
   broken by planned gaps and wherever marcus's gameplay pieces, the creatures, the lake or the climb feet are, plus
@@ -525,7 +535,8 @@ too steep to walk in the north and east (player slope limit 40 degrees). Baked i
   things skipped by name) whose ground is more than 0.7 m below it, in `Logs/BasinFloaters.txt`; `ground` moves
   the ones with a gap up to 15 m down onto it (larger gaps are buried items or holes, left alone). `ray:x,z;...`
   lists every collider straight down.
-- **Known limits**: reach numbers are from the controller's jump speed, gravity and launch speed, not play-tested;
+- **Known limits**: reach numbers are from the controller's jump speed, gravity and launch speed, not play-tested
+  (the fallback stair too: its check is a grid walk, not a Play run);
   a planted tree alone also clears the east stair (the long way: carry it and wait two minutes).
 
 ## Alien mushroom basin (2026-12-02, replaces the amber look)

@@ -1,5 +1,7 @@
 # Boomerang
 
+> The boomerang is now also a creature, the Scavcrow. It is no longer invulnerable and behaves on its own when free. See [ScavcrowREADME.md](../Assets/Scripts/Creatures/ScavcrowREADME.md). The held throw below is unchanged.
+
 The boomerang is a long-range retrieval weapon. Aim at a loose Bloodstone across a gap, release, and watch the spinning blade bow out toward it. The first thing it touches decides what comes back. If you move behind cover, the blade finds your hand and the stone drops beside you.
 
 ## Controls
