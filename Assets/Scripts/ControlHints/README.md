@@ -38,10 +38,18 @@ Scene_Tutorial's hint zones are instances of this prefab (made by `ControlHintSe
   - `None`: it goes only when the player leaves.
 - `keepWritten` (2026-12-07): once written, the sign stays standing. Leaving the zone does not scatter it, so a
   tutorial sign can be looked back at.
+  - An optional `clearOnLanding` box clears the zone's signs for the rest of the run when the player is grounded
+    inside it. The Hollow beacon uses this to stay visible from the entrance until the player lands on D6.
   - It is taken down only while the player is farther than the zone's `keepRadius` (70 m), to save the droplets'
     cost, and written again when they come back.
   - It overrides `triggerOnce` after the first writing. A dismiss action still removes it.
   - All Tutorial Hollow signs use it.
+- `changeTo` (2026-12-08): one sign that changes instead of two side by side. Once the hint's own glyph has formed
+  and held `changeAfter` seconds (default 1), its droplets shift into `changeTo` with the choir's usual gather
+  (`DropletChoir.Show`): droplets already in the glyph glide to new places, spare ones fade out over 1.5 s, missing
+  ones come in from the cloud. With `changeBackAfter` above 0 it changes back after that long, and so on in turn; 0
+  (default) keeps `changeTo`. The sign is summoned with enough droplets for the larger of the two glyphs. The rest
+  room's sign uses it: `reflect`, then `mouse:left`.
 - Each hint has `triggerOnce`, `localPosition` (zone space), `readerYaw` (the way a reader looks while reading it) and
   `letterHeight` (one letter's height in metres; a key is about 1.7 letters tall).
 
@@ -58,6 +66,7 @@ Items separated by spaces, laid out left to right, and an optional caption after
 | `mouse:left` / `mouse:right` | a mouse with that button filled in |
 | `inventory` | four hollow inventory circles labelled 1, 2, 3, 4, with a downward selection triangle above 1 |
 | `mouse:wheel` | a mouse with its wheel filled in and up/down scroll arrows |
+| `reflect` | the reflection sign, no words: a solid bottom half-disc (what is already whole), a free filled dot in the centre (the player) and a top half shattered into solid triangle and quad shards that fly outward (what is not gathered yet). About 870 droplets at letter height 0.42, so a summoned sign may now use up to 900 (was 700) |
 | `...|TEXT` | caption under the items (DropletGlyphs font: A-Z, 0-9, `. ! ? - : / +`) |
 
 Examples: `wasd`, `plus key:SHIFT`, `bar:SPACE`, `mouse:right|PICK UP / THROW`.

@@ -620,17 +620,19 @@ MonoBehaviour:
   pulseKick: 1
   sinkSpeed: 0.25
   obstacleLook: 1.6
+  ledgeDrop: 4
+  ledgeReturnRadius: 8
+  homeRadius: 0
   selfDashSpeed: 4.5
   selfDashSeconds: 0.8
   dashBoost: 11
   dashSeconds: 0.42
-  nudgeBoost: 2.4
-  nudgeSeconds: 0.22
   movingThreshold: 1
   carryOnSeconds: 0.25
   dashCooldown: 0.6
   wornFallSpeed: 0.5
   wornMaxFallSpeed: 6
+  wornCanopyGrowth: 5.4
   size: 1
   armCount: 7
   filamentCount: 12

@@ -5,6 +5,12 @@ Reflection Space. Right-click or Space stands. Pick up and move a resting creatu
 right-click carry controls. Left click has no effect while carrying one.
 
 The central resting place in the theater works the same way and sends you back to your world seat.
+The resting creature's stone (`MAT_RestSeat_Stone`, shader [RestStone](../../Shaders/World/RestStone.shader)) keeps its
+pale colour with a slowly shifting pattern: inked edges that stay visible at any distance (so the central seat
+can be picked out on the reflection space's paper), drifting contour lines and grain. Its "Glyph Droplets" child is
+a drift-only `DropletChoir` of 18 real gold glyph droplets: about half crawl over the slab's and base's faces, the
+rest drift around the seat and slip in and out of the stone. It never writes a glyph. Set up by
+`RestingCreatureSetup.AddGlyphDroplets` (part of **Build Prefab**).
 
 ## Field journal
 
@@ -220,7 +226,7 @@ layer 8) and a hidden `New Rest Marker` glyph (`MAT_RestSeat_Glow`). Rebuild it 
 Creature > Build Prefab, which also links it as `GameplayPrefabLibrary.restingCreature`.
 
 - **Placed in a scene:** drop the prefab in. It registers itself with `RestSpotSystem` at Play. In a scene whose
-  `ProceduralWorld` is still generating it is held still, then set down on the generated surface.
+  `ProceduralWorld` is still generating it is held still, then set down on the Ground collider beneath the seat.
 - **Spawned:** `RestSpotSystem.AddSpot` instantiates the prefab for seats recorded with F6
   (`Resources/RestSpots.json`, Scene World positions, loaded only with a `ProceduralWorld`), the Hanging Spire landings
   and crown, the Bone Kiln hearth, the sky island altar, and a seat beside the spawn when the scene places none.

@@ -235,6 +235,7 @@ Transform:
   m_Children:
   - {fileID: 326139180806296507}
   - {fileID: 3668514256525813401}
+  - {fileID: 8068019197499745717}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &8879860587496349504
@@ -273,7 +274,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4027997149040009303}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: f7b665eb52d933a4e95bb025210f69db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RestSpot
   creatureName: Unnamed Creature
@@ -303,6 +304,82 @@ MonoBehaviour:
   discoveryRadius: 10
   showDiscoveryRange: 0
   marker: {fileID: 3668514256525813401}
+--- !u!1 &4453279990095270184
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8068019197499745717}
+  - component: {fileID: 1210464384310480721}
+  m_Layer: 0
+  m_Name: Glyph Droplets
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8068019197499745717
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4453279990095270184}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8196075583290487075}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1210464384310480721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4453279990095270184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cda63c11d6d38714da832247eb60e5d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DropletChoir
+  dropletCount: 18
+  dropletDiameter: 0.08
+  smoothTimeRange: {x: 0.9, y: 1.8}
+  maxSpeed: 1.2
+  dropletMaterial: {fileID: 2100000, guid: aace00764b62d3b47a6b5c9a5cdcff69, type: 2}
+  glyphs: []
+  glyphSource: {fileID: 0}
+  glyphHeight: 1.6
+  maxGlyphWidth: 9
+  spacing: 0.16
+  hoverHeight: 0.45
+  faceViewer: 1
+  turnSmoothTime: 3
+  cloudExtents: {x: 1.1, y: 0.6, z: 1}
+  wanderRate: 0.06
+  surfaceShare: 0.5
+  surfaceBoxes:
+  - m_Center: {x: 0, y: 0.43, z: 0}
+    m_Extent: {x: 0.6, y: 0.04, z: 0.45}
+  - m_Center: {x: 0, y: 0.2, z: 0}
+    m_Extent: {x: 0.45, y: 0.2, z: 0.35}
+  mergeSurface: 0
+  influence: 2.6
+  surfaceCell: 0.034
+  stickiness: 0.2
+  clingReach: 2.2
+  driftTimeRange: {x: 1000000, y: 1000000}
+  writeDuration: 5
+  travelTime: 2.4
+  holdTime: 9
+  noticeRadius: 0
+  noticedDriftTime: 5
 --- !u!1 &4558424883488003056
 GameObject:
   m_ObjectHideFlags: 0

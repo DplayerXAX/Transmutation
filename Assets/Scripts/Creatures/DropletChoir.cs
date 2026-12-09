@@ -51,6 +51,13 @@ public sealed class DropletChoir : MonoBehaviour
     [Tooltip("How quickly each droplet's wander path changes (noise cycles per second).")]
     [Min(0f)] [SerializeField] private float wanderRate = 0.045f;
 
+    [Header("Surface")]
+    [Tooltip("Share of the droplets that crawl over the faces of the Surface Boxes instead of drifting in the cloud.")]
+    [Range(0f, 1f)] [SerializeField] private float surfaceShare;
+    [Tooltip("Boxes in this object's space (such as a resting creature's stone blocks) whose faces surface droplets " +
+        "wander over, mostly the top and sides. Surface droplets are shared among them in turn.")]
+    [SerializeField] private Bounds[] surfaceBoxes = new Bounds[0];
+
     [Header("Merging")]
     [Tooltip("Draw the droplets as one liquid surface: close droplets reach out with a neck and flow together.")]
     [SerializeField] private bool mergeSurface = true;
@@ -83,7 +90,9 @@ public sealed class DropletChoir : MonoBehaviour
         public Vector2 slot;
         public bool inGlyph;
         public float fade;      // screen titles: 1 until the creature has flown off screen
+        public float kept;      // summoned world choirs: 1 while in the glyph (or just condensed), fading to 0 once spare
         public Vector2 exitDir; // screen titles: which way it flies off, in the camera's plane
+        public int box;         // index into surfaceBoxes for a surface droplet, -1 for the cloud
     }
 
     private Singer[] singers = new Singer[0];
@@ -170,27 +179,33 @@ public sealed class DropletChoir : MonoBehaviour
     /// A sign standing in the world: a one-off choir centred on centre whose glyph plane keeps the given
     /// facing (readerYaw = the way a reader looks while reading it) and does not turn to the viewer. Dense
     /// like a title, so its creatures flow into solid strokes. It holds until Release(), then scatters and
-    /// evaporates. Creature count comes from the glyph's stroke length.
+    /// evaporates. Creature count comes from the glyph's stroke length; with alsoFits (a glyph the sign will later
+    /// change into with Show), from the longer of the two, so either can be written in full.
     /// </summary>
     public static DropletChoir SummonSign(Vector3 centre, float readerYaw, string key, MonoBehaviour source, Material material,
-        float height, float signSpacing = 0.045f, float diameter = 0.06f)
+        float height, float signSpacing = 0.045f, float diameter = 0.06f, string alsoFits = null)
     {
-        var strokes = new List<Vector2[]>();
-        bool found = source is IDropletGlyphSource glyphs && glyphs.TryGetStrokes(key, strokes) && strokes.Count > 0;
-        if (!found) DropletGlyphs.TryGetStrokes(key, strokes);
-        float length = 0f, width = 0f, minX = float.MaxValue, maxX = float.MinValue;
-        foreach (Vector2[] stroke in strokes)
+        int needed = 0;
+        float width = 0f;
+        foreach (string k in string.IsNullOrEmpty(alsoFits) ? new[] { key } : new[] { key, alsoFits })
         {
-            length += 1f;
-            for (int i = 0; i < stroke.Length; i++)
+            var strokes = new List<Vector2[]>();
+            bool found = source is IDropletGlyphSource glyphs && glyphs.TryGetStrokes(k, strokes) && strokes.Count > 0;
+            if (!found) DropletGlyphs.TryGetStrokes(k, strokes);
+            float length = 0f, minX = float.MaxValue, maxX = float.MinValue;
+            foreach (Vector2[] stroke in strokes)
             {
-                if (i > 0) length += Vector2.Distance(stroke[i - 1], stroke[i]);
-                minX = Mathf.Min(minX, stroke[i].x);
-                maxX = Mathf.Max(maxX, stroke[i].x);
+                length += 1f;
+                for (int i = 0; i < stroke.Length; i++)
+                {
+                    if (i > 0) length += Vector2.Distance(stroke[i - 1], stroke[i]);
+                    minX = Mathf.Min(minX, stroke[i].x);
+                    maxX = Mathf.Max(maxX, stroke[i].x);
+                }
             }
+            if (strokes.Count > 0) width = Mathf.Max(width, (maxX - minX) * height / 6f);
+            needed = Mathf.Max(needed, Mathf.CeilToInt(length * (height / 6f) / signSpacing));
         }
-        if (strokes.Count > 0) width = (maxX - minX) * height / 6f;
-        int needed = Mathf.CeilToInt(length * (height / 6f) / signSpacing);
 
         var go = new GameObject("Summoned Sign (" + key + ")");
         go.SetActive(false);
@@ -202,7 +217,7 @@ public sealed class DropletChoir : MonoBehaviour
         choir.faceViewer = false;
         choir.glyphSource = source;
         choir.dropletMaterial = material;
-        choir.dropletCount = Mathf.Clamp(Mathf.CeilToInt(needed * 1.1f) + 12, 30, 700);
+        choir.dropletCount = Mathf.Clamp(Mathf.CeilToInt(needed * 1.1f) + 12, 30, 900); // the reflect sign needs ~870
         choir.dropletDiameter = diameter;
         choir.spacing = signSpacing;
         choir.glyphHeight = height;
@@ -307,8 +322,11 @@ public sealed class DropletChoir : MonoBehaviour
             if (singers[i].droplet == null) continue;
             float delay = Mathf.Repeat(singers[i].seed.y, 1f) * 1.6f;
             float presence = Mathf.Clamp01((appearTime - delay) / 1.2f) * (1f - Mathf.Clamp01((vanishTime - delay) / 1.2f));
-            // Creatures the glyph did not need swirl a moment, then dissolve, leaving the title clear.
-            if (!singers[i].inGlyph) presence *= 1f - Mathf.Clamp01((appearTime - 3f - delay) / 1.5f);
+            // Creatures the glyph did not need swirl a moment, then dissolve over 1.5 s, leaving the title clear. The
+            // same fade runs when a sign changes into a smaller glyph (Show), so the spare ones fade rather than pop.
+            bool keep = singers[i].inGlyph || appearTime < 3f + delay;
+            singers[i].kept = Mathf.MoveTowards(singers[i].kept, keep ? 1f : 0f, dt / 1.5f);
+            presence *= singers[i].kept;
             singers[i].droplet.SetPresence(presence * presence * (3f - 2f * presence));
         }
         if (vanishing && vanishTime > 3f) Destroy(gameObject);
@@ -362,18 +380,21 @@ public sealed class DropletChoir : MonoBehaviour
         var root = new GameObject("Droplets").transform;
         root.SetParent(transform, false);
         singers = new Singer[dropletCount];
+        int onSurface = surfaceBoxes != null && surfaceBoxes.Length > 0 ? Mathf.RoundToInt(dropletCount * surfaceShare) : 0;
         for (int i = 0; i < dropletCount; i++)
         {
             var go = new GameObject("Glyph Droplet " + i);
             go.transform.SetParent(root, false);
             Singer singer = default;
             singer.seed = new Vector3(Random.value * 100f, Random.value * 100f, Random.value * 100f);
+            singer.box = i < onSurface ? i % surfaceBoxes.Length : -1;
             go.transform.position = DriftPoint(ref singer, 0f);
             singer.droplet = go.AddComponent<GlyphDroplet>();
             singer.droplet.Configure(this, dropletMaterial, dropletDiameter * Random.Range(0.8f, 1.2f),
                 Random.Range(smoothTimeRange.x, smoothTimeRange.y), maxSpeed);
             if (ephemeral) singer.droplet.SetPresence(0f);
             singer.fade = 1f;
+            singer.kept = 1f;
             // Mostly up and out: the title sits under the top border, so that is the shortest way off screen.
             Vector2 away = Random.insideUnitCircle.normalized;
             singer.exitDir = (away + new Vector2(0f, 0.7f)).normalized;
@@ -644,8 +665,26 @@ public sealed class DropletChoir : MonoBehaviour
             Mathf.PerlinNoise(s.seed.z + k, s.seed.x) * 2f - 1f);
         // Perlin rarely leaves +-0.6; stretch so the cloud fills its extents.
         n *= 1.6f;
+        if (s.box >= 0 && s.box < surfaceBoxes.Length) return SurfacePoint(surfaceBoxes[s.box], n);
         Vector3 offset = Vector3.Scale(n, cloudExtents);
         return Anchor + (viewLocked ? transform.rotation * offset : offset);
+    }
+
+    /// <summary>
+    /// A surface droplet's place: its wander (n, about -1..1) spread over a box a little larger than the given one,
+    /// pressed onto the nearest face (a point inside rises to the top), then lifted off the face by about a bead's
+    /// radius so it sits on it. The vertical wander leans upward, so the underside is rarely visited.
+    /// </summary>
+    private Vector3 SurfacePoint(Bounds box, Vector3 n)
+    {
+        const float margin = 0.15f;
+        Vector3 h = box.extents;
+        var w = new Vector3(n.x * (h.x + margin), (0.35f + 0.65f * n.y) * (h.y + margin), n.z * (h.z + margin));
+        Vector3 c = new Vector3(Mathf.Clamp(w.x, -h.x, h.x), Mathf.Clamp(w.y, -h.y, h.y), Mathf.Clamp(w.z, -h.z, h.z));
+        Vector3 outward;
+        if (Mathf.Abs(w.x) <= h.x && Mathf.Abs(w.y) <= h.y && Mathf.Abs(w.z) <= h.z) { c.y = h.y; outward = Vector3.up; }
+        else outward = new Vector3(c.x == w.x ? 0f : Mathf.Sign(w.x), c.y == w.y ? 0f : Mathf.Sign(w.y), c.z == w.z ? 0f : Mathf.Sign(w.z)).normalized;
+        return transform.TransformPoint(box.center + c + outward * (dropletDiameter * 0.45f));
     }
 
     private float FacingYaw(float fallback)

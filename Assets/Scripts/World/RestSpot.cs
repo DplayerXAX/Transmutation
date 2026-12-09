@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// The resting creature: a portable low stone seat (RestingCreature prefab, its model under "Model"). Sit on it,
@@ -94,8 +95,10 @@ public sealed class RestSpot : Creature
         waitingForGround = false;
         Rigidbody body = GetComponent<Rigidbody>();
         Vector3 at = body.position;
-        if (groundWorld != null && groundWorld.TryFindSurfaceBelow(at + Vector3.up * 6f, out float ground) && ground >= at.y - 4f)
-            at.y = ground;
+        // Authored cave floors can have their own colliders above the procedural backing rock.
+        if (gameObject.scene.GetPhysicsScene().Raycast(at + Vector3.up * 0.5f, Vector3.down, out RaycastHit floor,
+            4.5f, 1 << 7, QueryTriggerInteraction.Ignore))
+            at.y = floor.point.y;
         body.position = at;
         transform.position = at;
         body.isKinematic = false;

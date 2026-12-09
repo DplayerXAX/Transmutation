@@ -3,6 +3,10 @@
 One huge block of ground with an underground cave carved out of it, built from the owner's hand-drawn sketch
 (top-down + side view). The block and the cave are one Marching Cubes mesh made by `TutorialCaveBlock`.
 
+`Scene_Tutorial` is the standalone authoring scene. `Scene_World` has a snapshot of its underground meshes and
+authored contents, with the Tutorial ramp opening onto the forest surface. See the
+[World setup and verification](../World/README.md#underground-tutorial-and-forest-exit).
+
 ## Layout (local metres: x east, z north, spawn X at the origin)
 
 | Sketch mark | In the scene |
@@ -26,11 +30,11 @@ Everything is ordinary game behaviour; nothing is scripted as a sequence.
 | --- | --- |
 | A | Control hint signs (`ControlHintZone` prefab instances, trigger once; see [ControlHints/README.md](../ControlHints/README.md)) at x 6, read facing east: `wasd`, then with a gap `plus key:SHIFT` (sprint), then `bar:SPACE` (jump). They go when the player leaves A. Two Fuzz, which join the player's chain on their own. |
 | B | (2026-12-07: this zone had been moved into chamber 2 with its signs under the floor; it is switched off and the Hollow teaches pick up and use.) Right mouse "PICK UP / THROW" (gone for good after a pick-up), left mouse "INTERACT" (gone after the first interaction), and an inventory hint: four numbered circles (1–4) beside a highlighted mouse wheel with scroll arrows, without a caption. All leave when the player leaves B; the inventory sign triggers once. The saved scene has hand-positioned signs; the setup tool defaults them to x 17. Four Cave Parachutes (a school, north side), three Bounce Shrooms, one static Mushroom Tree (2.5 m bouncy cap you can jump onto; see [Mushrooms](../Creatures/MushroomREADME.md)). |
-| C | One resting creature (`RestingCreature` prefab instance; see [Meditation](../Meditation/README.md#resting-creature)): left-click to sit, again to enter the reflection space. The saved scene still holds the legacy `WorldMapRestSite` marker until it is converted with Tools > Creatures > Resting Creature > Replace Rest Site Markers In Open Scene. |
+| C | The **TAB** sign (`Rest Site Hint (Tab)`, a single rectangular TAB key written when approached). Its resting creature was removed on 2026-12-08 (owner): the player cannot use creatures yet here, so resting and the reflection space are taught in the Hollow's rest room instead (area D, below). |
 
 ## Setup
 
-A separate hint zone beside the Area C resting creature shows a single rectangular **TAB** key when approached.
+Area C keeps only its TAB hint zone, at the spot where its resting creature used to be.
 
 - **Tools > Capstone > Tutorial Cave > Create Scene_Tutorial**: makes `Assets/Scenes/Scene_Tutorial.unity`
   with the block, the marks and `PlayerObjects` (a scene root) at X, with `BodyMounts` (the four-slot hotbar, so a
@@ -51,22 +55,34 @@ A separate hint zone beside the Area C resting creature shows a single rectangul
 Added 2026-12-06. A large open cavern (about 75 x 66 x 34 m) after chamber 2. The player drops 20 m from an overlook
 to its floor, then has to get back up past a mesa and a floating island to an exit ledge. Areas A–C can be finished
 with the keyboard only; the Hollow's exit needs creatures. It teaches LMB use, RMB pick-up and throw, carrying several
-creatures (slot switching) and the worn Cave Parachute, with kept droplet signs (round 3: pick up, use, switch, worn, throw). The layout, routes, measured numbers and the
+creatures (slot switching) and the worn Cave Parachute, using droplet signs. The layout, routes, measured numbers and the
 reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md).
 
 - **Terrain:** the `Tutorial AI Layout` layer, written from
-  `Assets/Terrain/Layers/Scene_Tutorial/TutorialHollow.layer.json` (44 stamps since round 3: cavern carve, floor hills, wall alcoves and buttresses, stalactites and stalagmites, a pillar stair up toward D0, boulders, an arch, old-tunnel fill, branch
-  tunnel, overlook, parachute nook, gecko pocket, glide island G, mesa, islands, D7 column/shelf, exit tunnel). Edit
-  the JSON and re-import; hand
+  `Assets/Terrain/Layers/Scene_Tutorial/TutorialHollow.layer.json` (58 stamps since round 5: cavern carve, floor hills, wall alcoves and buttresses, stalactites and stalagmites, a pillar stair up toward D0, boulders, an arch, old-tunnel fill, branch
+  tunnel, overlook, parachute nook, gecko pocket, glide island G, mesa, islands, stepping stones, D7 column/shelf and
+  grove island with its gourd lobe and steps, exit tunnel). Edit the JSON and re-import; hand
   work goes in `Tutorial Human Detail`.
 - **Contents:** the scene root `Tutorial Hollow Contents`, made by `Editor/TutorialHollowSetup.cs`. It holds:
   - creatures: Bounce Shrooms (Age Rate 0, launch 24 m/s), Cave Parachutes, 3 static Mushroom Trees (cap 2 m,
     launch 14), a Ceiling BatBug habitat with 5 adults on the D7 column, 4 Light Moths, a Skate Gecko in the
     floor pocket under the overlook, and a Thief Swift on D5 (it steals one carried creature; see
     [ThiefSwiftREADME.md](../Creatures/ThiefSwiftREADME.md));
-  - five kept hint signs at D0 and the landing floor, plus the D4 throw sign;
-  - point lights;
-  - glowing Scene_World decor (crystals, glow sacs) on D6 and in the exit tunnel, and WorldDecor pieces along the floor (round 3 replaced the unlit glow stones).
+  - the approach tunnel from chamber 2 (round 5): a lone Cave Parachute with the PICK UP sign, a shroom with the
+    switch sign, and a shroom on D0's west lip (see "Round 5" in the design doc);
+  - the approach tunnel's pickup and switch signs and D0's worn and use signs scatter when the player leaves their
+    individual zones and only appear once per run. The landing floor and D4 signs stay available nearby once written;
+  - the shattered-ring beacon above D6 appears on entering the Hollow at D0 and scatters when the player lands on
+    D6. The exit platform and tunnel mouth have brighter point lights;
+  - the **rest room** (2026-12-08, owner): a soft cave room (three overlapping ellipsoid carves, `rest_room`,
+    `rest_room_nw`, `rest_room_se`; about 350 m² of floor, a gentle bowl at +8…+10.5, world x -58…-38, z -97…-66)
+    just after the exit tunnel's first bend. The way out leaves its north-west lobe and turns west, north and back
+    east before the surface, so no sky shows from inside. It holds a resting creature (left click sits, again enters
+    the reflection space) and a kept left-mouse sign by the north wall, read coming in from the bend. A warm
+    point light. Made by `TutorialHollowSetup.AddRestRoom`. To make room, the rock was extended west past the old
+    block edge (stamp `west_rock`, world x -82…-49, top +29.8) and the Level World's grid widened to x -83…133
+    (`worldSize` 202.5 x 180).
+  - glowing crystals, including the Sky Island crystal clusters, mark the route and exit.
 - **Menus** (Tools > Capstone > Tutorial Cave > Hollow (Area D)):
   - *Import Hollow Terrain Layer* replaces only that layer's stamps and rebuilds the preview.
   - *Add Hollow Contents (Open Scene)* replaces `Tutorial Hollow Contents`. It needs the terrain's colliders, so run
@@ -84,6 +100,9 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
     - the glide island G (top -5.5, 17 m out from the overlook) is reached by a worn glide from D0, but not by a jump
       plus a held dash;
     - from G, a jump plus a held dash lands on D4.
+  - `TutorialHollowTestDriver.RunRound5()` checks the round 5 additions: D4 -> grove steps -> gourd -> grove by plain
+    jumps, the grove SE stone, and the worn canopy's band at the top of the view (needs an open Game view, or the
+    simulated keys do not reach the player).
   - `Run()` switches the D5 Thief Swift off while it runs. `TutorialHollowTestDriver.RunThief()` checks the thief, the
     shroom hard hit, the throw origin fix, ledge-shy jellies and the worn gecko's standing grip.
   - After playtest 2 (2026-12-07): route 15 of 15 and thief 12 of 12 passed. D5 is now 1.5 m higher (top +2.5), and
@@ -91,6 +110,8 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
   - Round 2 added "Route Glow Creatures" (jellies over G and D4, a moth on D4). See
     [TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md) "Round 2".
   - The driver moves the Hollow's creatures, so exit Play afterwards without saving.
+  - To check the signs, leave each of the three approach zones and backtrack. At D0, look toward D6 for the
+    shattered ring. Land on D6 to clear it, then enter the rest room and check for the left-click sign.
 - **Checked in Play by observation:** nook parachutes stay in the nook for 60 s, BatBugs stay on the column below +5
   and lay eggs, and the moths stay at the exit and on D5.
 - **Not verified:**
@@ -100,8 +121,7 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
   - a full playthrough from area C.
 - **Known gaps:**
   - throwing is optional: a thrown shroom did not knock the D7 shrooms down;
-  - the worn effect has no on-screen feedback (by design: the canopy over the head is the feedback);
-  - from the overlook, the exit glow is small.
+  - the worn effect has no on-screen feedback (by design: the canopy over the head is the feedback).
 
 ## Level layers (since 2026-12-02)
 

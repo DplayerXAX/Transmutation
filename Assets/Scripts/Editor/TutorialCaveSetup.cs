@@ -109,20 +109,19 @@ public static class TutorialCaveSetup
         Place(block, areaB, "Assets/Prefabs/Creatures/Traversal/BounceShroom.prefab", 29f, 4f, 0.3f, 250f);
         Place(block, areaB, "Assets/Prefabs/Creatures/MushroomTree.prefab", 26f, -8f, 0.05f, 0f);
 
-        // C: a resting creature (sit, then enter the reflection space).
+        // C: the TAB sign. Its resting creature moved to the Hollow's rest room (owner, 2026-12-08): resting and the
+        // reflection space are taught there, after the player has learnt to use creatures.
         var areaC = Group(contents, "Area C Rest Site");
         Vector3 rest = block.ChamberTwoPoint;
-        RestSpot site = RestingCreatureSetup.Place(areaC, "Resting Creature", GroundAt(block, rest.x, rest.z) + Vector3.up * 0.5f, 250f);
-        AddRestTabHint(site);
+        AddRestTabHint(areaC, GroundAt(block, rest.x, rest.z) + Vector3.up * 0.5f);
     }
 
-    public static ControlHintZone AddRestTabHint(Component site)
+    public static ControlHintZone AddRestTabHint(Transform parent, Vector3 at)
     {
         const string name = "Rest Site Hint (Tab)";
-        Transform parent = site.transform.parent;
         Transform existing = parent.Find(name);
         if (existing != null) return existing.GetComponent<ControlHintZone>();
-        var zone = ControlHintSetup.Create(parent, name, site.transform.position + Vector3.up,
+        var zone = ControlHintSetup.Create(parent, name, at + Vector3.up,
             Quaternion.identity, new Vector3(10f, 5f, 10f),
             new ControlHintZone.Hint { glyph = "key:TAB", localPosition = Vector3.left * 1.5f, readerYaw = 90f, letterHeight = 0.4f });
         PrefabUtility.RecordPrefabInstancePropertyModifications(zone);

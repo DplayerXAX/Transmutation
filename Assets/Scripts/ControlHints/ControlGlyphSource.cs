@@ -11,6 +11,7 @@ using UnityEngine;
 ///   mouse:left / mouse:right   a mouse with that button filled in
 ///   inventory                  four numbered inventory rings
 ///   mouse:wheel                a mouse with its wheel filled in and scroll arrows
+///   reflect                    the reflection sign: a solid bottom half, a free centre dot, a shattered top half
 ///   ...|PICK UP / THROW         caption text under the items
 /// Units match DropletGlyphs: a letter is 4 x 6, so a choir's glyph height is the height of one letter.
 /// </summary>
@@ -119,7 +120,77 @@ public sealed class ControlGlyphSource : MonoBehaviour, IDropletGlyphSource
             Mouse(part, lower.EndsWith("right"), lower.EndsWith("wheel"));
             return true;
         }
+        if (lower == "reflect")
+        {
+            Reflect(part);
+            return true;
+        }
         return false;
+    }
+
+    /// <summary>
+    /// The reflection sign: a broken circle. The bottom half is whole (a solid half-disc: what is already gathered),
+    /// a filled dot floats free in the centre (the player), and the top half is shattered: solid triangle and quad
+    /// shards fill it with gaps between them, and smaller ones fly farther out past the rim (what is not gathered
+    /// yet). Solid areas are packed strokes about 0.7 units apart: at a sign's droplet spacing the beads overlap and
+    /// flow into one surface. Same height as the mouse.
+    /// </summary>
+    private static void Reflect(List<Vector2[]> part)
+    {
+        const float outer = 10f, inner = 5f, core = 3f, pack = 0.7f;
+        for (float r = outer; r >= inner - 0.01f; r -= pack) part.Add(Arc(r, Mathf.PI, Mathf.PI * 2f));
+        for (float r = core; r > 0.3f; r -= pack) part.Add(Arc(r, 0f, Mathf.PI * 2f));
+        part.Add(new[] { Vector2.zero });
+        // Shards, hand-placed: angle (degrees from the right), distance from the centre, size (corner radius),
+        // corners (3 or 4) and turn (degrees). Two rings inside the top half, then smaller ones thrown outward.
+        float[,] shards =
+        {
+            { 28, 6.1f, 1.7f, 3, 10 }, { 62, 6.3f, 1.8f, 4, 25 }, { 98, 6.0f, 1.7f, 3, 70 }, { 133, 6.2f, 1.8f, 4, 5 },
+            { 160, 6.0f, 1.5f, 3, 40 },
+            { 14, 9.0f, 1.6f, 4, 35 }, { 38, 9.4f, 1.9f, 3, 95 }, { 61, 9.8f, 1.7f, 4, 10 }, { 84, 9.5f, 1.9f, 3, 20 },
+            { 108, 9.8f, 1.7f, 4, 50 }, { 131, 9.4f, 1.9f, 3, 140 }, { 152, 9.2f, 1.6f, 4, 15 }, { 168, 8.8f, 1.3f, 3, 80 },
+            { 24, 13.0f, 1.2f, 3, 50 }, { 52, 13.6f, 1.3f, 4, 30 }, { 78, 14.0f, 1.1f, 3, 120 }, { 102, 13.4f, 1.3f, 4, 60 },
+            { 126, 13.8f, 1.1f, 3, 15 }, { 152, 12.8f, 1.2f, 4, 5 },
+            { 40, 16.8f, 0.8f, 4, 20 }, { 68, 17.6f, 0.7f, 3, 0 }, { 114, 17.2f, 0.8f, 4, 45 }, { 140, 16.6f, 0.7f, 3, 90 },
+        };
+        for (int i = 0; i < shards.GetLength(0); i++)
+        {
+            float a = shards[i, 0] * Mathf.Deg2Rad;
+            Vector2 centre = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * shards[i, 1];
+            Shard(part, centre, shards[i, 2], (int)shards[i, 3], shards[i, 4] * Mathf.Deg2Rad, pack);
+        }
+    }
+
+    /// <summary>A solid shard: a triangle or quad, filled with copies shrunk toward its centre every pack units.</summary>
+    private static void Shard(List<Vector2[]> part, Vector2 centre, float radius, int corners, float turn, float pack)
+    {
+        // Slightly uneven corners so the shards look broken, not stamped.
+        float[] wobble = { 1f, 0.78f, 0.92f, 0.7f };
+        float inradius = radius * Mathf.Cos(Mathf.PI / corners);
+        for (float shrink = 1f; shrink > 0.05f; shrink -= pack / Mathf.Max(inradius, pack))
+        {
+            var outline = new Vector2[corners + 1];
+            for (int c = 0; c <= corners; c++)
+            {
+                float angle = turn + Mathf.PI * 2f * (c % corners) / corners;
+                outline[c] = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius * wobble[c % corners] * shrink);
+            }
+            part.Add(outline);
+        }
+        part.Add(new[] { centre });
+    }
+
+    /// <summary>An arc of radius r round the origin from angle a0 to a1 (radians), about one point per unit.</summary>
+    private static Vector2[] Arc(float r, float a0, float a1)
+    {
+        int steps = Mathf.Max(4, Mathf.CeilToInt(r * Mathf.Abs(a1 - a0)));
+        var arc = new Vector2[steps + 1];
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = Mathf.Lerp(a0, a1, i / (float)steps);
+            arc[i] = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+        }
+        return arc;
     }
 
     /// <summary>A key cap (rounded square or long key) with its label centred inside.</summary>

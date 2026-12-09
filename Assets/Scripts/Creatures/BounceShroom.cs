@@ -103,15 +103,18 @@ public sealed class BounceShroom : Creature
     }
 
     [Header("Hard Hit")]
-    [Tooltip("A creature striking it at least this fast (a throw) expands it where it is, as LMB does. 0 = never.")]
+    [Tooltip("Any solid hit at least this fast (thrown at a wall or the floor, struck by a creature) expands it where it is, " +
+             "as LMB does, the way goo splashes. 0 = never.")]
     [Min(0f)] [SerializeField] private float hardHitSpeed = 9f;
     public override float MinimumImpactSpeed => hardHitSpeed > 0f ? hardHitSpeed : float.PositiveInfinity;
 
     public override void ReceiveImpact(CreatureImpact impact)
     {
-        // Only a hit by another creature; a shroom that is itself thrown at a wall stays compact.
-        if (hardHitSpeed <= 0f || impact.OtherCreature == null || IsCarried || currentState != ShroomState.Compact) return;
-        ReceiveInteraction(new CreatureInteraction(impact.OtherCreature.gameObject, impact.Point, -impact.Normal));
+        // Like goo: any solid surface or creature. Held and stowed (inventory) shrooms never get here:
+        // CanReceiveImpact skips carried creatures, and stowed ones have their solid colliders off.
+        if (hardHitSpeed <= 0f || !CanReceiveImpact(impact) || impact.OtherCollider == null ||
+            currentState != ShroomState.Compact) return;
+        ReceiveInteraction(new CreatureInteraction(impact.OtherCollider.gameObject, impact.Point, -impact.Normal));
     }
 
     public override void ReceiveInteraction(CreatureInteraction interaction)

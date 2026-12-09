@@ -22,9 +22,113 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
     public static void Run() => new GameObject("Tutorial Hollow Test").AddComponent<TutorialHollowTestDriver>();
     /// <summary>Only the Thief Swift and the shroom hard-hit checks (Phase 2).</summary>
     public static void RunThief() => new GameObject("Tutorial Hollow Test").AddComponent<TutorialHollowTestDriver>().thiefOnly = true;
-    bool thiefOnly;
+    /// <summary>Round 5 only: the D4 -> grove steps and gourd, the grove SE stone, and the worn canopy peeking into view.</summary>
+    public static void RunRound5() => new GameObject("Tutorial Hollow Test").AddComponent<TutorialHollowTestDriver>().round5Only = true;
+    bool thiefOnly, round5Only;
 
-    void Start() => StartCoroutine(thiefOnly ? ThiefChecks() : Main());
+    void Start() => StartCoroutine(thiefOnly ? ThiefChecks() : round5Only ? Round5() : Main());
+
+    /// <summary>Round 5 (owner): plain-jump steps D4 -> gourd -> grove; one stone from the SE boulders that makes a pad
+    /// jump to the grove; the worn jelly's open canopy shows a sliver at the top of the view looking ahead.</summary>
+    IEnumerator Round5()
+    {
+        player = FindFirstObjectByType<SmoothFirstPersonController>();
+        carrier = player != null ? player.GetComponentInChildren<PlayerCreatureCarrier>() : null;
+        mounts = player != null ? player.GetComponentInChildren<BodyMounts>() : null;
+        if (player == null || carrier == null || mounts == null) { Debug.LogError("Hollow test: no player with carrier and BodyMounts."); yield break; }
+        rb = player.Body;
+        foreach (var t in FindObjectsByType<ThiefSwift>(FindObjectsSortMode.None)) t.enabled = false;
+        yield return new WaitForSeconds(1f);
+        var r = new float[3];
+
+        // D4 -> step 1 -> 2 -> 3 -> gourd bulb -> grove, plain walking jumps.
+        Vector3 d4Rim = Ground(new Vector3(6.5f, -5f, -90.5f));
+        Vector3 j1 = Ground(new Vector3(7.5f, -3f, -95f)), j2 = Ground(new Vector3(11f, -1f, -97.5f)), j3 = Ground(new Vector3(14.5f, 0.5f, -96f));
+        Vector3 bulb = Ground(new Vector3(12.9f, 2.5f, -92.6f)), neck = Ground(new Vector3(15.3f, 4.5f, -91.8f));
+        Vector3 grove = Ground(new Vector3(19.5f, 5f, -91.5f));
+        report.AppendLine($"tops: D4 rim {d4Rim.y:F2}, step 1 {j1.y:F2}, step 2 {j2.y:F2}, step 3 {j3.y:F2}, gourd bulb {bulb.y:F2}, neck {neck.y:F2}, grove {grove.y:F2}");
+        yield return Hop("D4 -> grove step 1", d4Rim + Vector3.up * 1.2f, j1, 2.8f, r);
+        report.AppendLine(r[0] > j1.y - 0.4f ? "PASS  D4 -> grove step 1 with a plain jump" : "FAIL  D4 -> grove step 1");
+        yield return Hop("step 1 -> step 2", j1 + Vector3.up * 1.2f, j2, 3.1f, r);
+        report.AppendLine(r[0] > j2.y - 0.4f ? "PASS  grove step 1 -> 2 with a plain jump" : "FAIL  grove step 1 -> 2");
+        yield return Hop("step 2 -> step 3", j2 + Vector3.up * 1.2f, j3, 2.8f, r);
+        report.AppendLine(r[0] > j3.y - 0.4f ? "PASS  grove step 2 -> 3 with a plain jump" : "FAIL  grove step 2 -> 3");
+        yield return Hop("step 3 -> gourd bulb", j3 + Vector3.up * 1.2f, bulb, 2.6f, r);
+        report.AppendLine(r[0] > bulb.y - 0.5f ? "PASS  grove step 3 -> gourd bulb with a plain jump" : "FAIL  grove step 3 -> gourd bulb");
+        yield return Hop("gourd bulb -> neck", bulb + Vector3.up * 1.2f, neck, 1.6f, r);
+        // The neck slopes up from the bulb (about +2.3) to the grove's edge: landing anywhere on it counts.
+        report.AppendLine(r[0] > bulb.y + 0.6f ? "PASS  gourd bulb -> neck with a plain jump" : "FAIL  gourd bulb -> neck");
+        yield return Hop("neck -> grove", neck + Vector3.up * 1.2f, grove, 2.6f, r);
+        report.AppendLine(r[0] > grove.y - 0.6f ? "PASS  gourd neck -> grove" : "FAIL  gourd neck -> grove");
+
+        // SE boulders: top boulder -> new stone (sprint jump), then the grove needs a pad from the stone.
+        Vector3 boulder = Ground(new Vector3(34.8f, -6f, -101f)), stone = Ground(new Vector3(32.6f, -4f, -97.6f));
+        Vector3 groveSE = new Vector3(26f, 3.6f, -93.5f);
+        report.AppendLine($"tops: top SE boulder {boulder.y:F2}, grove SE stone {stone.y:F2}");
+        yield return Hop("top SE boulder -> SE stone", boulder + Vector3.up * 1.2f, stone, 3.5f, r);
+        report.AppendLine(r[0] > stone.y - 0.4f ? "PASS  top SE boulder -> SE stone with a plain jump" : "FAIL  top SE boulder -> SE stone");
+        System.Func<Vector3, bool> offStone = p => new Vector2(p.x - stone.x, p.z - stone.z).magnitude > 1.1f;
+        yield return Leap("SE stone -> grove, plain", stone + Vector3.up * 1.1f, groveSE, offStone, null, r);
+        report.AppendLine(r[0] < 2f ? "PASS  SE stone -> grove needs a pad (a plain jump falls short)" : "FAIL  grove reached from the SE stone without a pad");
+        BounceShroom[] floorShrooms = Shrooms("D1 Floor");
+        yield return Bounce("SE stone -> grove pad", floorShrooms[1], stone, groveSE, null, r);
+        report.AppendLine(r[0] > 3f ? "PASS  SE stone -> grove with one pad" : "FAIL  SE stone -> grove with one pad");
+
+        // Worn canopy: wear the tunnel jelly, fall from high over the floor looking level; the open bell's rim must show
+        // a little at the top of the view (viewport y just under 1).
+        var tunnelJellies = GameObject.Find("Tutorial Hollow Contents/Approach Tunnel").GetComponentsInChildren<CaveParachute>();
+        CaveParachute jelly = tunnelJellies.Length > 0 ? tunnelJellies[0] : FindFirstObjectByType<CaveParachute>();
+        Put(Ground(new Vector3(20f, -12f, -100f)) + Vector3.up * 1.1f, 0f);
+        yield return new WaitForSeconds(0.4f);
+        if (carrier.CarriedCreature != null) carrier.Release();
+        jelly.transform.position = rb.position + Vector3.up;
+        yield return new WaitForFixedUpdate();
+        carrier.TryCarryFromInteraction(jelly);
+        yield return new WaitForSeconds(0.2f);
+        mounts.Select((mounts.Selected + 1) % 4);
+        yield return new WaitForSeconds(0.8f);
+        report.AppendLine($"jelly worn: {jelly.IsWorn}");
+        float lowLevel = LowestViewportY(jelly);
+        Put(new Vector3(20f, 18f, -100f), 0f);
+        float t0 = Time.time;
+        while (Time.time - t0 < 3f && jelly.Canopy < 0.99f) yield return null;
+        yield return new WaitForSeconds(0.25f);
+        player.SetLook(0f, 0f);
+        yield return null;
+        float lowOpen = LowestViewportY(jelly);
+        report.AppendLine($"canopy {jelly.Canopy:F2}, growth {jelly.CanopyGrowth:F2}: bell rim viewport y closed {lowLevel:F2}, open {lowOpen:F2}");
+        report.AppendLine(lowLevel > 1f && lowOpen < 0.99f && lowOpen > 0.9f
+            ? "PASS  looking ahead, the closed jelly is out of view and the open canopy shows a sliver at the top"
+            : "FAIL  canopy sliver at the top of the view");
+        // Hold the frame so a game view capture can be taken (Temp/TutorialHollowValidation/canopy-frozen.txt marks it).
+        Time.timeScale = 0f;
+        System.IO.Directory.CreateDirectory("Temp/TutorialHollowValidation");
+        System.IO.File.WriteAllText("Temp/TutorialHollowValidation/canopy-frozen.txt", "frozen");
+        float real = Time.realtimeSinceStartup;
+        while (Time.realtimeSinceStartup - real < 8f) yield return null;
+        Time.timeScale = 1f;
+        System.IO.File.Delete("Temp/TutorialHollowValidation/canopy-frozen.txt");
+
+        foreach (var t in FindObjectsByType<ThiefSwift>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) t.enabled = true;
+        Finish();
+    }
+
+    /// <summary>The lowest viewport y of the jelly's bell (its mantle mesh), among points in front of the camera.</summary>
+    static float LowestViewportY(CaveParachute jelly)
+    {
+        float low = float.MaxValue;
+        Camera cam = Camera.main;
+        foreach (MeshFilter f in jelly.GetComponentsInChildren<MeshFilter>())
+        {
+            if (f.name != "Mantle" || f.sharedMesh == null) continue;
+            foreach (Vector3 v in f.sharedMesh.vertices)
+            {
+                Vector3 p = cam.WorldToViewportPoint(f.transform.TransformPoint(v));
+                if (p.z > 0f) low = Mathf.Min(low, p.y);
+            }
+        }
+        return low;
+    }
 
     static BounceShroom[] Shrooms(string group)
     {
@@ -227,6 +331,11 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
         yield return Bounce("D4 -> grove", floorShrooms[2], Ground(new Vector3(10.5f, -4f, -87.5f)), new Vector3(21f, 4f, -91f), null, r);
         report.AppendLine(r[0] > 3f ? "PASS  D4 -> D7 grove island with one pad" : "FAIL  D4 -> D7 grove island with one pad");
 
+        // Playtest 3 (F6): stacking a second pad in mid-air must not make D5 -> D6 without a jelly.
+        if (carrier.CarriedCreature != null) carrier.Release();
+        yield return StackBounce("D5 -> D6 stacked pads, no jelly", floorShrooms[4], Ground(new Vector3(-13.4f, 3f, -96.6f)), new Vector3(-30f, 4f, -98f), floorShrooms[5], r);
+        report.AppendLine(r[0] < 2.5f ? "PASS  D5 -> D6 with two stacked pads and no jelly falls short" : "FAIL  D5 -> D6 reachable with two stacked pads (no jelly)");
+
         // Playtest 3: the D4 side terrace must not make floor -> D4 a plain jump (with the automatic pull-up).
         Vector3 terrace = Ground(new Vector3(11.5f, -9f, -81f));
         yield return Hop("terrace -> D4 plain jump", terrace + Vector3.up * 1.2f, new Vector3(6f, -5.35f, -86f), 7.2f, r);
@@ -234,6 +343,41 @@ public sealed class TutorialHollowTestDriver : MonoBehaviour
 
         foreach (var t in FindObjectsByType<ThiefSwift>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) t.enabled = true;
         Finish();
+    }
+
+    /// <summary>Like Bounce, but a second shroom is carried and expanded under the feet near the top of the first launch
+    /// (stacking pads), with no parachute.</summary>
+    IEnumerator StackBounce(string label, BounceShroom pad, Vector3 padGround, Vector3 toward, BounceShroom second, float[] result)
+    {
+        yield return Expand(pad, padGround);
+        Vector3 start = pad.transform.position + Vector3.up * 2.2f;
+        Put(start, Yaw(start, toward));
+        second.transform.position = start + Vector3.up;
+        var sb = second.GetComponent<Rigidbody>(); if (sb != null) { sb.position = second.transform.position; sb.linearVelocity = Vector3.zero; }
+        yield return new WaitForSeconds(0.1f);
+        bool carried = carrier.TryCarryFromInteraction(second);
+        Put(start, Yaw(start, toward));
+        Keys(Key.W, Key.LeftShift);
+        float apex = float.MinValue, t0 = Time.time;
+        bool left = false, lookedDown = false, stacked = false;
+        while (Time.time - t0 < 8f)
+        {
+            yield return new WaitForFixedUpdate();
+            apex = Mathf.Max(apex, rb.position.y);
+            if (!left && rb.linearVelocity.y > 5f) left = true;
+            if (left && !lookedDown && rb.linearVelocity.y < 2.5f) { player.SetLook(Yaw(rb.position, toward), 80f); lookedDown = true; }
+            if (lookedDown && !stacked && rb.linearVelocity.y < 0.5f && carrier.CarriedCreature == second)
+            {
+                second.ReceiveInteraction(new CreatureInteraction(player.gameObject, second.transform.position, Vector3.down));
+                stacked = true;
+                player.SetLook(Yaw(rb.position, toward), 0f);
+            }
+            if (left && stacked && rb.linearVelocity.y <= 0f && player.Grounded) break;
+        }
+        Keys();
+        result[0] = rb.position.y - 1f;
+        report.AppendLine($"{label}: carried second {carried}, stacked {stacked}, apex {apex - 1f - padGround.y:F1} m, landed at {rb.position} (feet y {result[0]:F1})");
+        yield return new WaitForSeconds(0.3f);
     }
 
     /// <summary>A walking (not sprinting) plain jump: W toward the target, Space when within jumpDistance of it

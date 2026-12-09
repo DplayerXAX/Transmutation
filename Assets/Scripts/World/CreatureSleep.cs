@@ -110,6 +110,8 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
             var entry=creatures[cursor++];var creature=entry.creature;
             if (!creature || creature.IsDead || Time.time<entry.nextCheck) continue;
             entry.nextCheck=Time.time+.5f;ChecksLastFrame++;
+            // Summoned signs manage their own lifetime and can be read beyond the wake radius.
+            if (creature is GlyphDroplet droplet && droplet.Choir != null && droplet.Choir.IsSummoned) continue;
             if(!allKinds && !(creature is TentacleCreature))
             {CreatureSimulation.DistanceDormant(creature,this,false);sleeping.Remove(creature);continue;}
             bool tentacle = creature is TentacleCreature;

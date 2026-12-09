@@ -3,6 +3,29 @@
 How the generated world looks: the lit line shading on the ground, procedural decorations, pickable cave
 fruit and flowers, and the skybox. The terrain shape itself is in `Scripts/MarchingCubes`.
 
+## Underground Tutorial and forest exit
+
+`Scene_World` starts in the underground rooms copied from `Scene_Tutorial`. The room layout, platforms, decor,
+creatures, hints and lights sit under `Underground Tutorial — Forest exit` in the hierarchy. The group is turned
+about 25 degrees at its original scale. After the rest room, the Tutorial ramp climbs straight to the forest
+surface around `(−134, 3.5, −97)` and faces toward Sky Island. The old Forest Cave mushroom tutorial and its
+Rewind Coil are inactive. World uses its existing player rig.
+
+The Hollow's exit beacon uses the original shattered reflection glyph at a letter height of 0.38 m so the
+droplets can fill its strokes. Summoned signs can finish forming beyond the
+creature sleep radius. The rest-room creature settles on the copied cave floor collider at startup so it stays
+above the backing rock and can be sat on.
+
+- `Assets/Terrain/Layers/Scene_World/Tutorial Underground Meshes.asset` holds the copied interior triangles and
+  normals. Their scene objects have Ground colliders. `Tutorial Enclosure.asset` clears the rooms, backs their
+  walls with rock, closes the old cave, and connects the end of the exit ramp to the surface. Keep the group
+  and the layer together when editing this region.
+- `Assets/Generated/WorldMap/TerrainChunks.bytes` includes the enclosure. Bake World chunk meshes again when the
+  enclosure changes. Edits in `Scene_Tutorial` need a separate transfer into World.
+- To verify, start `Scene_World`, check that the player settles in the Tutorial, and follow the Hollow route
+  through the rest room. Check that the final ramp walks out onto the forest surface and that the walls and
+  ceiling enclose the route up to the exit.
+
 ## One-click setup
 
 **Tools > Capstone > Apply World Look And Camera Guard To Open Scene** (`Editor/WorldLookSetup.cs`):
