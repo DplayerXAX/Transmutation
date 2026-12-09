@@ -1,0 +1,3 @@
+PASS Edit: 222 ordinary persistent prefab trees across regions 120,16,7,8,38,28,5; 888 unique saved near/far tree meshes; 57 baked vine trees. Minimum foot spacing 4.607014 m; all feet match the in-polygon terrain plan. Previous 90-tree infill and 3464 decorative flowers preserved. Active trees 794 -> 1016.
+PASS Play: 222 new trees retain 501 convex playable cap colliders; 57 vine trees reuse saved meshes and match platform shape.
+FINAL: Edit mode, scene saved=True, temporary review cameras=0; forest scene visibility restored.

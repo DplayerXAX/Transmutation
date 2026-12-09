@@ -65,7 +65,7 @@ public static class WorldForestOysterTrees
                 {
                     var filter = group.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
                     if (!owned.Add(filter.sharedMesh)) continue;
-                    var mesh = OysterForestGeometry.Build(foot, height, Mathf.Min(tree.radius,height*.035f), index, name.EndsWith("distant", StringComparison.Ordinal), name.StartsWith("Crown", StringComparison.Ordinal), layers);
+                    var mesh = OysterForestGeometry.Build(foot, height, OysterStalkVariation.Resolve(tree,Mathf.Min(tree.radius,height*.035f)), index, name.EndsWith("distant", StringComparison.Ordinal), name.StartsWith("Crown", StringComparison.Ordinal), layers);
                     var mapping = filter.transform.worldToLocalMatrix * tree.transform.localToWorldMatrix;
                     mesh.vertices = mesh.vertices.Select(mapping.MultiplyPoint3x4).ToArray();
                     mesh.RecalculateNormals();

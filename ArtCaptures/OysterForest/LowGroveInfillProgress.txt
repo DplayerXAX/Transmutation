@@ -1,0 +1,2 @@
+Saved 90 low-grove prefab trees; rejected 0 crown/stalk overlaps; height range 4.750375..6.838735. Rebuilding vines.
+COMPLETE: new trees, their collision and matching vine LODs saved.

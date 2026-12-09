@@ -1,0 +1,11 @@
+Squirrel ecosystem - spaced low-crown homes foodPrefab=Assets/Prefabs/Creatures/Squirrels/Food.prefab
+Squirrel ecosystem - spaced low-crown homes nestPrefab=Assets/Prefabs/Creatures/Squirrels/Nest.prefab
+Squirrel ecosystem - spaced low-crown homes squirrelPrefab=Assets/Generated/WorldForestFinish/WorldForestSquirrel.prefab
+Squirrel ecosystem - spaced low-crown homes foodPrefab=Assets/Prefabs/Creatures/Squirrels/Food.prefab
+Squirrel ecosystem - spaced low-crown homes nestPrefab=Assets/Prefabs/Creatures/Squirrels/Nest.prefab
+Squirrel ecosystem - spaced low-crown homes squirrelPrefab=Assets/Generated/WorldForestFinish/WorldForestSquirrel.prefab
+Squirrel ecosystem - spaced low-crown homes foodPrefab=Assets/Prefabs/Creatures/Squirrels/Food.prefab
+Squirrel ecosystem - spaced low-crown homes nestPrefab=Assets/Prefabs/Creatures/Squirrels/Nest.prefab
+Squirrel ecosystem - spaced low-crown homes squirrelPrefab=Assets/Generated/WorldForestFinish/WorldForestSquirrel.prefab
+Assets/Prefabs/Creatures/Squirrels/Food.prefab scale=(1.00, 1.00, 1.00) components=Transform,CapsuleCollider,Rigidbody,SquirrelFood children=Acorn Visual
+Assets/Prefabs/Creatures/Squirrels/Nest.prefab scale=(1.00, 1.00, 1.00) components=Transform,Rigidbody,SquirrelNest,BoxCollider children=Woven Nest Visual

@@ -7,7 +7,16 @@ using UnityEngine;
 public static class OysterVineSetup
 {
     const string Folder="Assets/Generated/OysterForestVines";
-    struct Obstacle { public Transform root;public Vector3 foot;public float height,radius,width,bearing;public int variant,layers;public bool giant; public Bounds worldBounds; }
+    struct Obstacle { public Transform root;public Vector3 foot;public float height,radius,width,bearing;public int variant,layers;public bool giant; public Bounds worldBounds; public Vector3[] spine; public float[] radii; }
+    static bool StalkIntersects(Vector3 worldPoint,Obstacle o,float margin)
+    {
+        var p=o.root.InverseTransformPoint(worldPoint);float m=margin/Mathf.Max(.001f,Mathf.Abs(o.root.lossyScale.x));
+        for(int i=1;i<o.spine.Length;i++){
+            var d=o.spine[i]-o.spine[i-1];float t=Mathf.Clamp01(Vector3.Dot(p-o.spine[i-1],d)/Mathf.Max(.000001f,d.sqrMagnitude));
+            float r=Mathf.Lerp(o.radii[i-1],o.radii[i],t)+m;
+            if((p-Vector3.Lerp(o.spine[i-1],o.spine[i],t)).sqrMagnitude<r*r)return true;
+        }return false;
+    }
     static bool CapIntersects(Vector3 point,Obstacle o,float margin)
     {
         var p=o.root.InverseTransformPoint(point);float m=margin/Mathf.Max(.01f,Mathf.Abs(o.root.lossyScale.x));
@@ -30,7 +39,7 @@ public static class OysterVineSetup
         g.connection=target;float scale=Mathf.Abs(g.transform.lossyScale.x);Vector3 previous=g.transform.TransformPoint(g.BridgePoint(0));
         for(int i=1;i<=100;i++){
             float t=i/100f;float margin=g.BridgeEnvelopeRadius(t)*scale;var p=g.transform.TransformPoint(g.BridgePoint(t));
-            foreach(var o in obstacles)if(o.root.gameObject.activeInHierarchy&&o.worldBounds.SqrDistance(p)<=margin*margin&&CapIntersects(p,o,margin))return false;
+            foreach(var o in obstacles)if(o.root.gameObject.activeInHierarchy&&o.worldBounds.SqrDistance(p)<=margin*margin&&(CapIntersects(p,o,margin)||StalkIntersects(p,o,margin)))return false;
             var delta=p-previous;foreach(var hit in Physics.SphereCastAll(previous,margin,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore)){
                 if(hit.collider.transform.IsChildOf(g.transform)||hit.collider.transform.IsChildOf(target.transform))continue;
                 return false;
@@ -47,22 +56,30 @@ public static class OysterVineSetup
         var forest=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).First(t=>t.name.StartsWith("02 Placeholder forest",StringComparison.Ordinal));
         var trees=forest.GetComponentsInChildren<CapsuleCollider>(true).Where(c=>c.GetComponentInParent<LODGroup>(true)).ToArray();var heights=OysterForestVisuals.TargetHeights(trees);
         var growths=new System.Collections.Generic.List<OysterVineGrowth>();var obstacles=new System.Collections.Generic.List<Obstacle>();
-        void Add(Transform root,Vector3 foot,float height,float radius,float width,float bearing,int variant,bool giant,int seed)
+        void Add(Transform root,Vector3 foot,float height,float radius,float width,float bearing,int variant,bool giant,int seed,int authoredLayers=0)
         {
             float reach=height*OysterForestGeometry.RadiusRatio*width*2.6f+radius+height*.03f;
             var bx=root.TransformVector(Vector3.right*reach);var by=root.TransformVector(Vector3.up*(height*.5f+reach));var bz=root.TransformVector(Vector3.forward*reach);
             Vector3 Abs(Vector3 v)=>new Vector3(Mathf.Abs(v.x),Mathf.Abs(v.y),Mathf.Abs(v.z));
             var bounds=new Bounds(root.TransformPoint(foot+Vector3.up*height*.5f),(Abs(bx)+Abs(by)+Abs(bz))*2);
-            obstacles.Add(new Obstacle{root=root,foot=foot,height=height,radius=radius,width=width,bearing=bearing,variant=variant,layers=giant?4:OysterForestGeometry.Layers(height*Mathf.Abs(root.lossyScale.y)),giant=giant,worldBounds=bounds});
+            int layers=authoredLayers>0?authoredLayers:giant?4:OysterForestGeometry.Layers(height*Mathf.Abs(root.lossyScale.y));
+            var spine=new Vector3[25];var radii=new float[25];
+            for(int i=0;i<spine.Length;i++){
+                float t=i/(float)(spine.Length-1);
+                var a=OysterForestGeometry.StalkSurfacePoint(foot,height,radius,variant,layers,width,bearing,t,0,giant);
+                var b=OysterForestGeometry.StalkSurfacePoint(foot,height,radius,variant,layers,width,bearing,t,Mathf.PI,giant);
+                spine[i]=(a+b)*.5f;radii[i]=Vector3.Distance(a,b)*.5f+OysterForestGeometry.StalkRadius(radius,t,giant)*.07f;
+            }
+            obstacles.Add(new Obstacle{root=root,foot=foot,height=height,radius=radius,width=width,bearing=bearing,variant=variant,layers=layers,giant=giant,worldBounds=bounds,spine=spine,radii=radii});
             if(!giant && OysterForestSettings.Noise(seed+511)>.58f)return;
             var g=root.GetComponent<OysterVineGrowth>();if(!g)g=Undo.AddComponent<OysterVineGrowth>(root.gameObject);Undo.RecordObject(g,"Configure forest vine");g.localFoot=foot;g.height=height;g.stemRadius=radius;g.width=width;g.bearing=bearing;g.variant=variant;g.giant=giant;g.seed=seed;
-            g.layers=OysterForestGeometry.Layers(height*Mathf.Abs(root.lossyScale.y));if(giant)g.layers=4;g.twined=giant||OysterForestSettings.Noise(seed+17)<.62f;g.strands=OysterForestSettings.Noise(seed+18)<.42f?3:2;g.braidLooseness=Mathf.Lerp(.6f,1f,OysterForestSettings.Noise(seed+303));g.braidTurns=Mathf.Lerp(.8f,2.1f,OysterForestSettings.Noise(seed+304));g.colorVariant=(int)(OysterForestSettings.Noise(seed+19)*4.999f);g.thickness=radius*Mathf.Lerp(.085f,.12f,OysterForestSettings.Noise(seed+42));g.branches=1+(int)(OysterForestSettings.Noise(seed+58)*3);growths.Add(g);
+            g.layers=layers;g.twined=giant||OysterForestSettings.Noise(seed+17)<.62f;g.strands=OysterForestSettings.Noise(seed+18)<.42f?3:2;g.braidLooseness=Mathf.Lerp(.6f,1f,OysterForestSettings.Noise(seed+303));g.braidTurns=Mathf.Lerp(.8f,2.1f,OysterForestSettings.Noise(seed+304));g.colorVariant=(int)(OysterForestSettings.Noise(seed+19)*4.999f);g.thickness=radius*Mathf.Lerp(.085f,.12f,OysterForestSettings.Noise(seed+42));g.branches=1+(int)(OysterForestSettings.Noise(seed+58)*3);growths.Add(g);
         }
         for(int i=0;i<trees.Length;i++){
-            var c=trees[i];var b=c.GetComponent<OysterBakedGiant>();var thin=c.GetComponent<OysterSlenderTree>();float h=b?b.height:heights[c]/Mathf.Abs(c.transform.lossyScale.y);float r=b?b.stemRadius:Mathf.Min(c.radius,h*.035f)*(thin?thin.stalkMultiplier:1);int seed=unchecked((int)GlobalObjectId.GetGlobalObjectIdSlow(c.gameObject).targetObjectId);
+            var c=trees[i];var b=c.GetComponent<OysterBakedGiant>();var thin=c.GetComponent<OysterSlenderTree>();float h=b?b.height:heights[c]/Mathf.Abs(c.transform.lossyScale.y);float r=b?b.stemRadius:OysterStalkVariation.Resolve(c,Mathf.Min(c.radius,h*.035f))*(thin?thin.stalkMultiplier:1);int seed=unchecked((int)GlobalObjectId.GetGlobalObjectIdSlow(c.gameObject).targetObjectId);
             Add(c.transform,b?b.localFoot:c.center-Vector3.up*c.height*.5f,h,r,b?b.width:thin?thin.crownMultiplier:1,b?b.bearing:0,b?b.variant:i,b!=null,seed);
         }
-        foreach(var p in UnityEngine.Object.FindObjectsByType<OysterTreePlatforms>(FindObjectsInactive.Include,FindObjectsSortMode.None).Where(p=>p.gameObject.scene==scene&&p.GetComponent<LODGroup>()))Add(p.transform,Vector3.zero,p.height,p.stemRadius,p.width,p.bearing,p.variant,p.giant,unchecked((int)GlobalObjectId.GetGlobalObjectIdSlow(p.gameObject).targetObjectId));
+        foreach(var p in UnityEngine.Object.FindObjectsByType<OysterTreePlatforms>(FindObjectsInactive.Include,FindObjectsSortMode.None).Where(p=>p.gameObject.scene==scene&&p.GetComponent<LODGroup>()))Add(p.transform,Vector3.zero,p.height,p.stemRadius,p.width,p.bearing,p.variant,p.giant,unchecked((int)GlobalObjectId.GetGlobalObjectIdSlow(p.gameObject).targetObjectId),p.layers);
         foreach(var g in growths){
             g.connection=null;
             if(!g.gameObject.activeInHierarchy || (!g.giant&&OysterForestSettings.Noise(g.seed+77)>.62f))continue;
@@ -93,6 +110,7 @@ public static class OysterVineSetup
     }
     public static void BakeVisuals(OysterVineGrowth[] growths,Material material)
     {
+        foreach(var receiver in growths)receiver.incomingConnections=growths.Where(source=>source.connection==receiver).ToArray();
         var duplicatedSeeds=new System.Collections.Generic.HashSet<int>(growths.GroupBy(g=>g.seed).Where(g=>g.Count()>1).Select(g=>g.Key));
         AssetDatabase.StartAssetEditing();try{
             foreach(var g in growths){
