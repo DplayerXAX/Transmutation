@@ -64,6 +64,11 @@ public static partial class WorldBasinLevel
                 else if (c == "check") Check(scene, log);
                 else if (c == "maze") Maze(scene, log);
                 else if (c == "paths") Paths(scene, log);
+                else if (c == "fallbackprobe") FallbackProbe(log);
+                else if (c == "fallback") BuildFallback(scene, log);
+                else if (c == "fallbackcheck") CheckFallback(scene, log, MaxRise + 0.15f);
+                else if (c.StartsWith("fallbackcheck:")) CheckFallback(scene, log, float.Parse(c.Substring(14), System.Globalization.CultureInfo.InvariantCulture));
+                else if (c == "fallbackrestore") RemoveFallback(scene, log);
                 else if (c == "colours") { EnsureTerrain(log); Colours(scene, log); }
                 else if (c == "recolour") Recolour(scene, log);
                 else if (c == "floaters") Floaters(scene, log, false);

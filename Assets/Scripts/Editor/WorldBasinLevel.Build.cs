@@ -130,7 +130,7 @@ public static partial class WorldBasinLevel
     /// A shelf fungus: a lobed half-lens. Local +z points out of the wall, y = 0 is the top; the back part is
     /// buried in the wall. Flat enough on top to stand on, rounded underneath.
     /// </summary>
-    private static Mesh Bracket(string name, float width, float depth, float back, float thickness, System.Random rng)
+    private static Mesh Bracket(string name, float width, float depth, float back, float thickness, System.Random rng, string folder = MeshFolder)
     {
         const int N = 48;
         float seed = (float)rng.NextDouble() * 6.28f, lobes = 3 + rng.Next(3), lobe = 0.06f + (float)rng.NextDouble() * 0.05f;
@@ -171,7 +171,7 @@ public static partial class WorldBasinLevel
         var mesh = new Mesh { name = name };
         mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
         mesh.RecalculateNormals(); mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, MeshFolder + "/" + Safe(name) + ".asset");
+        AssetDatabase.CreateAsset(mesh, folder + "/" + Safe(name) + ".asset");
         return mesh;
     }
 
