@@ -224,7 +224,7 @@ public static class TutorialHollowSetup
                 glyph = "reflect",
                 localPosition = sign - entrance,
                 readerYaw = 240f,
-                letterHeight = 0.85f,
+                letterHeight = 0.38f,
                 keepWritten = true
             });
         zone.ConfigureDestination(new Bounds(destination - entrance, new Vector3(14.25f, 10.5f, 13f)), 115f);

@@ -226,7 +226,7 @@ layer 8) and a hidden `New Rest Marker` glyph (`MAT_RestSeat_Glow`). Rebuild it 
 Creature > Build Prefab, which also links it as `GameplayPrefabLibrary.restingCreature`.
 
 - **Placed in a scene:** drop the prefab in. It registers itself with `RestSpotSystem` at Play. In a scene whose
-  `ProceduralWorld` is still generating it is held still, then set down on the generated surface.
+  `ProceduralWorld` is still generating it is held still, then set down on the Ground collider beneath the seat.
 - **Spawned:** `RestSpotSystem.AddSpot` instantiates the prefab for seats recorded with F6
   (`Resources/RestSpots.json`, Scene World positions, loaded only with a `ProceduralWorld`), the Hanging Spire landings
   and crown, the Bone Kiln hearth, the sky island altar, and a seat beside the spawn when the scene places none.

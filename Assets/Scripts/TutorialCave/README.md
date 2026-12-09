@@ -3,6 +3,10 @@
 One huge block of ground with an underground cave carved out of it, built from the owner's hand-drawn sketch
 (top-down + side view). The block and the cave are one Marching Cubes mesh made by `TutorialCaveBlock`.
 
+`Scene_Tutorial` is the standalone authoring scene. `Scene_World` has a snapshot of its underground meshes and
+authored contents, with the Tutorial ramp opening onto the forest surface. See the
+[World setup and verification](../World/README.md#underground-tutorial-and-forest-exit).
+
 ## Layout (local metres: x east, z north, spawn X at the origin)
 
 | Sketch mark | In the scene |
