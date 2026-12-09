@@ -6,6 +6,7 @@ using UnityEngine;
 /// in the world rather than on the screen. While the player is inside this zone's box, each hint's sign is
 /// written at its own spot; when the player leaves, the signs scatter. A trigger-once sign (the default) is not
 /// written again on return; others are. A Keep Written sign, once written, stays standing after the player leaves.
+/// A zone can clear all its signs permanently when the player lands in its destination box.
 /// A hint with a dismiss action stops showing for good once the player has done that action (at any time
 /// this session, inside the zone or not). A hint with a Change To glyph shifts into it once its own glyph has formed
 /// and held (and back again in turn if Change Back After is set): one sign that changes rather than two side by side.
@@ -48,6 +49,8 @@ public sealed class ControlHintZone : MonoBehaviour
     [SerializeField] private Hint[] hints = new Hint[0];
     [Tooltip("Keep Written signs are taken down while the player is farther than this from them (m), to save the droplets' cost.")]
     [Min(5f)] [SerializeField] private float keepRadius = 70f;
+    [Tooltip("Optional box in zone space. Landing here permanently clears this zone's signs. A zero size disables it.")]
+    [SerializeField] private Bounds clearOnLanding;
     [Tooltip("Droplet material; Resources/GlyphCreatures/MAT_GlyphGold when empty.")]
     [SerializeField] private Material material;
 
@@ -56,9 +59,10 @@ public sealed class ControlHintZone : MonoBehaviour
     private DropletChoir[] signs = new DropletChoir[0];
     private bool[] written = new bool[0];
     private float[] heldFor = new float[0];
-    private Transform player;
+    private SmoothFirstPersonController player;
     private PlayerCreatureCarrier carrier;
     private float insideTime;
+    private bool clearedOnLanding;
 
     /// <summary>What the player has done this session, for hints that go away once learned.</summary>
     public static bool HasPickedUp { get; private set; }
@@ -83,6 +87,14 @@ public sealed class ControlHintZone : MonoBehaviour
         signs = new DropletChoir[hints.Length];
         written = new bool[hints.Length];
         heldFor = new float[hints.Length];
+    }
+
+    /// <summary>Writes immediately on entry and clears permanently when the player lands in the destination box.</summary>
+    public void ConfigureDestination(Bounds localDestination, float visibleRadius)
+    {
+        clearOnLanding = localDestination;
+        keepRadius = visibleRadius;
+        settleTime = 0f;
     }
 
     public bool Contains(Vector3 worldPoint)
@@ -111,24 +123,25 @@ public sealed class ControlHintZone : MonoBehaviour
 
     private void Update()
     {
+        if (clearedOnLanding) return;
         if (player == null)
         {
-            var controller = FindFirstObjectByType<SmoothFirstPersonController>();
-            if (controller == null) return;
-            player = controller.transform;
-            carrier = controller.GetComponentInChildren<PlayerCreatureCarrier>();
+            player = FindFirstObjectByType<SmoothFirstPersonController>();
+            if (player == null) return;
+            carrier = player.GetComponentInChildren<PlayerCreatureCarrier>();
             if (carrier == null) carrier = FindFirstObjectByType<PlayerCreatureCarrier>();
         }
         if (carrier != null && carrier.CarriedCreature != null) HasPickedUp = true;
 
-        bool inside = Contains(player.position);
+        Vector3 playerPosition = player.transform.position;
+        bool inside = Contains(playerPosition);
         insideTime = inside ? insideTime + Time.deltaTime : 0f;
         for (int i = 0; i < hints.Length; i++)
         {
             // A kept sign, once written, stays while the player is anywhere near it (written again on return).
             if (hints[i].keepWritten && written[i])
             {
-                bool near = (transform.TransformPoint(hints[i].localPosition) - player.position).sqrMagnitude <= keepRadius * keepRadius;
+                bool near = (transform.TransformPoint(hints[i].localPosition) - playerPosition).sqrMagnitude <= keepRadius * keepRadius;
                 bool keep = near && !IsDone(hints[i]);
                 if (keep && signs[i] == null) signs[i] = Write(hints[i]);
                 else if (!keep && signs[i] != null) { signs[i].Release(); signs[i] = null; }
@@ -141,6 +154,16 @@ public sealed class ControlHintZone : MonoBehaviour
             else if (!want && signs[i] != null) { signs[i].Release(); signs[i] = null; }
         }
         for (int i = 0; i < hints.Length; i++) StepChange(i);
+    }
+
+    private void LateUpdate()
+    {
+        // Grounded is refreshed by the movement controller in Update.
+        if (clearedOnLanding || clearOnLanding.size == Vector3.zero || player == null || !player.Grounded ||
+            !clearOnLanding.Contains(transform.InverseTransformPoint(player.transform.position))) return;
+
+        clearedOnLanding = true;
+        ReleaseSigns();
     }
 
     /// <summary>
@@ -174,9 +197,14 @@ public sealed class ControlHintZone : MonoBehaviour
 
     private void OnDisable()
     {
+        ReleaseSigns();
+        insideTime = 0f;
+    }
+
+    private void ReleaseSigns()
+    {
         for (int i = 0; i < signs.Length; i++)
             if (signs[i] != null) { signs[i].Release(); signs[i] = null; }
-        insideTime = 0f;
     }
 
     // ---------------- Editor view: the zone and each sign exactly as it will be written ----------------
@@ -238,6 +266,11 @@ public sealed class ControlHintZone : MonoBehaviour
         Gizmos.DrawWireCube(Vector3.zero, size);
         Gizmos.color = new Color(1f, 0.82f, 0.3f, selected ? 0.06f : 0.025f);
         Gizmos.DrawCube(Vector3.zero, size);
+        if (clearOnLanding.size != Vector3.zero)
+        {
+            Gizmos.color = new Color(0.4f, 0.9f, 1f, selected ? 0.9f : 0.45f);
+            Gizmos.DrawWireCube(clearOnLanding.center, clearOnLanding.size);
+        }
         Gizmos.matrix = Matrix4x4.identity;
         if (hints == null) return;
         foreach (Hint hint in hints)

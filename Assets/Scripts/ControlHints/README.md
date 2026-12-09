@@ -38,6 +38,8 @@ Scene_Tutorial's hint zones are instances of this prefab (made by `ControlHintSe
   - `None`: it goes only when the player leaves.
 - `keepWritten` (2026-12-07): once written, the sign stays standing. Leaving the zone does not scatter it, so a
   tutorial sign can be looked back at.
+  - An optional `clearOnLanding` box clears the zone's signs for the rest of the run when the player is grounded
+    inside it. The Hollow beacon uses this to stay visible from the entrance until the player lands on D6.
   - It is taken down only while the player is farther than the zone's `keepRadius` (70 m), to save the droplets'
     cost, and written again when they come back.
   - It overrides `triggerOnce` after the first writing. A dismiss action still removes it.

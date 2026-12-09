@@ -51,7 +51,7 @@ Area C keeps only its TAB hint zone, at the spot where its resting creature used
 Added 2026-12-06. A large open cavern (about 75 x 66 x 34 m) after chamber 2. The player drops 20 m from an overlook
 to its floor, then has to get back up past a mesa and a floating island to an exit ledge. Areas A–C can be finished
 with the keyboard only; the Hollow's exit needs creatures. It teaches LMB use, RMB pick-up and throw, carrying several
-creatures (slot switching) and the worn Cave Parachute, with kept droplet signs (round 3: pick up, use, switch, worn, throw). The layout, routes, measured numbers and the
+creatures (slot switching) and the worn Cave Parachute, using droplet signs. The layout, routes, measured numbers and the
 reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md).
 
 - **Terrain:** the `Tutorial AI Layout` layer, written from
@@ -66,20 +66,19 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
     [ThiefSwiftREADME.md](../Creatures/ThiefSwiftREADME.md));
   - the approach tunnel from chamber 2 (round 5): a lone Cave Parachute with the PICK UP sign, a shroom with the
     switch sign, and a shroom on D0's west lip (see "Round 5" in the design doc);
-  - kept hint signs: pick up and switch in the approach tunnel, worn at D0's lip, pick up and use on the landing
-    floor, and the D4 throw sign;
-  - point lights;
+  - the approach tunnel's pickup and switch signs and D0's worn and use signs scatter when the player leaves their
+    individual zones and only appear once per run. The landing floor and D4 signs stay available nearby once written;
+  - the shattered-ring beacon above D6 appears on entering the Hollow at D0 and scatters when the player lands on
+    D6. The exit platform and tunnel mouth have brighter point lights;
   - the **rest room** (2026-12-08, owner): a soft cave room (three overlapping ellipsoid carves, `rest_room`,
     `rest_room_nw`, `rest_room_se`; about 350 m² of floor, a gentle bowl at +8…+10.5, world x -58…-38, z -97…-66)
     just after the exit tunnel's first bend. The way out leaves its north-west lobe and turns west, north and back
     east before the surface, so no sky shows from inside. It holds a resting creature (left click sits, again enters
-    the reflection space) and, by the north wall, read coming in from the bend, one kept droplet sign with
-    no words: it forms the `reflect` symbol, holds it a second, then shifts into the left mouse button and stays (see
-    [ControlHints](../ControlHints/README.md) `changeTo`). A warm
+    the reflection space) and a kept left-mouse sign by the north wall, read coming in from the bend. A warm
     point light. Made by `TutorialHollowSetup.AddRestRoom`. To make room, the rock was extended west past the old
     block edge (stamp `west_rock`, world x -82…-49, top +29.8) and the Level World's grid widened to x -83…133
     (`worldSize` 202.5 x 180).
-  - glowing Scene_World decor (crystals, glow sacs) on D6 and in the exit tunnel, and WorldDecor pieces along the floor (round 3 replaced the unlit glow stones).
+  - glowing crystals, including the Sky Island crystal clusters, mark the route and exit.
 - **Menus** (Tools > Capstone > Tutorial Cave > Hollow (Area D)):
   - *Import Hollow Terrain Layer* replaces only that layer's stamps and rebuilds the preview.
   - *Add Hollow Contents (Open Scene)* replaces `Tutorial Hollow Contents`. It needs the terrain's colliders, so run
@@ -107,6 +106,8 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
   - Round 2 added "Route Glow Creatures" (jellies over G and D4, a moth on D4). See
     [TutorialHollow.md](../../../Docs/LevelDesign/TutorialHollow.md) "Round 2".
   - The driver moves the Hollow's creatures, so exit Play afterwards without saving.
+  - To check the signs, leave each of the three approach zones and backtrack. At D0, look toward D6 for the
+    shattered ring. Land on D6 to clear it, then enter the rest room and check for the left-click sign.
 - **Checked in Play by observation:** nook parachutes stay in the nook for 60 s, BatBugs stay on the column below +5
   and lay eggs, and the moths stay at the exit and on D5.
 - **Not verified:**
@@ -116,8 +117,7 @@ reasoning behind each choice are in [Docs/LevelDesign/TutorialHollow.md](../../.
   - a full playthrough from area C.
 - **Known gaps:**
   - throwing is optional: a thrown shroom did not knock the D7 shrooms down;
-  - the worn effect has no on-screen feedback (by design: the canopy over the head is the feedback);
-  - from the overlook, the exit glow is small.
+  - the worn effect has no on-screen feedback (by design: the canopy over the head is the feedback).
 
 ## Level layers (since 2026-12-02)
 

@@ -87,15 +87,13 @@ public static class TutorialHollowSetup
         missing += GroveTree(floor, new Vector3(-18f, -12f, -70f));
 
         // D7 grove island (round 4, owner: the column alone led nowhere): a bigger island joined to the column's shelf,
-        // with shrooms, a coral tree and fungus. Reached by riding a BatBug up the column, or by a pad from D4. From it a
+        // with shrooms and a coral tree. Reached by riding a BatBug up the column, or by a pad from D4. From it a
         // pad plus a worn glide reaches D5: a second way to the exit.
         var shelf = Group(root, "D7 Grove Island");
         missing += Shroom(shelf, new Vector3(24.6f, 3.5f, -84.6f), 90f);
         missing += Shroom(shelf, new Vector3(20f, 3.5f, -93f), 210f);
         missing += Shroom(shelf, new Vector3(17.8f, 3.5f, -90.2f), 330f);
         missing += GroveTree(shelf, new Vector3(23.5f, 3.5f, -93.5f));
-        Decor(shelf, "Mushrooms_0", new Vector3(26.5f, 3.5f, -91.5f), 40f, 0.45f, false);
-        Decor(shelf, "Fronds_2", new Vector3(18.5f, 3.5f, -93.8f), 160f, 0.4f, false);
         Parachute(shelf, new Vector3(21f, 5.5f, -92f), 2.5f); // a jelly on the grove, so its pad + glide to D5 needs no carrying (playtest 3)
 
         // Gecko pocket under the overlook, where the player lands: a Skate Gecko. Cornered in the pocket it can be caught
@@ -137,15 +135,11 @@ public static class TutorialHollowSetup
         Parachute(route, new Vector3(6.5f, -2.5f, -86.5f), 2f);
         Instance(route, MothPath, new Vector3(4.5f, -3.5f, -84.5f), 0f);
 
-        // Exit glow (round 3, owner: the old unlit glow stones were not creatures and looked ugly): glowing Scene_World
-        // decor pieces (crystals, glow sacs; MAT_Decor_InnerGlow) at D6 and in the exit tunnel. Decoration only: no colliders.
+        // Glowing crystals mark D6 and the exit tunnel. Their colliders are disabled.
         var glow = Group(root, "Exit Glow Decor");
-        Decor(glow, "Crystals_1", new Vector3(-34.8f, 4f, -101.5f), 20f, 0.55f, false);
-        Decor(glow, "Crystals_3", new Vector3(-34.5f, 4f, -94.8f), 140f, 0.45f, false);
-        Decor(glow, "GlowSacs_2", new Vector3(-36.5f, 4f, -98f), 0f, 0.4f, false);
-        Decor(glow, "GlowSacs_0", new Vector3(-40.5f, 9.5f, -98.6f), 60f, 0.4f, false);
-        Decor(glow, "Crystals_2", new Vector3(-43.6f, 11.6f, -94.4f), 200f, 0.4f, false);
-        Decor(glow, "GlowSacs_4", new Vector3(-39.5f, 10f, -87f), 110f, 0.4f, false); // rest room, south-east lobe wall
+        Decor(glow, "Crystals_1", new Vector3(-34.8f, 4f, -101.5f), 20f, 0.55f);
+        Decor(glow, "Crystals_3", new Vector3(-34.5f, 4f, -94.8f), 140f, 0.45f);
+        Decor(glow, "Crystals_2", new Vector3(-43.6f, 11.6f, -94.4f), 200f, 0.4f);
         // Sky Island crystals (owner, 2026-12-07: "make it clear that's where you're going"): clusters of the same teal ore /
         // purple geode crystal as the giant gem under Scene_World's sky island, framing the tunnel mouth, on D6's near lip
         // and along the tunnel's turns. Decoration only: no colliders.
@@ -160,43 +154,22 @@ public static class TutorialHollowSetup
         SkyCrystal(sky, new Vector3(-39.8f, 10f, -79f), 20f, 1.2f); // rest room east wall
         SkyCrystal(sky, new Vector3(-63.5f, 14f, -63.5f), 140f, 1.2f); // exit tunnel, first turn after the room
 
-        // Cave decor (Scene_World's WorldDecor pieces) along the walls, off the routes: a lived-in, less boxy floor.
-        var decor = Group(root, "Hollow Decor");
-        Decor(decor, "Fronds_0", new Vector3(-27f, -12f, -75f), 30f, 0.8f, true);
-        Decor(decor, "Mushrooms_3", new Vector3(-24f, -12f, -111f), 80f, 0.8f, true);
-        Decor(decor, "Polyps_2", new Vector3(37f, -12f, -111f), 150f, 0.8f, true);
-        Decor(decor, "Fronds_4", new Vector3(-21f, -12f, -56f), 200f, 0.7f, true);
-        Decor(decor, "Mushrooms_0", new Vector3(36f, -12f, -80f), 250f, 0.7f, true);
-        Decor(decor, "Polyps_0", new Vector3(8f, -12f, -113f), 310f, 0.7f, true);
-        Decor(decor, "GlowSacs_1", new Vector3(-29f, -12f, -91f), 10f, 0.6f, true);
-        Decor(decor, "CavePebbles_3", new Vector3(16f, -12f, -108f), 90f, 0.8f, true);
-        // Island tops (round 4): fungus and fronds so the islands read as places, not blocks. No colliders.
-        Decor(decor, "Fronds_3", new Vector3(-4.5f, 3f, -99.5f), 70f, 0.4f, false);
-        Decor(decor, "Mushrooms_3", new Vector3(9.5f, -5f, -89f), 200f, 0.4f, false);
-        Decor(decor, "Polyps_1", new Vector3(18.5f, -5f, -72.5f), 120f, 0.35f, false);
-        Decor(decor, "GlowSacs_3", new Vector3(0f, 1f, -104f), 0f, 0.35f, false);
-        // A glow sac on D5's north rim, seen from stepping stone 3, so the overhanging wall reads as "the top is the goal".
-        Decor(decor, "GlowSacs_5", new Vector3(-6.8f, 2.7f, -90.8f), 0f, 0.35f, false);
-        // Round 5: fungus on the grove's gourd lobe, so the D4 -> grove steps read as leading somewhere.
-        Decor(decor, "Mushrooms_3", new Vector3(12.4f, 1.4f, -92.2f), 140f, 0.35f, false);
-
-        // Hints (round 3, owner): the Hollow teaches pick up, use, switching and worn (passive) effects; moving, jumping and
-        // running are taught before it. Every sign is kept once written (it never scatters while the player is near) and
-        // each zone is large, so a sign is not missed. Same droplet signs (ControlHintZone prefab) as areas A and B.
+        // The approach hints scatter on exit. The floor and D4 hints stay available while the player explores.
         var hints = Group(root, "Hints");
         // Approach tunnel (round 5): PICK UP past the lone jelly, read walking south; then the switch sign past the shroom,
         // read walking south-south-west toward D0.
         Vector3 pickUp = new Vector3(47.5f, 9f, -31f);
-        Keep(ControlHintSetup.Create(hints, "Tunnel Hint (pick up)", pickUp, Quaternion.identity, new Vector3(8f, 6f, 10f),
-            new ControlHintZone.Hint { glyph = "mouse:right|PICK UP", localPosition = new Vector3(47f, 9.2f, -35.5f) - pickUp, readerYaw = 180f, letterHeight = 0.3f }));
+        ControlHintSetup.Create(hints, "Tunnel Hint (pick up)", pickUp, Quaternion.identity, new Vector3(8f, 6f, 10f),
+            new ControlHintZone.Hint { glyph = "mouse:right|PICK UP", localPosition = new Vector3(47f, 9.2f, -35.5f) - pickUp, readerYaw = 180f, letterHeight = 0.3f });
         Vector3 swap = new Vector3(46.5f, 10f, -46.5f);
-        Keep(ControlHintSetup.Create(hints, "Tunnel Hint (switch)", swap, Quaternion.identity, new Vector3(7f, 6f, 8f),
-            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(44.9f, 9.9f, -50.6f) - swap, readerYaw = 200f, letterHeight = 0.3f }));
+        ControlHintSetup.Create(hints, "Tunnel Hint (switch)", swap, Quaternion.identity, new Vector3(7f, 6f, 8f),
+            new ControlHintZone.Hint { glyph = "inventory mouse:wheel", localPosition = new Vector3(44.9f, 9.9f, -50.6f) - swap, readerYaw = 200f, letterHeight = 0.3f });
         // The worn sign has its own small zone at D0's west lip (playtest 3: in the D0 zone it was written on arrival, before
         // any pick-up). It is read while standing at the edge, about to step off with a jelly put away.
         Vector3 lip = new Vector3(35.5f, 10f, -57f);
-        Keep(ControlHintSetup.Create(hints, "D0 Lip Hint (worn)", lip, Quaternion.identity, new Vector3(4f, 6f, 10f),
-            new ControlHintZone.Hint { glyph = "inventory|WORN CREATURES STILL WORK", localPosition = new Vector3(-5f, 1f, 0f), readerYaw = 270f, letterHeight = 0.3f }));
+        ControlHintSetup.Create(hints, "D0 Lip Hint (worn)", lip, Quaternion.identity, new Vector3(4f, 6f, 10f),
+            new ControlHintZone.Hint { glyph = "inventory|WORN CREATURES STILL WORK", localPosition = new Vector3(-5f, 1f, 0f), readerYaw = 270f, letterHeight = 0.3f });
+        AddExitBeacon(hints);
         // The landing floor under D0: pick up a shroom, use it (LMB) for a pad. The pillar stair back up to D0 ends in a
         // pad jump, and D4 needs one, so the use is needed right away.
         Vector3 landing = new Vector3(25f, -8f, -62f);
@@ -212,10 +185,10 @@ public static class TutorialHollowSetup
 
         // Lights: the exit is the brightest thing in the cavern.
         var lights = Group(root, "Lights");
-        Light(lights, "D6 Exit Key", new Vector3(-30f, 8.5f, -98f), new Color(1f, 0.8f, 0.55f), 20f, 6f);
-        Light(lights, "D6 Lip", new Vector3(-28.2f, 4.9f, -98f), new Color(1f, 0.72f, 0.45f), 6f, 3f);
+        Light(lights, "D6 Exit Key", new Vector3(-30f, 8.5f, -98f), new Color(1f, 0.8f, 0.55f), 24f, 12f);
+        Light(lights, "D6 Lip", new Vector3(-28.2f, 4.9f, -98f), new Color(1f, 0.72f, 0.45f), 9f, 5f);
         Light(lights, "D6 Crystals", new Vector3(-35.5f, 6.5f, -98f), new Color(0.75f, 0.85f, 1f), 9f, 2.2f);
-        Light(lights, "Exit Tunnel Sacs", new Vector3(-42f, 11.5f, -95f), new Color(0.75f, 0.85f, 1f), 8f, 1.8f);
+        Light(lights, "Exit Tunnel Fill", new Vector3(-42f, 11.5f, -95f), new Color(0.75f, 0.85f, 1f), 10f, 3f);
         Light(lights, "Pillar Stair", new Vector3(24f, -2f, -55f), new Color(1f, 0.82f, 0.62f), 14f, 1.4f);
         Light(lights, "Exit Tunnel Daylight", new Vector3(-65f, 18.5f, -57f), new Color(0.95f, 0.97f, 1f), 22f, 3f);
         Light(lights, "D4 Mesa", new Vector3(6f, 0f, -86f), new Color(0.6f, 0.75f, 1f), 16f, 2f);
@@ -229,8 +202,8 @@ public static class TutorialHollowSetup
         Light(lights, "Tunnel Jelly", new Vector3(47.2f, 10.8f, -32f), new Color(0.6f, 0.8f, 1f), 8f, 1.2f);
         Light(lights, "Tunnel Shroom", new Vector3(46f, 10.8f, -47.5f), new Color(1f, 0.82f, 0.62f), 8f, 1.2f);
         // The sky crystals' glow (the island gem's teal and purple): the tunnel mouth reads as a lit gate from across the cavern.
-        Light(lights, "Exit Gate Teal", new Vector3(-36f, 8f, -98.9f), new Color(0.35f, 0.95f, 0.85f), 12f, 3.5f);
-        Light(lights, "Exit Gate Purple", new Vector3(-36f, 8f, -95.7f), new Color(0.62f, 0.45f, 1f), 12f, 3.5f);
+        Light(lights, "Exit Gate Teal", new Vector3(-36f, 8f, -98.9f), new Color(0.35f, 0.95f, 0.85f), 14f, 5f);
+        Light(lights, "Exit Gate Purple", new Vector3(-36f, 8f, -95.7f), new Color(0.62f, 0.45f, 1f), 14f, 5f);
         Light(lights, "D6 Lip Crystals", new Vector3(-29.5f, 6.5f, -98f), new Color(0.35f, 0.95f, 0.85f), 7f, 2f);
         Light(lights, "Exit Tunnel Crystals 1", new Vector3(-44f, 13.5f, -92f), new Color(0.62f, 0.45f, 1f), 9f, 2.2f);
         Light(lights, "Exit Tunnel Crystals 2", new Vector3(-56f, 13.5f, -70f), new Color(0.35f, 0.95f, 0.85f), 10f, 2.2f);
@@ -240,11 +213,29 @@ public static class TutorialHollowSetup
         return $"Tutorial Hollow contents placed ({missing} without ground below).";
     }
 
+    private static ControlHintZone AddExitBeacon(Transform hints)
+    {
+        Vector3 entrance = new Vector3(42f, 10f, -56.5f);
+        Vector3 sign = new Vector3(-32f, 7.5f, -98f);
+        Vector3 destination = new Vector3(-33.875f, 8.5f, -98.5f);
+        var zone = ControlHintSetup.Create(hints, "Hollow Exit Beacon", entrance, Quaternion.identity,
+            new Vector3(17f, 8f, 12f), new ControlHintZone.Hint
+            {
+                glyph = "reflect",
+                localPosition = sign - entrance,
+                readerYaw = 240f,
+                letterHeight = 0.85f,
+                keepWritten = true
+            });
+        zone.ConfigureDestination(new Bounds(destination - entrance, new Vector3(14.25f, 10.5f, 13f)), 115f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(zone);
+        return zone;
+    }
+
     /// <summary>
     /// The rest room (owner, 2026-12-08): a soft cave room just after the exit tunnel's first bend (terrain stamps
     /// "rest_room", "rest_room_nw", "rest_room_se"), where resting and the reflection space are taught, after the Hollow has taught creature use. A
-    /// resting creature in the middle, and by the north wall, read coming in from the bend, one droplet sign that forms the
-    /// reflect symbol (ControlGlyphSource "reflect") and then changes into the left mouse button. No words. Replaces an existing "Rest Room" group.
+    /// resting creature in the middle and a left-click sign by the north wall. Replaces an existing "Rest Room" group.
     /// </summary>
     public static Transform AddRestRoom(Transform root)
     {
@@ -254,14 +245,12 @@ public static class TutorialHollowSetup
         // Round 8: a larger, soft room (three blobs, ~350 m² of floor) entered from the bend in the south-east; the way
         // out leaves its north-west lobe and turns twice before the surface, so no sky shows from inside.
         RestingCreatureSetup.Place(room, "Resting Creature", new Vector3(-46.5f, 10f, -80.5f), 160f);
-        // One sign by the north wall, read by someone coming in from the bend (looking a little west of north): the
-        // droplets form the reflect symbol, hold it a second, then shift into the left mouse button and stay so
-        // (owner, 2026-12-08: one changing sign instead of two side by side).
+        // Read from the bend, looking a little west of north.
         const float readerYaw = 350f;
         Ground(new Vector3(-45.8f, 10f, -74.8f), out Vector3 signFoot);
         Vector3 centre = new Vector3(-48.5f, 12.5f, -79.5f);
-        Keep(ControlHintSetup.Create(room, "Rest Room Sign (reflect, then sit)", centre, Quaternion.identity, new Vector3(18f, 6f, 20f),
-            new ControlHintZone.Hint { glyph = "reflect", changeTo = "mouse:left", changeAfter = 1f, changeBackAfter = 0f,
+        Keep(ControlHintSetup.Create(room, "Rest Room Sign (click)", centre, Quaternion.identity, new Vector3(18f, 6f, 20f),
+            new ControlHintZone.Hint { glyph = "mouse:left",
                 localPosition = signFoot + Vector3.up * 2.3f - centre, readerYaw = readerYaw, letterHeight = 0.42f }));
         Light(room, "Rest Room", new Vector3(-48f, 15f, -80f), new Color(1f, 0.85f, 0.65f), 15f, 1.8f);
         return room;
@@ -308,15 +297,13 @@ public static class TutorialHollowSetup
         return missing;
     }
 
-    /// <summary>A Scene_World decor piece (Assets/Prefabs/WorldDecor/Decor_{kind}) on the ground below near, scaled.
-    /// Without solid, its collider is switched off (pure decoration, never in the way of a landing).</summary>
-    private static void Decor(Transform parent, string kind, Vector3 near, float yaw, float scale, bool solid)
+    /// <summary>A Scene_World crystal on the ground below near, scaled and with colliders disabled.</summary>
+    private static void Decor(Transform parent, string kind, Vector3 near, float yaw, float scale)
     {
         Ground(near, out Vector3 at);
         var go = Instance(parent, "Assets/Prefabs/WorldDecor/Decor_" + kind + ".prefab", at, yaw);
         go.transform.localScale = Vector3.one * scale;
-        if (!solid)
-            foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) { c.enabled = false; PrefabUtility.RecordPrefabInstancePropertyModifications(c); }
+        foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) { c.enabled = false; PrefabUtility.RecordPrefabInstancePropertyModifications(c); }
         PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
     }
 
@@ -416,7 +403,7 @@ public static class TutorialHollowSetup
         return mesh;
     }
 
-    /// <summary>Tutorial Hollow signs stay once written (ControlHintZone.Hint.keepWritten).</summary>
+    /// <summary>Keeps these signs standing after leaving their zone.</summary>
     private static void Keep(ControlHintZone zone)
     {
         foreach (ControlHintZone.Hint hint in zone.Hints) hint.keepWritten = true;
