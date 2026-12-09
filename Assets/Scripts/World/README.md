@@ -590,16 +590,19 @@ with Scene_World open, result in `Temp/Basin.status`; `basin`, `stones`, `captur
 
 ## Sky climb (Scene_World, layout 2, 2026-12-07)
 
-**State on 2026-12-07 (evening): the design below is in the code and in `Scene_SkyClimbTest` only.** Daniel asked to
-change the light test scene first and bring Scene_World along when everything is settled. Scene_World as saved still
-has the afternoon's version: two gravity blobs (`Sink water 1/2`) instead of the sink stream, the waterway on the
-Spring stone (object "Spring waterway (opens at the Spring)", set-down 300 degrees, mouth 335), a bubble flower on
-Rest 2, Dome launch at r 3.4 and the old spire (two steps and five ledges, every hop about 3 m up), no bubble
-crossings on the spire, no mushrooms and the old rim heights. (The stream feel is code, so it is the same in both
-scenes.) To bring it along: open Scene_World, `Temp/SkyClimb.request` with
-`state reload build check save`, then `Temp/SkyClimbTest.request` with `build`.
+**State on 2026-12-08: the design below is in the code, in `Scene_SkyClimbTest` and in Scene_World.** On 2026-12-07
+Daniel asked to change the light test scene first and bring Scene_World along when things were settled; on
+2026-12-08 he asked for it, and the climb was rebuilt in Scene_World (`Temp/SkyClimb.request` `state build check
+save`): the same `check` lines as the test scene, no "!!". Compared with the commit before, only the expected
+objects changed (new: `Spire step c`, `Spire ledge 6`, the sink stream, "Ground waterway (opens at the Sink bowl)",
+two spire bubble flowers, two bounce caps, the nursery tree; gone: `Sink water 1/2`, "Landing in the bowl", "Spring
+waterway (opens at the Spring)", the flower on Rest 2). Not played in Scene_World (weak machine). The test scene
+was not copied again from Scene_World: it holds the same layout from its own build (its stone meshes stay in
+`SkyClimbTest/Stones`). The rule stays: try layout changes in the test scene first, then repeat the build in
+Scene_World when asked. In Scene_World `check` also lists things standing near the stones ("near:" lines: colony
+caps by Start and Fork, one of them on top of the Fork at (24, 15, -17), a giant cap by Rest 1, island pebbles by Rim g); they are not made by this build and were not looked into.
 
-Group "07b Sky climb level": 45 route stones (43 in Scene_World until it is brought along) and 4 outlying ones saved in the scene (meshes in
+Group "07b Sky climb level": 45 route stones and 4 outlying ones saved in the scene (meshes in
 `Assets/Generated/WorldMap/SkyClimb`); `SkyIslands` only makes the altar island. The start and the altar did not move.
 Layout 2 (Daniel: the route ran too straight, with no left/right or up/down, and too many stones that looked untidy
 from the ground) keeps everything up to Rest 2 and replaces the rest (it had 66 route stones and 18 scattered ones).
