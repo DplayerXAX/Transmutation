@@ -15,6 +15,7 @@ as a drop, back into the first blob. Reaching the lake or the floor sends out a 
 Tab film path / free look, WASD + Q/E + Shift fly, hold left mouse (free look) to conduct the beads, H key list.
 1 the water's drawing on the rock, 2 light waves, 3 mirror, 4 toon / clear water: switch each technique off to explain it.
 5 kneaded rock lines (the look since 2026-12-09) / the first look, the water's own coloured lines on top.
+Enter walk as the game's player / the film camera (once the player is in the scene, see Walking in the cave).
 
 ## How the water shows on the rock
 
@@ -152,8 +153,13 @@ and fall like a dry garden than be rugged.
     object with the cave's material, not saved in the scene or as an asset; Director `sandRidges`, off = the cave's
     own floor with drawn lines). `Rock.shader` raises its vertices in every pass: a crest on every drawn line, a
     groove between, moving with the rings. Ridges hide what is behind them and the bed's edge is no longer flat.
-  - On the Rock material: `ridge height` (`_rakedRelief`, 0.2 m from groove to crest; 0 = flat)
+  - On the Rock material: `ridge height` (`_rakedRelief`, 0.09 m from groove to crest since 2026-12-10, before 0.2; 0 = flat)
     and `ridge shading` (`_rakedShade`, 0.45).
+  - Ridge shape since 2026-12-10 (walking on it, the 0.2 m cosine ridges read as too tall and too even): round
+    crests with sharp furrows (`abs(cos)`, function `ridge` in the shader, used for the mesh and for the shading),
+    and `ridge unevenness` (`_rakedRough`, 0.6; 0 = every ridge the same) makes each ridge its own height (0.55 to
+    1.15), lets the height wander along a ridge and wears the ridges flat in patches. The lines stay where they were.
+    Not rendered yet: Unity was open, so neither the shader's compile nor the look has been checked.
   - The water no longer moves the sand's lines (`_rakedKnead` 0): a moved line would leave its crest.
   - `SandBed.Bed` is the bed's height for both the cave's shape (`ShowcaseBuild.Rock`) and the fine mesh; the
     pillars' places are there too (`SandBed.Pillars`, and still written into `Rock.shader`).
@@ -194,11 +200,50 @@ and `clip_lake.mp4` looking at the ceiling lake.
 
 The film has not been rendered again and still shows the first look.
 
+## Walking in the cave
+
+Asked for on 2026-12-10: the game's own player (`Assets/Prefabs/Player/PlayerObjects.prefab`) in the showcase scene,
+riding the water, and a few light creatures.
+
+- Tools > Capstone > Shader Showcase > Add Player (walk mode) (`ShowcaseBuild.AddPlayer`) changes the scene. It adds:
+  - `Cave collider` under `Cave`: the cave's mesh as a MeshCollider on layer 7 (the player's ground layer), 0.15 m
+    up because the sand's ridges stand above the cave mesh.
+  - An instance of the player prefab, switched off, with `PlayerCreatureStats` and `PlayerLuminosityVisuals` added
+    (what the Light Ecology scene gives its player).
+  - `Walk mode` with `WalkMode` and `WaterRider`.
+  - `Light creatures (walk mode)`, switched off: a Light Moth, an Afterglow Pod and a Flash Bloom (prefab
+    instances from `Assets/Prefabs/Creatures/LightEcology`), a Tentacle Creature (`TentacleCreature.prefab`, in
+    place of a second moth; it does not glow, its white rings are drawn by its own shader), an `InteractionPromptHUD`, and `CreatureGlow`.
+  Running it again replaces what it added. `Build` does not add any of this.
+- `Scripts/WalkMode` switches with Enter between the player and the film camera, and starts in walking on Play
+  (`Walk On Play`). The player and the creatures are off in the saved scene, so the film, the stills and the clips
+  render from the film camera as before (checked 2026-12-10: 15 stills byte for byte the same). On the first switch
+  it turns the player towards the middle of the cave and gives the player's camera what the water and the bloom
+  need (depth and colour textures, post-processing, black background). It also adds `TentacleTether` and the
+  `CrosshairHUD`: the game adds those itself to a player it finds when a scene loads, and this player is still off
+  then (found 2026-12-10: a carried Tentacle Creature could not shoot its arms).
+- `Scripts/WaterRider`: the player rides the water the way the beads do. Touching a stream (0.9 m from its line) or
+  a blob takes the player along the beads' path (`WaterDirector.PathPoint`): up the streams, into the lake, across
+  it and down again as a drop, set down where the beads land. Space lets go. It moves the player through the
+  controller's own hook for outside movement (`TryClaimExternalMotion`), like the game's stream ride; the game's
+  `WaterSystem` is not used here, the showcase's water is only a shader. The first stream dips to about head height
+  a few metres in front of where the player starts.
+- `Scripts/CreatureGlow` sends the place and `Luminosity` of up to four creatures to the rock shader (`_glows`,
+  `_glowColors`), which lights its lines round them like round a bead, without water in between. Reach is
+  2.5 m + 4 m per power of ten of luminosity (0.5: about 3 m, 100: about 10 m). Colours are per species (moth violet,
+  pod green, bloom blue-white). With no creatures the shader adds nothing.
+- The scene has no Unity lights, so the player's own body and the creatures' bodies are dark apart from what glows
+  on them. 1 to 5 still switch the techniques.
+- Not played yet (2026-12-10): written, compiled, the scene step run in batch mode. Walking, the ride and the
+  creatures have not been seen in Play.
+
 ## Parts
 
 - `Scripts/WaterDirector` moves water and light (a pure function of time) and sets the globals.
 - `Scripts/SandBed` the sand bed's height (shared with the cave's shape) and the fine mesh for its ridges.
 - `Scripts/FilmCamera` the film path and free look.
+- `Scripts/WalkMode`, `Scripts/WaterRider`, `Scripts/CreatureGlow` the game's player in the cave, riding the water, and the
+  creatures' glow on the rock (none of them in the package; `Rock.shader` and `WaterDirector` are newer than the package).
 - `Shaders/Field.hlsl` the shared water field, lights and waves.
 - `Lens` water thickness maps; `Rock` line rock, kneaded or with projected water contours; `Water` ray-marched water lit from inside;
   `Lake` + `Scripts/Mirror` the ceiling mirror; `Bead` the beads.

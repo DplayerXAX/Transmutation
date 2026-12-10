@@ -380,6 +380,12 @@ public class WaterDirector : MonoBehaviour
         return Vector3.Lerp(LakeOut, Ground + Vector3.up * 0.3f, u * u);
     }
 
+    // the same path for anything that travels with the water
+    public Vector3 PathPoint(float s, float time)
+    {
+        return BeadPoint(s, time);
+    }
+
     // where a bead is, s = how far it is through its round (0 to 1)
     Vector3 BeadPoint(float s, float t)
     {

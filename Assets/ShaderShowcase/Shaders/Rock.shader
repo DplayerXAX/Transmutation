@@ -10,7 +10,8 @@ Shader "shader lab/final/cave rock" {
         _rockBase ("rock brightness", Range(0, 0.12)) = 0
         _rakedFloor ("raked sand", Range(0, 1)) = 1
         _rakedKnead ("sand push", Range(0, 1)) = 0
-        _rakedRelief ("ridge height", Range(0, 0.3)) = 0.2
+        _rakedRelief ("ridge height", Range(0, 0.3)) = 0.09
+        _rakedRough ("ridge unevenness", Range(0, 1)) = 0.6
         _rakedShade ("ridge shading", Range(0, 1)) = 0.45
         _pillarCalm ("even pillar lines", Range(0, 1)) = 0.85
         _kneadPush ("push", Range(0, 2)) = 0.9
@@ -41,6 +42,7 @@ Shader "shader lab/final/cave rock" {
         float _rakedKnead;
         float _pillarCalm;
         float _rakedRelief;
+        float _rakedRough;
         float _rakedShade;
         float _kneadPush;
         float _kneadFocus;
@@ -69,6 +71,10 @@ Shader "shader lab/final/cave rock" {
         float4 _ringEye;                 // xyz = viewpoint of the painted rings, w = 1 when on
         float4 _ringCentres[BEAD_COUNT]; // the floor under each bead
 
+        #define GLOW_COUNT 4
+        float4 _glows[GLOW_COUNT];      // creatures that glow, w = how far the glow reaches
+        float4 _glowColors[GLOW_COUNT]; // a = strength
+
         // raked sand: rings round every pillar and under every bead, straight lines between
         // xyz = slope, w = how many lines from the middle
         float4 raked (float3 pos) {
@@ -95,13 +101,27 @@ Shader "shader lab/final/cave rock" {
             return float4(0.6, 0, 0.8, pos.x * 0.6 + pos.z * 0.8) * _lineScale;
         }
 
+        // how high the sand is at this many lines from a middle, 0 to 1: round crests, sharp furrows
+        // every ridge is a little different and they are worn flat in patches. slope = change per line
+        float ridge (float lines, float3 pos, out float slope) {
+            float f = cos(lines * 3.1416);
+            float each = frac(sin(floor(lines + 0.5) * 12.9898) * 43758.5453);
+            float size = lerp(1, 0.55 + 0.6 * each, _rakedRough);
+            size *= lerp(1, 0.75 + 0.5 * noise(float3(pos.xz * 0.9, 3)), _rakedRough);
+            size *= lerp(1, 0.25 + 0.75 * smoothstep(0.15, 0.6, noise(float3(pos.xz * 0.22, 9))), _rakedRough);
+            slope = -3.1416 * sin(lines * 3.1416) * sign(f) * size;
+            return abs(f) * size;
+        }
+
         Interpolators vert (MeshData v) {
             Interpolators o;
             o.worldPos = TransformObjectToWorld(v.vertex.xyz);
 
             // raise the sand mesh into ridges, a crest on every line
-            if (v.uv.x > 0.5 && _ringEye.w < 0.5)
-                o.worldPos.y += _rakedRelief * (0.5 + 0.5 * cos(raked(o.worldPos).w * 6.2832)) * saturate(_knead) * _rakedFloor;
+            if (v.uv.x > 0.5 && _ringEye.w < 0.5) {
+                float unused;
+                o.worldPos.y += _rakedRelief * ridge(raked(o.worldPos).w, o.worldPos, unused) * saturate(_knead) * _rakedFloor;
+            }
             o.vertex = TransformWorldToHClip(o.worldPos);
             o.normal = TransformObjectToWorldNormal(v.normal);
             return o;
@@ -277,6 +297,16 @@ Shader "shader lab/final/cave rock" {
                     pushLight += _beadColors[b].rgb * reach * sqrt(strength[b]);
                 }
 
+                // the glow of creatures, no water in between
+                [unroll] for (int g = 0; g < GLOW_COUNT; g++) {
+                    float3 toGlow = _glows[g].xyz - pos;
+                    float glowDist = length(toGlow);
+                    float glowFacing = smoothstep(-0.3, 0.8, dot(normal, toGlow / max(glowDist, 0.01)));
+                    float glow = light_falloff(glowDist, max(_glows[g].w, 0.01)) * glowFacing * _glowColors[g].a;
+                    light += _glowColors[g].rgb * glow;
+                    lightFrom += toGlow / max(glowDist, 0.01) * glow;
+                }
+
                 // fwidth can't be inside the if above, so the lines get their own loop
                 [unroll] for (int c = 0; c < BEAD_COUNT; c++) {
                     float x = water[c] * _waterLines;
@@ -358,7 +388,9 @@ Shader "shader lab/final/cave rock" {
 
                 // light one side of each sand ridge
                 float3 uphill = tangentA * along.x + tangentB * along.y;
-                float tip = sin(height * 6.2832) * 3.1416 * _rakedRelief;
+                float ridgeSlope;
+                ridge(height, pos, ridgeSlope);
+                float tip = -ridgeSlope * _rakedRelief;
                 float3 toLight = normalize(lightFrom + normal * 0.0001);
                 float flank = (dot(normalize(normal + uphill * tip), toLight) - dot(normal, toLight)) * sand * apart;
                 float flankLit = saturate(flank * 2.5);

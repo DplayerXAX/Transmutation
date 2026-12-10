@@ -238,6 +238,99 @@ public static class ShowcaseBuild
 
     public static void CaveAndLookStillsBatch() { CaveBatch(); LookStillsBatch(); }
 
+    private const string PlayerPath = "Assets/Prefabs/Player/PlayerObjects.prefab";
+
+    /// <summary>
+    /// Puts the game's player into the showcase scene (asked for on 2026-12-10): a collider for the cave on the
+    /// ground layer, the player prefab (switched off, so the film is unchanged) and WalkMode, which switches
+    /// between the two with Enter. Running it again replaces what it added before.
+    /// </summary>
+    [MenuItem("Tools/Capstone/Shader Showcase/Add Player (walk mode)")]
+    public static void AddPlayer()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogError("Showcase player: leave Play mode first."); return; }
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (scene.path != ScenePath)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            scene = EditorSceneManager.OpenScene(ScenePath);
+        }
+        var film = Object.FindFirstObjectByType<FilmCamera>(FindObjectsInactive.Include);
+        GameObject rootObject = GameObject.Find("Shader showcase");
+        Transform cave = rootObject != null ? rootObject.transform.Find("Cave") : null;
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
+        if (film == null || cave == null || prefab == null)
+        {
+            Debug.LogError($"Showcase player: nothing added (film camera {film != null}, cave {cave != null}, player prefab {prefab != null}).");
+            return;
+        }
+
+        // What an earlier run added.
+        foreach (WalkMode old in Object.FindObjectsByType<WalkMode>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (old.player != null) Object.DestroyImmediate(old.player);
+            if (old.creatures != null) Object.DestroyImmediate(old.creatures);
+            Object.DestroyImmediate(old.gameObject);
+        }
+        Transform oldCollider = cave.Find("Cave collider");
+        if (oldCollider != null) Object.DestroyImmediate(oldCollider.gameObject);
+
+        // The sand's ridges stand 0.05 to 0.25 m above the cave mesh, so the ground is taken a little higher.
+        var ground = new GameObject("Cave collider") { layer = 7 };
+        ground.transform.SetParent(cave, false);
+        ground.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+        ground.AddComponent<MeshCollider>().sharedMesh = cave.GetComponent<MeshFilter>().sharedMesh;
+
+        var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+        Vector3 at = new Vector3(2f, FloorAt(2f, 7f) + 1.75f, 7f);
+        player.transform.position = at;
+        player.SetActive(false);
+
+        var walk = new GameObject("Walk mode").AddComponent<WalkMode>();
+        walk.transform.SetParent(rootObject.transform, false);
+        walk.player = player;
+        walk.filmCamera = film.gameObject;
+
+        // Riding the water: the player is carried along the beads' path (WaterRider).
+        walk.gameObject.AddComponent<WaterRider>().director = film.director;
+
+        // Creatures, there only while walking (WalkMode switches them with the player). CreatureGlow sends
+        // their glow to the rock shader. What the Light Ecology scene gives its player is added here too.
+        var controller = player.GetComponentInChildren<SmoothFirstPersonController>(true);
+        if (controller != null && controller.GetComponent<PlayerCreatureStats>() == null) controller.gameObject.AddComponent<PlayerCreatureStats>();
+        if (controller != null && controller.GetComponent<PlayerLuminosityVisuals>() == null) controller.gameObject.AddComponent<PlayerLuminosityVisuals>();
+        var creatures = new GameObject("Light creatures (walk mode)");
+        creatures.transform.SetParent(rootObject.transform, false);
+        new GameObject("Interaction Prompts").AddComponent<InteractionPromptHUD>().transform.SetParent(creatures.transform, false);
+        int placed = 0;
+        void Place(string name, float x, float up, float z)
+        {
+            var creaturePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Creatures/" + name + ".prefab");
+            if (creaturePrefab == null) { Debug.LogError("Showcase player: no prefab " + name); return; }
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(creaturePrefab, scene);
+            instance.transform.SetParent(creatures.transform, false);
+            instance.transform.position = new Vector3(x, FloorAt(x, z) + 0.15f + up, z);
+            placed++;
+        }
+        Place("LightEcology/LightMoth", -1f, 1f, 3.5f);
+        // A Tentacle Creature in place of the second moth (asked for on 2026-12-10); it walks on the cave collider.
+        Place("TentacleCreature", 1.5f, 1f, 3f);
+        Place("LightEcology/AfterglowPod", 0f, 0.4f, 4.5f);
+        Place("LightEcology/FlashBloom", 3.5f, 0.45f, 5.5f);
+        creatures.AddComponent<CreatureGlow>();
+        creatures.SetActive(false);
+        walk.creatures = creatures;
+
+        Physics.SyncTransforms();
+        bool onGround = Physics.Raycast(at, Vector3.down, out RaycastHit hit, 6f, 1 << 7, QueryTriggerInteraction.Ignore);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        Debug.Log($"Showcase player added at {at}; ground under it: {(onGround ? hit.point.y.ToString("0.00") : "none found")}; light creatures placed: {placed}.");
+    }
+
+    public static void AddPlayerBatch() { EditorSceneManager.OpenScene(ScenePath); AddPlayer(); }
+    public static void AddPlayerAndLookStillsBatch() { AddPlayerBatch(); LookStillsBatch(); }
+
     public static void BuildBatch() { Build(); Stills(); }
     public static void StillsBatch() { EditorSceneManager.OpenScene(ScenePath); Stills(); }
     public static void FilmBatch() { EditorSceneManager.OpenScene(ScenePath); Film(); }
