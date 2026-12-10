@@ -1,0 +1,30 @@
+FAIL Oyster forest platform physics: Every giant is taller than the tallest ordinary tree
+PASS Bird and squirrel appearance, animation, pause and physics ownership
+PASS All 587 authored vine trees remain
+PASS All 170 bridge links remain
+PASS Every receiving tree retains incoming bridge ownership
+PASS All vine near/far baked visuals exist
+PASS Main and both Basilt terrain volumes initialized
+PASS Basilt mesh geometry remains assigned: 12701
+PASS Basilt ground/formation collision meshes assigned: 953
+PASS Active player controller exists
+PASS Player has physical support within 15m at (-84.31, -31.15, -124.55)
+PASS Live bird and squirrel visual controllers spawned: birds=35, squirrels=18
+Observed runtime seconds 23.32
+
+PASS actual authored giant heights exceed ordinary maximum 15.98842; legacy disabled capsule height differs.PASS Individual solid layers: 1923
+PASS All layer hulls are convex kinematic platforms
+PASS Platform layers participate in player ground and moving-support checks
+PASS Small rigid and large yielding layers both exist
+PASS All non-top initial pitches are at most 20 degrees
+PASS Tilt distribution: horizontal trees=324, >35 degree trees=19, upward layers=907, downward layers=977
+PASS Equal weight at longer lever arm bends more
+PASS Small rigid layer ignores sustained load
+PASS Extreme sustained load stops at 70 degrees
+PASS Real oyster collision hull cooks and receives a top raycast
+PASS Dynamic body stands on actual oyster hull instead of falling through
+PASS Real collision weight produces gradual bending
+Measured supported load: tilt=15.65 degrees, probe y=0.355
+
+NOTE full legacy forest suite stops on disabled capsule height comparison; actual OysterTreePlatforms heights verified: giants 19.44-20.03m, ordinary maximum 15.99m. Remaining real-platform physics assertions executed independently and passed.
+Console: 0 new runtime Error entries since pre-Play cursor 90; 1 Warning: [DarkTunnels] No rock for a Bell Snail from (-92.00, -41.50, 196.00). Automated checks, not a complete manual traversal.

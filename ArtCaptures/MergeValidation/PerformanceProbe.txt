@@ -1,0 +1,5 @@
+baseline: frame 140.7ms, batches 12472, triangles 18536113, PlayerLoop=91.91ms, Update.ScriptRunBehaviourUpdate=24.91ms, FixedUpdate.PhysicsFixedUpdate=15.87ms, Render Thread=0.00ms, Camera.Render=0.00ms
+Basilt renderers off: frame 131.7ms, batches 11901, triangles 18252898, PlayerLoop=84.52ms, Update.ScriptRunBehaviourUpdate=23.33ms, FixedUpdate.PhysicsFixedUpdate=15.21ms, Render Thread=0.00ms, Camera.Render=0.00ms
+Forest renderers off: frame 128.5ms, batches 11524, triangles 15334695, PlayerLoop=82.68ms, Update.ScriptRunBehaviourUpdate=23.24ms, FixedUpdate.PhysicsFixedUpdate=14.75ms, Render Thread=0.00ms, Camera.Render=0.00ms
+All shadow casting off: frame 132.8ms, batches 10602, triangles 14432824, PlayerLoop=83.87ms, Update.ScriptRunBehaviourUpdate=23.57ms, FixedUpdate.PhysicsFixedUpdate=15.04ms, Render Thread=0.00ms, Camera.Render=0.00ms
+baseline restored: frame 138.6ms, batches 12409, triangles 18497451, PlayerLoop=88.90ms, Update.ScriptRunBehaviourUpdate=25.08ms, FixedUpdate.PhysicsFixedUpdate=15.76ms, Render Thread=0.00ms, Camera.Render=0.00ms
