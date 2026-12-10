@@ -145,7 +145,7 @@ public sealed class OysterForestVisuals : MonoBehaviour
             float localHeight = heights[tree] / Mathf.Abs(tree.transform.lossyScale.y);
             return new Plan { tree = tree, group = tree.GetComponentInParent<LODGroup>(true),
                 localFoot = localFoot, foot = tree.transform.TransformPoint(localFoot), height = heights[tree], sourceHeight = heights[tree],
-                localHeight = localHeight, stemRadius = Mathf.Min(tree.radius, localHeight * .035f),
+                localHeight = localHeight, stemRadius = OysterStalkVariation.Resolve(tree, Mathf.Min(tree.radius, localHeight * .035f)),
                 variant = index, layers = OysterForestGeometry.Layers(heights[tree]) };
         }).ToArray();
         SelectVariations(plans);
@@ -162,6 +162,10 @@ public sealed class OysterForestVisuals : MonoBehaviour
         foreach (var p in plans.OrderByDescending(p => p.height))
         {
             if(p.giant)continue;
+            // Authored variations have matching saved crowns and vines; retain that shape at Play.
+            if(p.tree.GetComponent<OysterStalkVariation>()) {
+                p.width=1;p.bearing=0;p.caps=Bounds(p,p.width,p.bearing);continue;
+            }
             var neighbours = nearby[p];
             bool found = false;
             for (int size = 0; size <= 21 && !found; size++)

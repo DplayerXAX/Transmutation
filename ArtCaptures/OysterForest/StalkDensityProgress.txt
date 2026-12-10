@@ -1,0 +1,3 @@
+Configured ordinary=800, giants=11, decorative flowers=3464/6930; baking meshes next.
+Tree meshes saved; rebuilding vines.
+COMPLETE: tree and vine meshes saved into Scene_World.

@@ -1,0 +1,2 @@
+Saved trees=222; region counts=120,16,7,8,38,28,5. Matching vine routing/bake in progress.
+COMPLETE: saved prefab trees, independent meshes, collision and matching near/far vines into Scene_World.

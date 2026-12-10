@@ -25,3 +25,55 @@ The body collider retains the original gameplay dimensions; feelers, extended wi
 
 
 The pink body now has view-dependent bubble clearcoat, broad reflected highlights and a pink rim. Inspector controls on `Assets/Generated/SoftCreatureAppearance/SlimePink.mat` include Skin Color, Wet Highlight, Wet Gloss, Soft Emission, Surface Opacity (0.86), Bubble Sheen (1.25) and Bubble Rim Color. Its depth writes and earlier transparent queue (2990, pearls 3000) intentionally preserve body occlusion even though the surface blends with the background; this is a stylized gel, not physical refraction. Keep that material ordering when tuning opacity. Front beads remain visible, side views lose the far beads behind the body, and the back retains only the small authored lower spot plus the outer silhouettes of the frontmost side beads. `GelFront.png`, `GelSide.png` and `GelBack.png` record the three views. The squirrel sphere/tube winding is corrected for the body's single visible surface; bird mesh/material assets were not rebuilt. Runtime appearance validation was rerun for both squirrel prefabs and the bird, preserving motion, pause, death and root physics contracts.
+
+## Pearl fruit and petal nest props
+
+`Food.prefab` and `Nest.prefab` under `Assets/Prefabs/Creatures/Squirrels/` now match the pink gel squirrel and luminous oyster forest. Food is a rounded pale-gold pearl fruit with three pink gel calyx leaves and a small mint tip. The nest is a shallow six-lobed lavender shell, with an opaque deep-blue lining, a thick pale-lilac rolled lip, curved inner veins and six pale-gold rim pearls. The bowl stays visibly open, so it still reads as a storage/home object. Food is shown at 1.6 times normal scale in the standalone review image for legibility.
+
+Both are baked visual meshes on the existing physics/gameplay roots; the root component serialization, colliders, rigidbodies, carry behavior, food ownership, real inventory, nest capacity/building and spawn references are preserved. The scene's three forest managers already reference these prefabs, so future food/nest spawns use the new visuals. No runtime body construction or new per-frame visual script is added. The original mesh asset GUIDs and legacy mesh filenames (`SquirrelAcornMesh.asset`, `SquirrelWovenNestMesh.asset`) are retained to preserve references.
+
+Rebuild with `SquirrelPropsSetup.Configure()` / `Tools > Creatures > Build Squirrel Pearl Fruit And Petal Nest`. This is a prefab/mesh/material authoring tool and does not save scenes. It replaces only the named prop visual children and preserves existing material edits. Explicit mesh setters refresh live GPU buffers as well as serialized data, so rebuilding updates an already open Editor immediately.
+
+Six shared materials are in `Assets/Generated/SoftCreatureAppearance/SquirrelProps/`: `FoodPearl`, `FoodCalyx`, `FoodGlow`, `NestLining`, `NestShell`, `NestRim`. Nest rim pearls reuse FoodPearl. All use `Capstone/Creatures/SoftReferenceSkin` with Animation Amount zero. Inspector controls include Skin Color, Wet Highlight, Wet Gloss, Soft Emission, Surface Opacity, Bubble Sheen and Bubble Rim Color. The pink calyx and lavender outer shell blend transparently with depth writes; the pearl core and nest lining remain solid for readability. This is stylized wet gel, without physical refraction or soft-body collision.
+
+Verification artifacts: `ArtCaptures/SquirrelProps/BakeValidation.txt` records unchanged root serialization/GUIDs and persistent geometry; `PearlFruitAndPetalNest.png` is the rendered review. Functional validation uses actual prefab pickup/deposit/withdraw/carry plus the existing squirrel nest inventory/building regression. The old brown material assets remain available but are no longer assigned to these prefab visuals.
+
+Final prop verification passed: 17 actual-prefab pickup, deposit, withdrawal, stocked-nest carry/drop, squirrel ownership and physical support assertions; the existing SquirrelNestValidation inventory/capacity/building/recovery regression also passed. Scene_World's runtime population had 198/198 food objects and 18/18 nests with the new named visuals. Both mesh assets are finite with valid material slots/shaders and fit inside their unchanged collider envelopes. The Editor is returned to Edit mode; this prop authoring operation does not save .unity scenes.
+
+## Rounded manta surface and seam correction
+
+The bird mesh now uses 128 outline segments and 24 radial bands, with a rounded lens-like edge instead of a vertical slab wall. Ring sampling concentrates near the silhouette; the top and underside meet at the same edge positions, with welded shading normals across the rim and angular seam. The front notch fades smoothly at the fore/aft join, fixing the previous positional crack and its dotted shading line. Back-spine and highlight curves follow the new top surface; tail/line tube cross sections and curve sampling are smoother.
+
+`Tools > Creatures > Smooth Manta Bird Mesh Only` / `SoftCreatureAppearanceSetup.SmoothBird()` updates only the existing shared `MantaBird.asset` (same GUID) and does not rebuild squirrel/prop assets, alter bird root components/materials or save scenes. Authored scene birds and spawned prefab birds reuse this mesh. Vertex animation tags, span weights, tail weights and deformation bounds remain in the same format. The model goes from 3,371 vertices / 6,124 triangles to 9,746 / 18,496; this is a visual-quality tradeoff, without additional renderers, materials, per-frame mesh construction or gameplay scripts. It is not an FPS optimization claim.
+
+Verification: `BirdSmoothingValidation.txt`, `BirdSmoothBefore.png` and `BirdSmoothAfter.png` in ArtCaptures/SoftCreatureAppearance. Checks cover finite geometry, rim position/normal continuity, angular seams, wing/tail weights, authored scene references and the existing appearance/motion/pause/death/root-physics regression.
+
+## Manta thickness and free tail waves
+
+The authored body profile concentrates thickness around the central spine (0.17 top / 0.055 underside at the center), smoothly reducing it toward both wing tips. Spine and highlight paths sample the same profile. The tail shader combines slower lateral sweeps with a smaller traveling curl and vertical wave; displacement grows quadratically from the anchored root to the tip, with a matching normal correction. Existing semantic pause/death and animation ownership remain controlled by SoftCreatureMotion.
+
+Applied in the Editor using the bird-only mesh bake. Updated BirdSmoothAfter.png reviewed; 362 Edit-mode geometry/normal/rig/reference checks passed. See BirdSmoothingValidation.txt and Validation.txt for the runtime regression result. No scene save is needed for the shared mesh update.
+
+## Jelly manta proportions and ventral markings
+
+The body is now approximately 1.366 long by 1.44 wide excluding the tail, with a 0.24 upper / 0.11 lower central thickness that tapers toward the wings. The three branching dark markings follow the underside into the tail root; the two pale curved markings sit inside the body rather than on its upper surface. The shared MantaCyan material uses alpha blending, back-face culling, no depth writes, 0.48 surface opacity and a glossy cyan gel rim/clearcoat. Markings retain opaque materials and render before the transparent skin so the body tints them. Colors, Surface Opacity, Wet Gloss, Bubble Sheen and Bubble Rim Color remain editable on MantaCyan in the Inspector. This is stylized transparency, without screen-space refraction. All birds reuse the updated mesh/material assets; no scene save or additional renderer is required. The elongated tail keeps its original rig weights and uses the matching normal-deformation length.
+
+## Star-speckled gel materials
+
+MantaCyan adds sparse white rest-space procedural speckles that follow deformation without swimming in world space. Inspector controls are Star Speckles (intensity), Star Density, Star Size and Star Color. Defaults on the shared shader disable stars, preserving squirrel/prop appearances. MantaSpine (shared tail and ventral branches) now uses a blue-cyan pearl finish with gel sheen and subtler white speckles. Existing material GUIDs, opacity/queue for the body, and opaque branch visibility are preserved. Shader compilation checked in Editor and updated BirdSmoothAfter.png rendered/reviewed; no additional geometry, textures or renderers. This material-only change did not rerun gameplay regression.
+
+## Ventral-to-tail junction
+
+The tail root and central ventral branch share the same root position, radius and tangent. Both curves ease away from the junction; side branches grow from zero radius and taper at their tips, removing exposed tube ends and abrupt overlapping collars. The change preserves material assignments and animation rig ownership. Rebuild with the bird-only mesh command.
+
+Tail palette follow-up: Editor inspection confirmed all five authored birds and the prefab reference the shared MantaSpine material. Its formerly lighter blue pearl palette was visibly different from the body. MantaSpine now copies MantaCyan base/highlight/rim colors and gloss/glow/gel controls while retaining opaque rendering for readable ventral markings and subtle speckles. Shared asset saved, shader checked and preview refreshed; material selected in Editor.
+
+## Blue gradient and star distribution
+
+MantaCyan now blends from deep navy in the central body to light blue toward the wing perimeter using rest-space coordinates, retaining gel opacity and sheen. White speckle occupancy follows that same gradient: concentrated in deep blue, fading toward light blue (light-area fraction 0.035). Inspector controls: Blue Gradient, Gradient Light Blue, Gradient Deep Blue, Stars In Light Areas, plus the existing star controls. The gradient defaults to zero in the shared shader for other creatures/props. MantaSpine is now dark navy with subdued blue highlights and nearly no stars, preserving the readable tail/ventral silhouette. Saved material values, shader compilation and regenerated BirdSmoothAfter.png checked in Editor; gameplay regression was not repeated for this material-only update.
+
+## Lavender gel tail finish
+
+The tail and ventral material now uses brighter lavender gel with alpha opacity 0.74, gloss 0.66, gel sheen 0.7 and soft lavender rim reflections. It renders at transparent queue 2990 ahead of the body (3000), with back-face culling and depth writes disabled, so the body still tints the embedded branches. This replaces the earlier opaque pearl/navy finish. Shared material saved in the Editor, shader compilation checked and preview reviewed; no gameplay code or scene changes.
+
+Tail opacity adjustment: MantaSpine is now solid violet (opacity 1, opaque blending/depth writes, queue 2000) with subdued gel sheen and soft gloss. This makes the external tail and ventral markings distinct from the translucent blue body; the body naturally tints branches viewed through it. Shared material saved, shader checked and preview updated in Editor.

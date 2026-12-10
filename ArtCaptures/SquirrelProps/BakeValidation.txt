@@ -1,0 +1,4 @@
+PASS: root gameplay/rigidbody/collider serialization unchanged; existing mesh GUIDs preserved.
+Assets/Prefabs/Creatures/Squirrels/Food.prefab vertices=2306 triangles=4328 bounds=Center: (0.01, 0.02, 0.00), Extents: (0.13, 0.22, 0.14) materials=FoodPearl,FoodCalyx,FoodGlow
+Assets/Prefabs/Creatures/Squirrels/Nest.prefab vertices=7981 triangles=14712 bounds=Center: (0.00, -0.01, 0.00), Extents: (0.50, 0.15, 0.44) materials=NestLining,NestShell,NestRim,FoodPearl
+PASS: finite meshes/normals, valid shader/material slots, static shader motion, and prop visual bounds inside original collider envelopes.

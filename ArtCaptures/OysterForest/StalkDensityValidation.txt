@@ -1,0 +1,6 @@
+PASS Edit mode: ordinary=800, range=0.8..3, giants=11 at 1.25x, excluded slender=10.
+Decorative flowers 3464/6930; nectar=516.
+Vines=500; radius matches=494; checked bark-level tube vertices=812501; penetrations=0; worst gap=0.
+Sampled saved stalk/crown meshes=84. Scene saved=False.
+PASS Play mode: 811 authored radius/platform matches, 777 ordinary trunk collider radius matches, 494 vine/platform shape matches.
+FINAL: Edit mode, scene saved=True, temporary review cameras=0; forest scene visibility restored.

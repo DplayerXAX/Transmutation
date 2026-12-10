@@ -1,0 +1,2 @@
+PASS saved 587 vine trees and 170 bridges; 1854 finite mesh/endpoint checks. Existing tree placements, connections, materials and LODs preserved. Near/far geometry rebaked; scene saved.
+PASS receiver continuation: 117 receiving trees include all incoming bridge references and forward upper-wrap anchors.

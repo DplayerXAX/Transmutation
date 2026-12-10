@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -20,7 +20,7 @@ public static class OysterForestAlignedBake
         AssetDatabase.StartAssetEditing();try{
             for(int i=0;i<trees.Length;i++){
                 var c=trees[i];var b=c.GetComponent<OysterBakedGiant>();var thin=c.GetComponent<OysterSlenderTree>();var group=c.GetComponentInParent<LODGroup>(true);
-                float h=b?b.height:heights[c]/Mathf.Abs(c.transform.lossyScale.y),radius=b?b.stemRadius:Mathf.Min(c.radius,h*.035f)*(thin?thin.stalkMultiplier:1);
+                float h=b?b.height:heights[c]/Mathf.Abs(c.transform.lossyScale.y),radius=b?b.stemRadius:OysterStalkVariation.Resolve(c,Mathf.Min(c.radius,h*.035f))*(thin?thin.stalkMultiplier:1);
                 var foot=b?b.localFoot:c.center-Vector3.up*c.height*.5f;int shape=b?b.variant:i,layers=b?b.layers:OysterForestGeometry.Layers(heights[c]);float width=b?b.width:thin?thin.crownMultiplier:1,bearing=b?b.bearing:0;
                 string key=GlobalObjectId.GetGlobalObjectIdSlow(c.gameObject).targetObjectId.ToString("X");
                 for(int part=0;part<parts.Length;part++){

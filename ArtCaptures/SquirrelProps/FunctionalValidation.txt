@@ -1,0 +1,4 @@
+PASS: 17 actual-prefab carry/deposit/withdraw/stock-identity/squirrel ownership/drop/support assertions.
+PASS: existing SquirrelNestValidation inventory/capacity/withdraw/deposit/paid-building/recovery regression.
+PASS Scene_World: 198/198 food objects have Pearl Fruit Visual; 18/18 nests have Petal Nest Visual.
+FINAL: exited Play; Edit terrain preview restored; Nest.prefab selected. No scene save performed by prop authoring.
