@@ -18,13 +18,9 @@ public static class ShowcaseBuild
     private const float LakeY = 11f;
 
     // x, radius, z
-    private static readonly Vector3[] Pillars =
-    {
-        new Vector3(-9.5f, 1.1f, -9f), new Vector3(9.5f, 1.2f, -8f), new Vector3(13f, 1f, 5f), new Vector3(-13.8f, 0.9f, -1.5f), new Vector3(3f, 0.9f, 14f)
-    };
+    private static Vector3[] Pillars => SandBed.Pillars;
 
-    private static float Noise(Vector3 p) =>
-        (Mathf.PerlinNoise(p.x + 31.7f, p.y + 11.3f) + Mathf.PerlinNoise(p.y + 57.1f, p.z + 73.9f) + Mathf.PerlinNoise(p.z + 91.3f, p.x + 17.7f)) / 1.5f - 1f;
+    private static float Noise(Vector3 p) => SandBed.Noise(p);
 
     private static float SMax(float a, float b, float k)
     {
@@ -38,12 +34,11 @@ public static class ShowcaseBuild
         Vector3 q = p - new Vector3(0f, 5f, 0f);
         float shell = (new Vector3(q.x / 18f, q.y / 9.5f, q.z / 18f).magnitude - 1f) * 11f;
         float d = shell + Noise(p * 0.22f) * 1.7f + Noise(p * 0.6f) * 0.5f;
-        float out_ = Mathf.Max(0f, new Vector2(p.x, p.z).magnitude - 9f);
-        float steps = Noise(new Vector3(p.x * 0.16f, 3f, p.z * 0.16f)) * 1.6f + out_ * 0.22f;
-        // Terraces: flat treads with soft risers.
-        float tread = Mathf.Floor(steps / 0.5f), rise = Mathf.Repeat(steps / 0.5f, 1f);
-        float level = (tread + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, rise))) * 0.5f;
-        d = SMax(d, level * 0.7f - p.y + Noise(p * 0.7f) * 0.15f, 0.8f);
+        // A sand bed (2026-12-10, Daniel: the ground should rise and fall like a dry garden, not be rugged): long
+        // low swells, a little higher towards the walls, and a low mound round every pillar's foot. Before this
+        // the floor was terraces with small bumps.
+        float bed = SandBed.Bed(p.x, p.z);
+        d = SMax(d, bed - p.y, 0.8f);
         foreach (Vector3 c in Pillars)
         {
             float r = c.y + Mathf.Pow(Mathf.Abs(p.y - 5.5f) / 5.5f, 2f) * 0.9f + Noise(p * 0.7f) * 0.35f;
@@ -184,7 +179,7 @@ public static class ShowcaseBuild
         box.transform.position = new Vector3(0.5f, LakeY * 0.5f, 0.5f);
         box.transform.localScale = new Vector3(24f, LakeY, 24f);
 
-        var director = new GameObject("Director").AddComponent<ShowcaseDirector>();
+        var director = new GameObject("Director").AddComponent<WaterDirector>();
         director.transform.SetParent(root, false);
         director.lakeY = LakeY;
         director.lensMaterial = lensMat;
@@ -209,7 +204,7 @@ public static class ShowcaseBuild
         data.requiresDepthTexture = true;
         data.requiresColorTexture = true;
         data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-        var sc = camGo.AddComponent<ShowcaseCamera>();
+        var sc = camGo.AddComponent<FilmCamera>();
         sc.director = director;
         sc.Place(0f);
         var volume = new GameObject("Post").AddComponent<Volume>();
@@ -220,17 +215,107 @@ public static class ShowcaseBuild
         Debug.Log($"Showcase built: {cave.vertexCount} cave vertices, floor {director.floorY:0.00}");
     }
 
+    /// <summary>
+    /// Rebuilds the cave's mesh from Rock() into the mesh asset that is already there, so the scene keeps pointing
+    /// at it and is not touched. For a change to the cave's shape only.
+    /// </summary>
+    public static void CaveBatch()
+    {
+        Mesh kept = AssetDatabase.LoadAssetAtPath<Mesh>(Dir + "/ShowcaseCave.asset");
+        if (kept == null) { Debug.LogError("Showcase cave: no mesh asset to rebuild; run Build."); return; }
+        Mesh fresh = CaveMesh();
+        kept.Clear();
+        kept.indexFormat = fresh.indexFormat;
+        kept.SetVertices(fresh.vertices);
+        kept.SetNormals(fresh.normals);
+        kept.SetTriangles(fresh.triangles, 0);
+        kept.RecalculateBounds();
+        EditorUtility.SetDirty(kept);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Showcase cave rebuilt in place: {kept.vertexCount} vertices, floor at the lights' ground point {FloorAt(-5.5f, -2.5f):0.00}, " +
+                  $"at the middle {FloorAt(0f, 0f):0.00}, by the wall {FloorAt(12f, 0f):0.00}");
+    }
+
+    public static void CaveAndLookStillsBatch() { CaveBatch(); LookStillsBatch(); }
+
     public static void BuildBatch() { Build(); Stills(); }
     public static void StillsBatch() { EditorSceneManager.OpenScene(ScenePath); Stills(); }
     public static void FilmBatch() { EditorSceneManager.OpenScene(ScenePath); Film(); }
 
-    private static Texture2D Frame(float time, RenderTexture target, Texture2D into)
+    /// <summary>
+    /// Stills of the look the scene has now (same moments as Stills, whose files in ArtCaptures/ShaderShowcase hold
+    /// the first look and are left alone), then whatever the rock shader's compile reported. They go into a folder
+    /// under ArtCaptures/ShaderShowcase named by "-stills name" on the command line ("look" without it), so one
+    /// round of changes can be compared with the one before.
+    /// </summary>
+    public static void LookStillsBatch()
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        int at = System.Array.IndexOf(args, "-stills");
+        string folder = "ArtCaptures/ShaderShowcase/" + (at >= 0 && at + 1 < args.Length ? args[at + 1] : "look");
+        EditorSceneManager.OpenScene(ScenePath);
+        Directory.CreateDirectory(folder);
+        var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        var tex = new Texture2D(1280, 720, TextureFormat.RGBA32, false);
+        for (int i = 0; i < 8; i++)
+        {
+            Frame(2.5f + i * 5f, rt, tex);
+            File.WriteAllBytes($"{folder}/still_{i}.png", tex.EncodeToPNG());
+        }
+        // The anamorphic rings with their viewpoint pinned (the director's ringEyeTime, 7.5 s): from that place,
+        // then the same moment from two other places, where they fall apart.
+        WaterDirector painter = Object.FindFirstObjectByType<WaterDirector>();
+        bool pinned = painter.ringEyePinned;
+        painter.ringEyePinned = true;
+        if (painter.anamorphicRings)
+        {
+        Frame(7.5f, rt, tex);
+        File.WriteAllBytes($"{folder}/pinned_from_the_viewpoint.png", tex.EncodeToPNG());
+        Frame(7.5f, rt, tex, new Vector3(-10f, 4.5f, 5f), new Vector3(1f, 1.2f, 0f));
+        File.WriteAllBytes($"{folder}/pinned_from_the_side.png", tex.EncodeToPNG());
+        Frame(7.5f, rt, tex, new Vector3(7f, 8.5f, -3f), new Vector3(0f, 0.5f, 3f));
+        File.WriteAllBytes($"{folder}/pinned_from_above.png", tex.EncodeToPNG());
+        }
+        painter.ringEyePinned = pinned;
+        // The same two places as the rings are set (lying on the sand, or with the viewpoint going with the camera).
+        Frame(7.5f, rt, tex, new Vector3(-10f, 4.5f, 5f), new Vector3(1f, 1.2f, 0f));
+        File.WriteAllBytes($"{folder}/rings_from_the_side.png", tex.EncodeToPNG());
+        Frame(7.5f, rt, tex, new Vector3(7f, 8.5f, -3f), new Vector3(0f, 0.5f, 3f));
+        File.WriteAllBytes($"{folder}/rings_from_above.png", tex.EncodeToPNG());
+        // The sand's ridges from half a meter above the floor, looking across them.
+        Frame(7.5f, rt, tex, new Vector3(-1.5f, 0.55f, 5.5f), new Vector3(-6f, 0.05f, 2.5f));
+        File.WriteAllBytes($"{folder}/ridges_low.png", tex.EncodeToPNG());
+        Frame(7.5f, rt, tex, new Vector3(2f, 0.9f, 6f), new Vector3(1.5f, 0f, 0f));
+        File.WriteAllBytes($"{folder}/ridges_low_2.png", tex.EncodeToPNG());
+        // The film hardly looks at the ceiling lake: three views of it from the floor, a wave on its way out.
+        for (int i = 0; i < 3; i++)
+        {
+            Frame(1.5f + i * 1.2f, rt, tex, i < 2 ? new Vector3(9f, 9f, -8.5f) : new Vector3(-9f, 1.5f, 8f), new Vector3(-1.5f, 11f, 0f));
+            File.WriteAllBytes($"{folder}/lake_{i}.png", tex.EncodeToPNG());
+        }
+        // What the real waves cost: the same frames with the waves only light, then as they are set.
+        WaterDirector director = Object.FindFirstObjectByType<WaterDirector>();
+        float relief = director.waveRelief;
+        director.waveRelief = 0f;
+        Debug.Log("Showcase speed, waves only light:");
+        Speed();
+        director.waveRelief = relief;
+        Debug.Log($"Showcase speed, wave relief {relief}:");
+        Speed();
+        Shader rock = Shader.Find("shader lab/final/cave rock");
+        var messages = ShaderUtil.GetShaderMessages(rock);
+        foreach (var m in messages) Debug.Log($"Showcase rock shader {m.severity}: {m.message} (line {m.line})");
+        Debug.Log($"Showcase stills written to {folder}, rock shader messages: {messages.Length}, has errors: {ShaderUtil.ShaderHasError(rock)}");
+    }
+
+    private static Texture2D Frame(float time, RenderTexture target, Texture2D into, Vector3? eye = null, Vector3 lookAt = default)
     {
         Camera cam = Camera.main;
-        ShowcaseDirector.FixedTime = time;
+        WaterDirector.FixedTime = time;
         cam.targetTexture = target;
-        cam.GetComponent<ShowcaseCamera>().Place(time);
-        Object.FindFirstObjectByType<ShowcaseDirector>().At(time);
+        cam.GetComponent<FilmCamera>().Place(time);
+        if (eye.HasValue) cam.transform.SetPositionAndRotation(eye.Value, Quaternion.LookRotation(lookAt - eye.Value));
+        Object.FindFirstObjectByType<WaterDirector>().At(time);
         Object.FindFirstObjectByType<Mirror>().Render(cam);
         cam.Render();
         cam.targetTexture = null;
@@ -238,7 +323,7 @@ public static class ShowcaseBuild
         into.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
         into.Apply();
         RenderTexture.active = null;
-        ShowcaseDirector.FixedTime = null;
+        WaterDirector.FixedTime = null;
         return into;
     }
 
@@ -273,8 +358,8 @@ public static class ShowcaseBuild
             {
                 float t = i * 40f / count;
                 cam.targetTexture = rt;
-                cam.GetComponent<ShowcaseCamera>().Place(t);
-                Object.FindFirstObjectByType<ShowcaseDirector>().At(t);
+                cam.GetComponent<FilmCamera>().Place(t);
+                Object.FindFirstObjectByType<WaterDirector>().At(t);
                 if (test < 3) Object.FindFirstObjectByType<Mirror>().Render(cam);
                 cam.Render();
             }
@@ -299,7 +384,44 @@ public static class ShowcaseBuild
         var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         var tex = new Texture2D(1920, 1080, TextureFormat.RGBA32, false);
         using (var encoder = new MediaEncoder("ArtCaptures/ShaderShowcase/ShaderShowcase.mp4", attributes))
-            for (int i = 0; i < ShowcaseCamera.Length * 30; i++) encoder.AddFrame(Frame(i / 30f, rt, tex));
+            for (int i = 0; i < FilmCamera.Length * 30; i++) encoder.AddFrame(Frame(i / 30f, rt, tex));
         Debug.Log("Showcase film written");
+    }
+
+    /// <summary>
+    /// Short clips of the look the scene has now, 1920 x 1080 at 30 frames a second, into
+    /// ArtCaptures/ShaderShowcase/clips: clip_film.mp4 along the film path and clip_lake.mp4 looking at the ceiling
+    /// lake. Batch mode: "-clipStart seconds" (7.5 without it) and "-clipSeconds seconds" (0.5) choose the stretch
+    /// of the film. The film itself (ShaderShowcase.mp4) is left alone.
+    /// </summary>
+    public static void ClipBatch()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        float start = Argument("-clipStart", 7.5f), seconds = Argument("-clipSeconds", 0.5f);
+        Directory.CreateDirectory("ArtCaptures/ShaderShowcase/clips");
+        Clip("ArtCaptures/ShaderShowcase/clips/clip_film.mp4", start, seconds, null, default);
+        // The same moment from just above the floor, looking across the sand's ridges.
+        Clip("ArtCaptures/ShaderShowcase/clips/clip_low.mp4", start, seconds, new Vector3(2f, 0.9f, 6f), new Vector3(1.5f, 0f, 0f));
+        Debug.Log($"Showcase clips written: {seconds} s from {start} s");
+    }
+
+    private static float Argument(string name, float fallback)
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        int at = System.Array.IndexOf(args, name);
+        return at >= 0 && at + 1 < args.Length && float.TryParse(args[at + 1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float value) ? value : fallback;
+    }
+
+    private static void Clip(string path, float start, float seconds, Vector3? eye, Vector3 lookAt)
+    {
+        var attributes = new VideoTrackAttributes
+        {
+            frameRate = new MediaRational(30), width = 1920, height = 1080, includeAlpha = false, bitRateMode = VideoBitrateMode.High
+        };
+        var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        var tex = new Texture2D(1920, 1080, TextureFormat.RGBA32, false);
+        using (var encoder = new MediaEncoder(path, attributes))
+            for (int i = 0; i < Mathf.Max(1, Mathf.RoundToInt(seconds * 30f)); i++) encoder.AddFrame(Frame(start + i / 30f, rt, tex, eye, lookAt));
     }
 }

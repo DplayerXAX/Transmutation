@@ -18,7 +18,8 @@ float4 _waveColors[WAVE_COUNT];     // a = strength
 
 float4 _show;                       // on/off for x lines, y waves, z mirror, w toon
 float _mirrorPass;
-float _showTime;
+float _waterTime;
+float _waveRelief;                  // 0 = the waves are only light
 
 float smin (float a, float b, float k) {
     float h = saturate(0.5 + 0.5 * (b - a) / k);
@@ -53,8 +54,22 @@ float get_dist (float3 pos) {
         }
     }
 
-    float t = _showTime;
-    return d + sin(pos.x * 2.1 + t * 1.3) * sin(pos.y * 1.7 - t * 1.1) * sin(pos.z * 2.3 + t * 0.9) * 0.05;
+    float t = _waterTime;
+    d += sin(pos.x * 2.1 + t * 1.3) * sin(pos.y * 1.7 - t * 1.1) * sin(pos.z * 2.3 + t * 0.9) * 0.05;
+
+    // a wave of light also ripples the water it crosses
+    float relief = _waveRelief * _show.y;
+    if (relief > 0.001 && d < 0.6) {
+        float ripples = 0;
+        for (int i = 0; i < WAVE_COUNT; i++) {
+            if (_waveColors[i].a < 0.02) continue;
+            float x = distance(pos, _waves[i].xyz) - _waves[i].w;
+            if (abs(x) > 2.2) continue;
+            ripples += _waveColors[i].a * exp(-x * x * 1.3) * cos(x * 7);
+        }
+        d = (d - ripples * 0.05 * relief) * 0.85;
+    }
+    return d;
 }
 
 // how many meters of water between two points
