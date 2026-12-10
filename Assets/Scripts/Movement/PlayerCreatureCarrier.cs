@@ -300,7 +300,7 @@ private void FitCarryPoint(Creature creature)
     if (!(creature is TentacleCreature) && HoldGripTable.TryResolve(creature, out gripPose))
     {
         gripActive = true;
-        if (CreatureBounds.TryMeasure(creature.transform, out Bounds body))
+        if (creature.TryGetHoldBounds(out Bounds body))
         {
             heldCentreLocal = Quaternion.Inverse(creature.transform.rotation) * (body.center - creature.transform.position);
             heldRadius = Mathf.Max(body.extents.x, Mathf.Max(body.extents.y, body.extents.z));
@@ -310,7 +310,7 @@ private void FitCarryPoint(Creature creature)
         carryPoint.localPosition = handRest + gripPose.handNudge + holdOutward.normalized * push;
         return;
     }
-    if (adaptiveHold && !(creature is TentacleCreature) && CreatureBounds.TryMeasure(creature.transform, out Bounds seen))
+    if (adaptiveHold && !(creature is TentacleCreature) && creature.TryGetHoldBounds(out Bounds seen))
     {
         // Held by its visual middle (many pivots sit at the feet or off to one side), in front of the right hand.
         heldCentreLocal = Quaternion.Inverse(creature.transform.rotation) * (seen.center - creature.transform.position);
