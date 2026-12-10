@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -13,6 +14,8 @@ using UnityEngine.UI;
 ///     tutorial metres, so it works wherever the tutorial group stands in Scene_World).
 ///   - Under the white the player is put just outside the tunnel mouth if the walk has not got there, so the white
 ///     always clears on the open world.
+///   - In Scene_World a meteor comes down as the white clears and breaks up over the regions (TutorialMeteor): the
+///     game keeps the controls a little longer, stands the player still and turns the view to it.
 /// Timing comes from the music: the white is tied to the moment the outro starts (TutorialMusic.OutroStartedAt). If
 /// the outro does not start within a loop's bar plus a margin, the white comes anyway.
 /// </summary>
@@ -35,6 +38,12 @@ public sealed class TutorialExitSequence : MonoBehaviour
     [Min(0.05f)] public float whiteOut = 1.3f;
     [Tooltip("Longest wait for the outro to start before the white comes anyway (a bar is 2.5 s).")]
     public float outroWait = 3.2f;
+    [Tooltip("Scene_World only: a meteor comes down as the white clears and its pieces fall on the regions.")]
+    public bool meteor = true;
+    [Tooltip("The meteor is shown as a short film with its own camera and black bars. Off: seen from where the player stands.")]
+    public bool meteorShots = true;
+    [Tooltip("Seconds the game keeps the view on the meteor after it breaks up, before the controls come back.")]
+    [Min(0f)] public float watchAfterSplit = 1.1f;
 
     [Header("Runtime State (Read Only)")]
     [SerializeField] private string state = "idle";
@@ -47,8 +56,9 @@ public sealed class TutorialExitSequence : MonoBehaviour
     private bool steering;
     private float lookYaw, lookPitch;
     private Image cover;
+    private TutorialMeteor falling;
 
-    /// <summary>"idle", "walking", "white", "clearing" or "done".</summary>
+    /// <summary>"idle", "walking", "white", "clearing", "meteor" or "done".</summary>
     public string State => state;
     public bool Running => state != "idle" && state != "done";
 
@@ -105,13 +115,34 @@ public sealed class TutorialExitSequence : MonoBehaviour
 
         // The white clears and the player has the controls again from halfway through.
         state = "clearing";
+        // In the world a meteor is already coming down as the white clears; the game then keeps the controls
+        // until just after it has broken up.
+        if (meteor && SceneManager.GetActiveScene().name == "Scene_World" && controller != null)
+            falling = TutorialMeteor.Begin(Eye(), controller.GroundLayers, meteorShots);
         float clearedAt = clearAt + whiteOut;
         while (Time.unscaledTime < clearedAt)
         {
             float t = Mathf.InverseLerp(clearAt, clearedAt, Time.unscaledTime);
             SetWhite(1f - t * t * (3f - 2f * t));
-            if (t > 0.4f) Release();
+            if (t > 0.4f && falling == null) Release();
             yield return null;
+        }
+        SetWhite(0f);
+        if (falling != null)
+        {
+            state = "meteor";
+            float giveUp = Time.unscaledTime + 14f;
+            while (falling != null && Time.unscaledTime < giveUp && !(falling.Shots ? falling.ShotsDone
+                : falling.Split && Time.unscaledTime >= falling.SplitAt + watchAfterSplit)) yield return null;
+            if (falling != null && falling.InShots)
+            {
+                // The cut back to the player's own eyes is hidden under a short white.
+                for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime) { SetWhite(t / 0.2f); yield return null; }
+                SetWhite(1f);
+                falling.EndShots();
+                yield return null;
+                for (float t = 0f; t < 0.45f; t += Time.unscaledDeltaTime) { SetWhite(1f - t / 0.45f); yield return null; }
+            }
         }
         Finish();
     }
@@ -119,6 +150,8 @@ public sealed class TutorialExitSequence : MonoBehaviour
     private void Finish()
     {
         Release();
+        if (falling != null) falling.EndShots();
+        falling = null;
         SetWhite(0f);
         if (cover != null) { Destroy(cover.transform.parent.gameObject); cover = null; }
         state = "done";
@@ -146,6 +179,20 @@ public sealed class TutorialExitSequence : MonoBehaviour
     private void LateUpdate()
     {
         if (!steering || controller == null || frame == null) return;
+        if (falling != null)
+        {
+            // Watching the meteor: the view follows it down the sky.
+            Vector3 to = falling.Focus - Eye();
+            if (to.sqrMagnitude > 1f)
+            {
+                float swing = 110f * Time.deltaTime;
+                lookYaw = Mathf.MoveTowardsAngle(lookYaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, swing);
+                float up = Mathf.Asin(Mathf.Clamp(to.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+                lookPitch = Mathf.MoveTowards(lookPitch, -Mathf.Clamp(up, -20f, 75f), swing);
+                controller.SetLook(lookYaw, lookPitch);
+            }
+            return;
+        }
         // Turn the view along the tunnel. The view is kept here and written every frame, so the mouse does
         // nothing while the game steers.
         Vector3 ahead = frame.TransformDirection(Heading(frame.InverseTransformPoint(controller.transform.position), out float rise));
@@ -162,6 +209,12 @@ public sealed class TutorialExitSequence : MonoBehaviour
     private bool Walk(Rigidbody body)
     {
         if (!steering || frame == null) return false;
+        if (falling != null)
+        {
+            // Watching the meteor: stand still, gravity keeps the body on the ground.
+            body.linearVelocity = new Vector3(0f, Mathf.Min(body.linearVelocity.y, 0f), 0f);
+            return true;
+        }
         Vector3 flat = Heading(frame.InverseTransformPoint(body.position), out float rise);
         Vector3 velocity = frame.TransformDirection(flat) * walkSpeed;
         bool onGround = Physics.Raycast(body.position, Vector3.down, 1.6f, controller.GroundLayers, QueryTriggerInteraction.Ignore);
@@ -197,6 +250,14 @@ public sealed class TutorialExitSequence : MonoBehaviour
     }
 
     private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+    private Vector3 Eye()
+    {
+        // The player's own eyes, not the main camera: during the meteor's shots that is the film's camera.
+        if (controller != null) return controller.transform.position + Vector3.up * 0.6f;
+        Camera view = Camera.main;
+        return view != null ? view.transform.position : transform.position;
+    }
 
     // Under the white: if the walk has not reached the open air yet, put the player on the ground just outside the
     // tunnel mouth, looking the way the tunnel was going.
