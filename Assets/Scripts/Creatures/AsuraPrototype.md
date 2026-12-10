@@ -8,6 +8,15 @@ spheres stay in the prefab but are hidden. Parts are shared static meshes moved 
 rebuild); materials are one shared set per polarity (light: gold skin, ivory bone, coral flesh, amber glow; dark:
 indigo skin, lilac bone, magenta flesh, violet glow; grey once dead). The main body's contour rings speed up while it fights.
 
+In `Scene Basilt`, the `Basalt weapon creatures` group holds 16 each of four prefab variants. Copper Sawjaws
+start on walkable vine roads and giant arches. Violet Bonemauls start on basalt mountains and
+both approach ramps. Jade Scavcrows range across the scene, with blue Lanceflies starting separately in flight.
+The variants retain their base creature scripts, animated pivots and colliders. Asura blood uses a low faceted
+crystal for both polarities, with the Asura membrane shader's moving contour lines tinted amber or violet.
+Unused blood disappears 35 seconds after it spawns, including when it is outside the creature simulation range.
+Open Basilt in Edit mode to inspect the placement group. In Play Mode, leave a blood drop unused to check its
+appearance and expiration.
+
 - **Melee, knuckle brute**: headless hunched torso, a vertical glowing maw with bone fangs down its chest, a crust of
   small eyes, back spurs; walks on two knuckles, one small fist and one hammer fist with a bone pauldron. Fists come up
   into a guard when it closes in, cock back on the windup and the next fist pistons out on each hit.

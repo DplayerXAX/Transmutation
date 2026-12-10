@@ -69,6 +69,17 @@ public static class WorldMapTerrain
     public static readonly Vector2 WorldSize = new Vector2(560f, 640f);
     public const float GridBottom = -84f, GridTop = 134f;
 
+    public static float BasiltRavineZ(float x) =>
+        145f - Mathf.SmoothStep(0f, 15f, Mathf.InverseLerp(-270f, -183f, x));
+
+    /// <summary>Whether a decoration's footprint reaches the western ravine's walking lane.</summary>
+    public static bool OverlapsBasiltRavine(Vector2 point, float radius)
+    {
+        const float width = 9f;
+        return point.x >= -285f - radius && point.x <= -178f + radius &&
+            Mathf.Abs(point.y - BasiltRavineZ(point.x)) < width + radius * 1.1f;
+    }
+
     // ---------------- Flame Canyon placement ----------------
     // Scene_FlameCanyon's terrain and life are grafted in (WorldMapFlameCanyon). Its origin lands on CanyonOrigin,
     // turned so its south-to-north length runs west to east, and its floor (donor y = 0) sits at CanyonFloor.

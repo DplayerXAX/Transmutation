@@ -175,6 +175,7 @@ public sealed partial class WorldScaleDecor : MonoBehaviour
 
     private bool Excluded(Vector2 p, float margin, bool tall)
     {
+        if (WorldMapTerrain.OverlapsBasiltRavine(p, margin)) return true;
         if (Mathf.Abs(p.x) > 275f - margin * 0.5f || Mathf.Abs(p.y) > 315f - margin * 0.5f) return true;
         if (Vector2.Distance(p, WorldMapTerrain.Spawn) < 30f + margin) return true;
         if (Vector2.Distance(p, WorldMapTerrain.CaveMouth) < WorldMapTerrain.GooMouthRadius + 10f + margin) return true;
@@ -243,6 +244,8 @@ public sealed partial class WorldScaleDecor : MonoBehaviour
     /// <summary>Nothing but terrain in the column the piece will fill, and no terrain overhead (the island).</summary>
     private bool Clear(Vector3 foot, float height, float radius)
     {
+        if (WorldMapTerrain.OverlapsBasiltRavine(new Vector2(foot.x, foot.z), radius))
+        { clearFail = "Basilt ravine"; return false; }
         Vector3 a = foot + Vector3.up * (radius + 1.5f), b = foot + Vector3.up * Mathf.Max(radius + 1.6f, height - radius);
         foreach (Collider c in Physics.OverlapCapsule(a, b, radius, ~0, QueryTriggerInteraction.Ignore))
             if (!IsTerrain(c)) { clearFail = "collider " + c.name; return false; }
@@ -265,6 +268,7 @@ public sealed partial class WorldScaleDecor : MonoBehaviour
     {
         if (busy.Contains(Key(foot.x, foot.z))) return false;
         float r = Mathf.Max(0.3f, height * 0.35f);
+        if (WorldMapTerrain.OverlapsBasiltRavine(new Vector2(foot.x, foot.z), r)) return false;
         int n = Physics.OverlapSphereNonAlloc(foot + Vector3.up * (r + 0.2f), r, overlaps, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++) if (!IsTerrain(overlaps[i])) return false;
         return true;
