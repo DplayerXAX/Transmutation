@@ -7,6 +7,16 @@ One huge block of ground with an underground cave carved out of it, built from t
 authored contents, with the Tutorial ramp opening onto the forest surface. See the
 [World setup and verification](../World/README.md#underground-tutorial-and-forest-exit).
 
+Music (2026-12-09): both scenes get the tutorial music at run time, five stems that come in area by area and an
+outro on the exit ramp; in `Scene_Tutorial` this also adds the game's audio (Wwise init, `AudioManager`, footsteps).
+Nothing is saved in either scene. See [Audio/README.md](../Audio/README.md) ("Tutorial music").
+
+Exit sequence (2026-12-10): `TutorialExitSequence.cs` here is started by the music route about 13 m before the tunnel
+mouth. It takes the controls, walks the player up the last stretch of the exit tunnel, has the outro start on the
+next bar, turns the screen white on the outro's last hit and gives the controls back outside as the white clears.
+Its path is the last three points of `exit_tunnel` in `TutorialHollow.layer.json` plus a point 8 m past the mouth,
+in tutorial metres (`path`): change it when the tunnel moves. Compiled only; not played yet.
+
 ## Layout (local metres: x east, z north, spawn X at the origin)
 
 | Sketch mark | In the scene |

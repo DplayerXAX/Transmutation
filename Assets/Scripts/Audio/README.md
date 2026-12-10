@@ -74,6 +74,8 @@ scene does not lose them: an `AkInitializer` (if missing), an `AudioManager` wit
 on the `HandClimber`, `Footsteps` on the body (if missing), and one `RegionMusicChannel` per region above.
 The flower field and cave use the same shapes as the region titles (`RegionTitles.WorldMapRegions`);
 the island is `WorldMapTerrain.IslandOffset` / `IslandRadius`, from 30 m below it upward.
+Since 2026-12-09 it also adds the tutorial music for the underground tutorial the scene starts in, and holds
+`PlayBGM` back until the player leaves it (see "Tutorial music" below).
 
 ## Tunnel creature layers and the conductor baton
 
@@ -151,8 +153,69 @@ looping) and then segment `Tutorial_Outro` (intro_loop trimmed to its last 3.75 
 
 Put a `TutorialMusic` on any object (or turn on `playOnStart`). `Begin()` stops `PlayBGM` and starts the stems, all
 silent; `Unlock(n)` / `UnlockNext()` fades stems 1..n in through Game Parameters `Tutorial_1`..`Tutorial_5` (they
-stack); `Finish()` sends a Break, so the current loop ends, the outro plays, and `PlayBGM` starts again when it is done;
-`End()` stops at once. Code: `TutorialMusic.Instance.UnlockNext();`
+stack); `Finish()` waits for the end of the running loop, then stops the stems and posts `Play_Tutorial_Outro`, and
+`PlayBGM` starts again when the outro is done; `End()` stops at once. Code: `TutorialMusic.Instance.UnlockNext();`
+
+The outro has its own event since 2026-12-09. The playlist would go on to the outro by itself, but the stems loop
+without end and the Wwise Break action does not end a music playlist's loop (Daniel played it: the outro never came).
+`Play_Tutorial_Outro` plays the segment `Tutorial_Outro` alone. `Finish()` follows the loop's position
+(`GetPlayingSegmentInfo`) and makes the switch when less than about one frame of the loop is left, so the outro comes
+in up to one frame early (the stems go quiet in 0.06 s, `handOverSeconds`; the outro is the full mix and carries on
+from them). If the position cannot be read, the switch happens after about 30 frames wherever the loop is.
+
+Stem 4 (`intro_4`) is 4 dB quieter since 2026-12-09 (Daniel): the top of its `Tutorial_4` volume curve is -4 dB
+instead of 0. The outro is the full mix file and is not changed by this.
+
+Both changes are in the Wwise project (`Events/Default Work Unit.wwu`, `Containers/Default Work Unit.wwu`, edited as
+text) and were written straight into both `Transmutation.bnk` files, because Wwise is not installed on the machine
+that made them: an event and its Play action appended to the object list (event id 3655176560, action 771203845,
+target segment 532021400), and the curve's top point changed from 0 to -0.369043 (which is -4 dB as the bank stores
+it). `Transmutation.txt` and `Transmutation.json` beside the banks do not list the new event. Generating the banks
+from Wwise should give the same result and replaces these edits; if the generated bank lacks `Play_Tutorial_Outro`,
+the log says so and the tutorial music ends with a fade instead of the outro.
+
+**Along the underground tutorial** (`TutorialMusicRoute`, 2026-12-09, Daniel: the five stems come in as the player
+gets on, the combined ending on walking out of the cave, then the normal music and its region changes). Nothing to
+place: `SceneAudioBoot` adds "Tutorial music (runtime)" in Scene_World (at the place and turn of the group
+"Underground Tutorial — Forest exit") and in the standalone `Scene_Tutorial` (at the origin; that scene also gets the
+Wwise init, `AudioManager`, listener and footsteps this way, so the music can be tried without loading the world).
+
+- The game music is held back (`AudioManager.HoldStartMusic`): `PlayBGM` does not start while the tutorial runs.
+- Stems by where the player has got to, in the tutorial's own metres (boxes in the component, drawn as gizmos when
+  it is selected in Play). They only go up; walking back takes nothing away.
+
+  | Stem | Comes in |
+  | --- | --- |
+  | 1 | at the start (spawn, west half of chamber 1) |
+  | 2 | the east half of chamber 1 (x over 12), up to the foot of the cliff |
+  | 3 | chamber 2: the top of the cliff (x over 34, above +4.5) |
+  | 4 | the Hollow: the last stretch of the approach tunnel (z under -46), the overlook and the cavern |
+  | 5 | the exit ledge D6 (x under -29.5, above +2), the exit tunnel and the rest room |
+
+- Leaving (2026-12-10, Daniel: take the controls near the exit, walk the player on, white on the ending's climax,
+  then the game): near the top of the exit ramp (x under -30 and above +25.5, about 13 m before the tunnel mouth)
+  `TutorialExitSequence` (in `Scripts/TutorialCave`) starts:
+  - the game takes the controls (the controller's `ExternalMotion` hook; the view is turned along the tunnel and the
+    mouse does nothing) and walks the player up the tunnel's centre line at 4 m/s;
+  - `Finish(true)` is sent: the outro starts on the loop's next bar line (a bar is 2.5 s, `barSeconds`), not at
+    the loop's end, so it comes within 2.5 s;
+  - the screen is fully white 1.9 s into the outro (its last hit), stays white 0.55 s and clears over 1.3 s, which
+    is where the 3.75 s outro ends and `PlayBGM` starts. Under the white a player who has not reached the open air
+    is put on the ground 8 m past the tunnel mouth; the controls come back while the white clears.
+  - If the outro does not start within 3.2 s the white comes anyway, and the console says so.
+  Without a player controller `Finish()` is sent as before (the outro after the running loop). If the outro has not
+  ended 20 s after `Finish` (`finishTimeout`), the stems fade out and `PlayBGM` starts anyway.
+- What happened is written to the console, one line each: the route reaching the exit ramp, `Finish`, the outro
+  being posted (with the loop's position), the outro's end (with the seconds it lasted: much less than 3.75 means the
+  event ran but played nothing), and the exit sequence's start, any move under the white, and end.
+- A player who leaves the tutorial block some other way (a teleport) gets `End()`: no outro, the game music at once.
+  A player who does not start inside the block, or a game not on Wwise, gets `PlayBGM` at once as before.
+- Played once by Daniel (2026-12-09) with the first version: the stems came in, the outro did not (Break, see above).
+- Played again by Daniel (2026-12-10) with the outro event: he still did not hear the ending. That session's
+  Editor.log has no `[Audio]` warning (no failed post, no time-out), so either the exit was not reached as the route
+  sees it or the outro was posted and not heard. Not settled: the console lines above are there to tell next time.
+  **The outro event, the edited banks and the -4 dB on stem 4 have not been loaded or heard yet.** If no sound plays
+  at all after this change, the edited bank did not load: `git checkout` the two `Transmutation.bnk` files to go back.
 
 ## Adding sound
 
