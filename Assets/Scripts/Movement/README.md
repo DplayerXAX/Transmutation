@@ -150,6 +150,8 @@ Everything held in the hand has a grip point (where the hand closes on it) and a
   base class's entry. Defaults: flowers by the stem bottom, low in the right corner; small things (eggs, seeds, droplets,
   honey, fire) on the palm; Glims hang below the hand from the top of the bulb; animals by the middle, upright.
 - **Neither:** the old automatic hold (by the visual middle, pushed out by size); tentacle creatures always go on the back.
+  What counts as the creature's shape for this is `Creature.TryGetHoldBounds` (default: everything it draws). The Cave
+  Parachute, which has no entry in the table, overrides it to its bell so its long arms do not move the hold.
 
 The carrier puts the grip point on the hand (`handRest` + `handNudge`, pushed out a little for big things), turns the thing
 to its hand rotation (eased in while it is brought to the hand) and still pulls it back from walls.

@@ -38,14 +38,7 @@ public sealed class AsuraTerritoryMember : MonoBehaviour
     public static float SearchInterval(Creature creature,float normal)=>
         creature!=null && creature.TryGetComponent<AsuraTerritoryMember>(out var member) && member.TerritoryDetectionRange>0?Mathf.Max(normal,0.5f):normal;
     private float deadTime,quietTime;
-    private void Awake(){Creature=GetComponent<Creature>();Creature.Died+=OnDied;}
-    private void OnDestroy(){if(Creature!=null)Creature.Died-=OnDied;}
-    private void OnDied(Creature dead)
-    {
-        // Blood from this renewable encounter expires; existing blood elsewhere is unchanged.
-        var drop=GetComponent<AsuraBloodDrop>();
-        if(drop!=null && drop.DroppedBlood!=null)drop.DroppedBlood.gameObject.AddComponent<AsuraTerritoryResidue>();
-    }
+    private void Awake(){Creature=GetComponent<Creature>();}
     private void Update()
     {
         if(Creature==null)return;

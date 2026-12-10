@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class Boomerang : Creature
 {
-    private enum Flight { Idle, Outbound, ArcingBack, Returning, Releasing }
+    private enum Flight { Idle, Outbound, Returning, Releasing }
     private enum Wild { Glide, Swoop, Haul, Rest }
     [SerializeField, Min(1f)] private float rangeMultiplier = 2f;
     [SerializeField, Min(0.05f)] private float sweepRadius = 0.35f;
@@ -42,8 +42,8 @@ public sealed class Boomerang : Creature
     private PlayerCreatureCarrier owner;
     private Rigidbody body;
     private Transform visual;
-    private Vector3 start, control, end, previous, lastClearCargo;
-    private Vector3 returnControl, returnBow;
+    private Vector3 start, end, previous, lastClearCargo;
+    private Vector3 returnStart, returnOffset, returnSide;
     private float elapsed, duration, returnSpeed, pressedAt;
     private int button;
     private Creature cargo;
@@ -168,8 +168,7 @@ public sealed class Boomerang : Creature
         charge = Mathf.Clamp01(charge);
         start = camera.position + camera.forward * 0.6f;
         end = start + camera.forward * Mathf.Lerp(4f, maxRange, charge);
-        // Aim at the visible item's position when it is inside this charge's reach.
-        // Otherwise the sideways bow can pass an aimed item before reaching a distant endpoint.
+        // Aim the straight sweep at the visible item's centre when it is in reach.
         var aimHits = new RaycastHit[32];
         var physics = gameObject.scene.GetPhysicsScene();
         int aimCount = physics.Raycast(camera.position, camera.forward, aimHits,
@@ -194,10 +193,7 @@ public sealed class Boomerang : Creature
             var target = CreatureSpatialQuery.Owner(aimed.collider);
             if (owner.CanRetrieve(target)) end = target.AimPosition;
         }
-        control = (start + end) * 0.5f + camera.right * Vector3.Distance(start, end) * 0.24f +
-            camera.up * Vector3.Distance(start, end) * 0.12f;
-        returnBow = (start + end) * 0.5f - camera.right * Vector3.Distance(start, end) * 0.48f +
-            camera.up * Vector3.Distance(start, end) * 0.24f;
+        returnSide = -camera.right * 0.58f + camera.up * 0.24f;
         duration = Mathf.Lerp(0.30f, 0.85f, charge);
         returnSpeed = Mathf.Max(20f, Vector3.Distance(start, end) / duration * 1.5f);
         owner.Release();
@@ -224,43 +220,33 @@ public sealed class Boomerang : Creature
         {
             elapsed += Time.fixedDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
-            Vector3 next = (1f - t) * (1f - t) * start + 2f * (1f - t) * t * control + t * t * end;
+            Vector3 next = Vector3.Lerp(start, end, t);
             if (!Sweep(previous, next)) transform.position = next;
             previous = transform.position;
-            if (t >= 1f && flight == Flight.Outbound)
-            {
-                flight = Flight.ArcingBack;
-                elapsed = 0f;
-                returnControl = end + (end - control) * 0.5f;
-            }
-        }
-        else if (flight == Flight.ArcingBack)
-        {
-            elapsed += Time.fixedDeltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            float u = 1f - t;
-            Vector3 target = owner.CatchPosition;
-            Vector3 next = u * u * u * end + 3f * u * u * t * returnControl +
-                3f * u * t * t * returnBow + t * t * t * target;
-            if (!Sweep(previous, next)) transform.position = next;
-            previous = transform.position;
-            if (t >= 1f && flight == Flight.ArcingBack) CatchAtHand();
+            if (t >= 1f && flight == Flight.Outbound) BeginReturn();
         }
         else if (flight == Flight.Returning)
         {
-            Vector3 target = owner.CatchPosition;
-            float catchSpeed = returnSpeed + (owner.PlayerBody != null ? owner.PlayerBody.linearVelocity.magnitude : 0f);
-            transform.position = Vector3.MoveTowards(transform.position, target, catchSpeed * Time.fixedDeltaTime);
-            if (transform.position == target)
-            {
-                CatchAtHand();
-            }
+            elapsed += Time.fixedDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            transform.position = Vector3.Lerp(returnStart, owner.CatchPosition, t) + returnOffset * (4f * t * (1f - t));
+            if (t >= 1f) CatchAtHand();
         }
         if (cargo != null) cargo.transform.position = transform.position + Vector3.down * 0.45f;
         if (flight == Flight.Releasing && TryReleaseCargo())
         {
             if (IsCarried || PlaceLooseBlade()) flight = Flight.Idle;
         }
+    }
+
+    private void BeginReturn()
+    {
+        returnStart = transform.position;
+        float distance = Vector3.Distance(returnStart, owner.CatchPosition);
+        returnOffset = returnSide * distance;
+        duration = Mathf.Max(0.12f, distance / returnSpeed * 1.5f);
+        elapsed = 0f;
+        flight = Flight.Returning;
     }
 
     private void CatchAtHand()
@@ -328,7 +314,7 @@ public sealed class Boomerang : Creature
             foreach (var collider in cargo.GetComponentsInChildren<Collider>())
             { cargoColliders.Add((collider, collider.enabled)); collider.enabled = false; }
         }
-        flight = Flight.Returning;
+        BeginReturn();
         return true;
     }
 
@@ -556,7 +542,7 @@ public sealed class Boomerang : Creature
         Vector3 to = quarry.AimPosition - body.position;
         float distance = to.magnitude;
         if (distance < 1.1f) { Snatch(quarry); return; }
-        // A curved approach, like the thrown blade's bow: a sideways lean that straightens out on arrival.
+        // The wild swoop leans sideways and straightens at contact.
         Vector3 lean = Vector3.Cross(Vector3.up, to / distance) * sideSign * Mathf.Clamp01(distance / 10f) * 0.6f;
         Vector3 desired = (to / distance + lean).normalized * swoopSpeed;
         SetCreatureVelocity(Vector3.MoveTowards(body.linearVelocity, desired, 45f * dt));

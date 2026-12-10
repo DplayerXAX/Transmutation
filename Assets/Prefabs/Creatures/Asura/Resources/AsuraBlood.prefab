@@ -28,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.18, z: 0}
-  m_LocalScale: {x: 0.8, y: 0.18, z: 0.7}
+  m_LocalScale: {x: 0.7, y: 0.25, z: 0.63}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6275566587725883837}
@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 261595815930814972}
-  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 7c4c8bfa537534b449bde0425d8934cb, type: 2}
 --- !u!23 &5749609794432052735
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f6fb6ad2e3db7e44ea02e5195429a32e, type: 2}
+  - {fileID: 2100000, guid: 985e4d82c3efa1c40bb1d0f09aa02d08, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -187,6 +187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AsuraBlood
   creatureName: Asura Blood
   minimumImpactSpeed: 0
+  windResistance: 0
   maxHealth: 0
   initialPolarity: 0
   health: 0

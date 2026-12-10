@@ -262,6 +262,7 @@ public sealed partial class WorldScaleDecor
             shape *= 1f + 0.22f * Mathf.Sin(t * 17f + ph) + 0.1f * Mathf.Sin(t * 41f + ph * 2f);
             hs[i] = Mathf.Max(0.6f, height * shape);
             ws[i] = hs[i] * R(0.55f, 0.75f) + 1.5f;
+            if (WorldMapTerrain.OverlapsBasiltRavine(p, ws[i] * 1.1f)) { Tally(ridgeWhy, "Basilt ravine"); return false; }
             d = Rotate(d, bend * Mathf.Rad2Deg / n + Mathf.Sin(t * 9f + ph) * wiggle * Mathf.Rad2Deg / 4f);
             p += d * step;
         }

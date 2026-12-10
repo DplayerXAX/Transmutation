@@ -28,7 +28,9 @@ Everything (mantle, eyes, arms, light) is built in code at Play.
     stayed over the island for 20 s.
 - **LMB on it (free) — Startle.** It shoots a short way (about 1.7 m) along the way it is already drifting, or away
   from the poke if it is still (`selfDashSpeed` 4.5 m/s, easing out over `selfDashSeconds` 0.8 s).
-- **Carry.** Right mouse picks it up like other creatures. The arms trail from the hand.
+- **Carry.** Right mouse picks it up like other creatures. The arms trail from the hand. It is held by its bell
+  (`TryGetHoldBounds`): the arms do not count towards the hold. Until 2026-12-10 they did, so the hold point was the
+  middle of bell and arms and the bell floated about 1 m above and 2 m out from the hand. Not checked in Play yet.
 - **LMB while carried — Parachute dash.** It dashes the player:
   - **Along the way the player is moving, not where they look.** Running forward while looking sideways dashes forward.
     It adds `dashBoost` (11 m/s) on top of the current movement, easing out over `dashSeconds` (0.42 s), so about 5 m.

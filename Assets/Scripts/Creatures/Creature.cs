@@ -417,6 +417,13 @@ public enum FoodTag
     /// <summary>Held like an item: fixed in view at the right hand, kinematic, without pushing other bodies.</summary>
     public virtual bool HeldInView => false;
 
+    /// <summary>
+    /// The shape the hand holds this creature by (world space): its middle goes to the hold point and its size sets
+    /// how far out it is held. Default: everything it draws. Override when loose trailing parts should not count
+    /// (the Cave Parachute's arms).
+    /// </summary>
+    public virtual bool TryGetHoldBounds(out Bounds bounds) => CreatureBounds.TryMeasure(transform, out bounds);
+
     /// <summary>Left-click uses this creature before the cursor target while held.</summary>
     public virtual bool CanUseWhileCarried => false;
     /// <summary>Return true to own this frame's carried RMB input instead of shared putdown/throw.</summary>

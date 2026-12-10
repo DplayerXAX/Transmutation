@@ -39,8 +39,9 @@ targeted, because the creature's colliders are off and its logic is paused.
 
 ### Held
 
-The boomerang throw is unchanged: hold LMB, or hold RMB, to throw; tap RMB to put it down. While thrown, the crow tucks
-into a spinning blade.
+Hold LMB or RMB to throw, or tap RMB to put it down. The crow tucks into a spinning blade and flies straight
+toward the aim point. It can retrieve one creature on that outbound pass. At the first contact or at the end of
+its range, it curves back to the player's hand. The return follows the hand while the player moves.
 
 New: when it fetches a bomber that is armed or lit, the fuse is set to at least 3 s. A lit fuse no longer goes out
 when the bomber is picked up, so you can catch it and throw it on. Hold it too long and it goes off in your hand.

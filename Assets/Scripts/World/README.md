@@ -3,6 +3,17 @@
 How the generated world looks: the lit line shading on the ground, procedural decorations, pickable cave
 fruit and flowers, and the skybox. The terrain shape itself is in `Scripts/MarchingCubes`.
 
+## Basilt west of World
+
+`Scene_World` includes a full-scale copy of `Scene Basilt` beyond the west ridge. Follow the ravine west from around
+`(-185, 7, 130)` to the opening in the basalt wall at `(-315, 15, 145)`. The ravine cuts the existing ridge,
+and its outer banks and floor use World's ground material. A gap in the western edge collider follows the route.
+Generated landforms and loose rocks stay outside the walking lane.
+
+The imported hierarchy sits under `Basilt — complete outdoor region` at `(-540, -0.7, 145)`. Its terrain,
+weapons, and Asura ground graph are at the original scale. The standalone Basilt scene retains the perimeter
+as well. World runs its own player, lighting, audio, and respawn.
+
 ## Underground Tutorial and forest exit
 
 `Scene_World` starts in the underground rooms copied from `Scene_Tutorial`. The room layout, platforms, decor,

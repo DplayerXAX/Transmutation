@@ -150,6 +150,7 @@ public sealed partial class WorldScaleDecor
     /// </summary>
     private bool SeamExcluded(Vector2 p, float margin)
     {
+        if (WorldMapTerrain.OverlapsBasiltRavine(p, margin)) return true;
         if (Mathf.Abs(p.x) > 275f - margin * 0.5f || Mathf.Abs(p.y) > 315f - margin * 0.5f) return true;
         if (Vector2.Distance(p, WorldMapTerrain.Spawn) < 30f + margin) return true;
         if (Vector2.Distance(p, WorldMapTerrain.CaveMouth) < WorldMapTerrain.GooMouthRadius + 10f + margin) return true;

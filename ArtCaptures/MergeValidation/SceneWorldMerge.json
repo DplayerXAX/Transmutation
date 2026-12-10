@@ -1,0 +1,21 @@
+{
+  "method": "UnityYAMLMerge object-aware merge; no unresolved semantic conflicts reported",
+  "duplicate_object_ids": 0,
+  "dangling_local_references": 0,
+  "forest_component_scalar_differences": 0,
+  "expected_vine_trees": 587,
+  "expected_basalt_named_objects": 629,
+  "merged_object_records": 121465,
+  "hierarchy_errors": 0,
+  "unity_editor": {
+    "version": "6000.3.6f1",
+    "scene_loaded": true,
+    "root_objects": 29,
+    "total_transforms": 43079,
+    "vine_trees": 587,
+    "basalt_named_objects": 629,
+    "missing_scripts": 0,
+    "scene_dirty": false
+  },
+  "validation_scope": "Static object/reference/hierarchy and Edit-mode load; Play-mode gameplay not run."
+}

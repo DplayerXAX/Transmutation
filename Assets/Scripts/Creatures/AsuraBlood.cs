@@ -4,10 +4,14 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class AsuraBlood : Creature
 {
+    private const float GroundLifetime = 35f;
+    private static readonly int CenterId = Shader.PropertyToID("_Center");
     [SerializeField] private CreaturePolarity donorPolarity = CreaturePolarity.Light;
     private bool used;
     private bool applying;
     private MaterialPropertyBlock tint;
+    private Renderer bloodRenderer;
+    private Vector3 lastCenter;
     public CreaturePolarity DonorPolarity => donorPolarity;
     public bool Used => used;
     public override bool Invulnerable => true;
@@ -23,6 +27,8 @@ public sealed class AsuraBlood : Creature
         SetResolvedPolarity(CreaturePolarity.None);
         ConfigureLifespan(300f, 0f);
         RefreshColor();
+        // Spawn cleanup runs even when distance culling suspends creature ticks.
+        Destroy(gameObject, GroundLifetime);
     }
     protected override void TickCreature(float dt) { }
     public void SetDonor(CreaturePolarity donor)
@@ -34,10 +40,27 @@ public sealed class AsuraBlood : Creature
     }
     private void RefreshColor()
     {
+        if (bloodRenderer == null) bloodRenderer = GetComponentInChildren<Renderer>();
+        if (bloodRenderer == null) return;
         tint ??= new MaterialPropertyBlock();
         Color color = AsuraBloodPalette.For(donorPolarity);
-        tint.SetColor("_BaseColor", color); tint.SetColor("_Color", color);
-        foreach (var renderer in GetComponentsInChildren<Renderer>()) renderer.SetPropertyBlock(tint);
+        tint.SetColor("_BaseColor", color);
+        tint.SetColor("_LineColor", Color.Lerp(color, Color.white, 0.65f));
+        tint.SetColor("_InnerColor", color * 0.35f);
+        ApplyContourCenter(bloodRenderer.transform.position);
+    }
+
+    private void LateUpdate()
+    {
+        if (bloodRenderer != null && bloodRenderer.transform.position != lastCenter)
+            ApplyContourCenter(bloodRenderer.transform.position);
+    }
+
+    private void ApplyContourCenter(Vector3 position)
+    {
+        lastCenter = position;
+        tint.SetVector(CenterId, position - Vector3.up * 0.07f);
+        bloodRenderer.SetPropertyBlock(tint);
     }
     public override void ReceiveInteraction(CreatureInteraction interaction)
     {

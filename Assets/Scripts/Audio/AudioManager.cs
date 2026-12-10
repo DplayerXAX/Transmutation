@@ -117,6 +117,16 @@ public sealed class AudioManager : MonoBehaviour
     public void SetBank(AudioEventBank value) { if (bank == null) bank = value; }
     public bool UsingWwise => useWwise;
 
+    /// <summary>
+    /// Set before this manager starts: it then does not play its start music by itself. Whoever set it starts the
+    /// music later with PostEvent (the tutorial music does, when the player leaves the tutorial).
+    /// </summary>
+    public static bool HoldStartMusic;
+    /// <summary>The music this manager starts with ("PlayBGM").</summary>
+    public string StartEvent => startEvent;
+    /// <summary>True once Start has run: the backend is chosen and the banks are loaded.</summary>
+    public bool Ready { get; private set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -150,7 +160,8 @@ public sealed class AudioManager : MonoBehaviour
         foreach (AudioEventDef d in bank.events)
             if (d.kind == AudioEventKind.MusicLayer) layers[d.name] = new Layer { def = d };
 
-        if (!string.IsNullOrEmpty(startEvent)) Post(startEvent, null);
+        Ready = true;
+        if (!string.IsNullOrEmpty(startEvent) && !HoldStartMusic) Post(startEvent, null);
     }
 
     // ---------- Public API ----------
