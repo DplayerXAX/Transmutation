@@ -142,7 +142,7 @@ Scene_World's decoration groups (region decor, placeholder forest and ruins, Cis
 
 Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
 (`Creature sleep (runtime)`, any scene with the `World 鈥?combined map` root). Tentacles pause beyond 75 m and the other
-quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
+quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as birds never sleep; Glow Bees have no gravity and stop in place when paused, so since 2026-12-11 they sleep too). Measured
 2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
 33 ms; with those three off at the same spot, 92 ms.
 
@@ -933,7 +933,7 @@ Edit `Assets/Resources/OysterForestSettings.asset` in the Inspector. This shared
 
 Restart Play after changing shape distributions, selection, collision geometry or friction. Collapse enable, torque threshold, bending speed and angle limit are read live. Runtime selected trees are exposed by `OysterForestVisuals.ThickStalkTrees` and `NarrowCrownTrees`. Rebuild menus update static asset previews without saving scenes.
 
-Each layer has a low-resolution convex hull and a kinematic Rigidbody pivoted at its stalk attachment. Its near/far meshes and rolled rim follow the same transform. Contacting dynamic bodies supply weight; torque is the cross product of contact lever arm and mass times current gravity. The platform yields gradually above the threshold and does not spring back after unloading. Restarting Play resets deformation. Small layers remain rigid. `IRideSurface` and the Ground layer connect the moving support to the existing player controller. Slopes beyond the player's walkable limit become slippery rather than remaining standable all the way to 70 degrees.
+Each layer has a low-resolution convex hull and a kinematic Rigidbody pivoted at its stalk attachment. Its near/far meshes and rolled rim follow the same transform. Contacting dynamic bodies supply weight; torque is the cross product of contact lever arm and mass times current gravity. The platform yields gradually above the threshold and does not spring back after unloading. Restarting Play resets deformation. Small layers remain rigid. `IRideSurface` and the Ground layer connect the moving support to the existing player controller. Slopes beyond the player's walkable limit become slippery rather than remaining standable all the way to 70 degrees. Only layers with weight on them are stepped: a cap joins one shared hidden driver (`Oyster cap driver (runtime)`) when a dynamic body rests on its upper face and leaves once nothing does, instead of each of the ~2,300 caps running its own FixedUpdate.
 
 Limits: this is a weight-driven plastic hinge approximation, not full soft-body simulation. Convex collision does not include individual gill grooves. Initial clearance does not reserve the entire future bending sweep. Platforms follow forest chunk activation, and owned meshes/shared friction are cleaned up when their owners are destroyed.
 

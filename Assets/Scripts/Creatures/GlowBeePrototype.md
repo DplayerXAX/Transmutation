@@ -19,3 +19,5 @@ Main scripts: `GlowBeeColony` generates the population and visuals, `GlowBee` ow
 The scene object's Inspector exposes population, spacing, seed, placement layers and the predator prefab. Runtime nests expose fermentation time, nectar cost and honey capacity (the generated shelf has four physical slots).
 
 `GlowBeeValidation.RunBatch` validates a copied Ariia scene in `.utmp/GlowBeeChecks/UnityProject` (the older `Temp/GlowBeeChecks/UnityProject` location is also supported). The original scene is not opened or saved by that batch check. The 34 integration checks cover autonomous honey production, harvesting and dropped physics, replenishment, nectar conservation, spider capture/predation, drink/coating exclusivity and expiry, future tagged-creature revelation, the proximity storage readout, and player orbit behavior.
+
+Distance sleep: in Scene_World, `CreatureSleep` pauses bees more than 85 m from the player like other quiet creatures. A paused bee stops in place (`GlowBee.OnSimulationChanged` clears its velocity, since it has no gravity) and resumes foraging when the player comes within 70 m. Carried, bubble- or web-captured bees are never put to sleep.

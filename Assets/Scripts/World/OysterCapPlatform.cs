@@ -28,7 +28,7 @@ public sealed class OysterCapPlatform : MonoBehaviour, IRideSurface
     void OnCollisionEnter(Collision collision) => Record(collision);
     void OnCollisionStay(Collision collision) => Record(collision);
     void OnCollisionExit(Collision collision) { if(collision.rigidbody)contacts.Remove(collision.rigidbody); }
-    void OnDisable() { contacts.Clear();angularVelocity=Vector3.zero; }
+    void OnDisable() { contacts.Clear();angularVelocity=Vector3.zero;loaded.Remove(this); }
     void Record(Collision collision)
     {
         var other=collision.rigidbody;
@@ -40,9 +40,39 @@ public sealed class OysterCapPlatform : MonoBehaviour, IRideSurface
             if(Vector3.Dot(other.worldCenterOfMass-contact.point,Vector3.up)<=0)continue;
             point+=contact.point;n++;
         }
-        if(n>0)contacts[other]=transform.InverseTransformPoint(point/n);
+        if(n>0){contacts[other]=transform.InverseTransformPoint(point/n);if(Flexible)Load();}
     }
-    void FixedUpdate() => Step(Time.fixedDeltaTime);
+
+    // Only caps with weight on them are stepped, by one shared driver. Thousands of forest caps each running their
+    // own FixedUpdate cost several ms a frame in Scene_World while almost all of them carry nothing (2026-12-11).
+    static readonly HashSet<OysterCapPlatform> loaded=new HashSet<OysterCapPlatform>();
+    static readonly List<OysterCapPlatform> stepping=new List<OysterCapPlatform>();
+    static Driver driver;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetLoaded(){loaded.Clear();stepping.Clear();driver=null;}
+    void Load()
+    {
+        loaded.Add(this);
+        if(driver)return;
+        var go=new GameObject("Oyster cap driver (runtime)"){hideFlags=HideFlags.DontSave|HideFlags.HideInHierarchy};
+        driver=go.AddComponent<Driver>();
+    }
+    sealed class Driver : MonoBehaviour
+    {
+        void FixedUpdate()
+        {
+            stepping.Clear();stepping.AddRange(loaded);
+            float dt=Time.fixedDeltaTime;
+            foreach(var cap in stepping)
+            {
+                if(!cap || !cap.isActiveAndEnabled){loaded.Remove(cap);continue;}
+                cap.Step(dt);
+                // Unloaded and settled: angularVelocity is zero again, so it can drop out until weight returns.
+                if(cap.contacts.Count==0)loaded.Remove(cap);
+            }
+        }
+        void OnDestroy(){if(driver==this)driver=null;}
+    }
     public void Step(float dt)
     {
         angularVelocity=Vector3.zero;

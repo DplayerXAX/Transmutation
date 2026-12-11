@@ -38,10 +38,12 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
 
     public int SleepingCount => sleeping.Count;
 
-    /// <summary>Kinds that are safe to pause: nothing that is flying, falling or carried by the world's own motion.</summary>
+    /// <summary>Kinds that are safe to pause: nothing that is flying, falling or carried by the world's own motion.
+    /// Glow Bees fly but have no gravity and stop in place when paused (GlowBee.OnSimulationChanged), so they sleep:
+    /// a couple of hundred bees foraging across the whole map cost several ms a frame.</summary>
     private static bool Sleepable(Creature c) =>
         !(c is SeaAngelCreature || c is DimensionStone || c is LeashBubble || c is BirdCreature || c is ErosiveFluidDroplet || c is ProjectileCreature || c is BlastCore ||
-          c is GlowBee || c is SquirrelFood || c is GlowHoney);
+          c is SquirrelFood || c is GlowHoney);
 
     // Scene_World is not edited by hand, so it gets its sleeper at run time (like WorldStreaming): without one,
     // every creature on the map runs its full logic at any distance.
