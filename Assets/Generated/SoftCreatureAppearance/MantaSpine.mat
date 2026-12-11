@@ -16,8 +16,9 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
+  m_CustomRenderQueue: 2000
+  stringTagMap:
+    RenderType: Opaque
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -25,13 +26,29 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _BlueGradient: 0
+    - _Cull: 2
+    - _DstBlend: 0
+    - _GelSheen: 0.35
     - _Gloss: 0.65
-    - _Glow: 0.18
+    - _Glow: 0.12
+    - _LightStarFraction: 0.06
     - _MotionAmount: 1
     - _MotionClock: 0
+    - _SlimeSoftness: 0.85
+    - _SrcBlend: 1
+    - _StarAmount: 0.05
+    - _StarDensity: 22
+    - _StarSize: 0.03
+    - _SurfaceOpacity: 1
     - _Travel: 0
+    - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.06, g: 0.24, b: 0.27, a: 1}
-    - _HighlightColor: {r: 0.85, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.55, g: 0.32, b: 0.74, a: 1}
+    - _DarkBlue: {r: 0.015, g: 0.059999965, b: 0.21999997, a: 1}
+    - _GelRimColor: {r: 0.64, g: 0.52, b: 0.88, a: 1}
+    - _HighlightColor: {r: 0.84, g: 0.72, b: 0.97, a: 1}
+    - _LightBlue: {r: 0.34999996, g: 0.8, b: 1, a: 1}
+    - _StarColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

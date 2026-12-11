@@ -1,0 +1,1 @@
+Saved bird-only smoothing: 3371->9746 vertices, 6124->18496 triangles; stable GUID and unchanged root gameplay/physics. Shared mesh updates existing birds without scene save.

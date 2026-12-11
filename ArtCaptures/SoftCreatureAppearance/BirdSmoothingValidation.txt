@@ -1,0 +1,8 @@
+Saved bird-only smoothing: 9746->9746 vertices, 18496->18496 triangles; stable GUID and unchanged root gameplay/physics. Shared mesh updates existing birds without scene save.
+PASS Edit: 362 finite-geometry, closed/smooth rim, normal seam, rig-weight and authored-world reference checks. Authored birds=5.
+PASS Play: appearance regression passed for all three creature prefabs; 29 Scene_World birds use the updated shared mesh. Original mesh 3371 vertices / 6124 triangles; final 9746 / 18496.
+PASS Edit: 362 finite-geometry, closed/smooth rim, normal seam, rig-weight and authored-world reference checks. Authored birds=5.
+PASS Play: appearance regression passed for all three creature prefabs; 29 Scene_World birds use the updated shared mesh. Original mesh 3371 vertices / 6124 triangles; final 9746 / 18496.
+PASS Edit: 362 finite-geometry, closed/smooth rim, normal seam, rig-weight and authored-world reference checks. Authored birds=5.
+PASS Play: appearance regression passed for all three creature prefabs; 29 Scene_World birds use the updated shared mesh. Original mesh 3371 vertices / 6124 triangles; final 9746 / 18496.
+PASS Edit: 362 finite-geometry, closed/smooth rim, normal seam, rig-weight and authored-world reference checks. Authored birds=5.

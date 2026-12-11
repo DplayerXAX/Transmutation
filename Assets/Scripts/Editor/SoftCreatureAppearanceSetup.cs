@@ -43,25 +43,42 @@ public static class SoftCreatureAppearanceSetup
             Sphere(new Vector3(0,-.29f,-.252f),new Vector3(.062f,.067f,.022f),1);
         }
         public static float FinWeight(Vector3 p)=>Mathf.Pow(Mathf.Clamp01(Mathf.Abs(p.x)/.72f),1.65f);
-        static float Top(float x,float z){float r=Mathf.Clamp01(Mathf.Sqrt(x*x/(.72f*.72f)+z*z/Mathf.Pow(z>0?.45f:.34f,2)));return .028f+.075f*Mathf.Pow(1-r*r,.7f);}
+        static float BodyThickness(float x)=>.28f+.72f*Mathf.Exp(-Mathf.Pow(x/.24f,2));
+        static float Top(float x,float z){float r=0,q=z;for(int i=0;i<10;i++){r=Mathf.Clamp01(Mathf.Sqrt(x*x/(.72f*.72f)+q*q/Mathf.Pow(z>0?.45f:.34f,2)));if(z>0){float sine=q/Mathf.Max(.00001f,.45f*r);q=z+.075f*Mathf.Exp(-x*x/.025f)*r*sine*sine;}}return .24f*BodyThickness(x)*Mathf.Sqrt(Mathf.Max(0,1-r*r))+.004f;}
         public void Manta()
         {
-            const int sides=80,rings=12;int start=v.Count;
+            const int sides=128,rings=24;int start=v.Count;
             for(int surface=0;surface<2;surface++)for(int r=0;r<=rings;r++)for(int a=0;a<=sides;a++){
-                float t=r/(float)rings,angle=a*Mathf.PI*2/sides;float x=Mathf.Cos(angle)*.72f*t;float z=Mathf.Sin(angle)*(Mathf.Sin(angle)>0?.45f:.34f)*t;
-                if(z>0)z-=.075f*Mathf.Exp(-x*x/.025f)*t;
-                float dome=Mathf.Pow(1-t*t,.7f);float y=surface==0?.018f+.075f*dome:-.018f-.015f*dome;
+                float phi=r/(float)rings*Mathf.PI*.5f,t=Mathf.Sin(phi),angle=a*Mathf.PI*2/sides;float x=Mathf.Cos(angle)*.72f*t;float z=Mathf.Sin(angle)*(Mathf.Sin(angle)>0?.45f:.34f)*t;
+                if(z>0)z-=.075f*Mathf.Exp(-x*x/.025f)*t*Mathf.Pow(Mathf.Sin(angle),2);
+                float dome=r==rings?0:Mathf.Cos(phi);float y=(surface==0?.24f:-.11f)*BodyThickness(x)*dome;
                 Add(new Vector3(x,y,z),3,FinWeight(new Vector3(x,0,z)));}
             int stride=(rings+1)*(sides+1);
             for(int surface=0;surface<2;surface++)for(int r=0;r<rings;r++)for(int a=0;a<sides;a++){int i=start+surface*stride+r*(sides+1)+a;if(surface==0)Quad(i,i+1,i+sides+1,i+sides+2,0);else Quad(i+1,i,i+sides+2,i+sides+1,0);}
             for(int a=0;a<sides;a++){int i=start+rings*(sides+1)+a;Quad(i,i+1,i+stride,i+stride+1,0);}
-            Tube(t=>new Vector3(.05f*t*t,-.005f-.045f*t*t,-.28f-.72f*t),t=>Mathf.Lerp(.035f,.003f,t),1,4,p=>Mathf.Clamp01((-p.z-.28f)/.72f),30,8);
-            for(int branch=-1;branch<=1;branch++){int b=branch;Tube(t=>{float x=b*.29f*t*t,z=-.29f+.56f*t;return new Vector3(x,Top(x,z),z);},t=>Mathf.Lerp(.018f,.004f,t),1,3,FinWeight,22,7);}
-            for(int side=-1;side<=1;side+=2){int s=side;Tube(t=>{float x=s*(.28f+.30f*Mathf.Sin(t*Mathf.PI*.84f));return new Vector3(x,.061f,.29f-.52f*t);},t=>.009f*Mathf.Sin(Mathf.PI*t),2,3,FinWeight,30,6);}
+            float junctionY=-(Top(0,-.28f)-.004f)*(.11f/.24f)-.008f;
+            // Match root position, radius and tangent; lateral branches emerge gradually.
+            Tube(t=>new Vector3(.05f*t*t,junctionY-.045f*t*t,-.28f-.72f*t),t=>Mathf.Lerp(.026f,.003f,t*t),1,4,p=>Mathf.Clamp01((-p.z-.28f)/.72f),48,14);
+            for(int branch=-1;branch<=1;branch++){int b=branch;Tube(t=>{float x=b*.29f*t*t,z=-.28f+.55f*t;float underside=-(Top(x,z)-.004f)*(.11f/.24f)-.008f;float blend=Mathf.SmoothStep(0,1,Mathf.Clamp01(t*4));return new Vector3(x,Mathf.Lerp(junctionY,underside,blend),z);},t=>b==0?Mathf.Lerp(.026f,0,Mathf.SmoothStep(0,1,t)):.014f*Mathf.Sin(Mathf.PI*t)*Mathf.SmoothStep(0,1,Mathf.Clamp01(t*5)),1,3,FinWeight,48,14);}
+            for(int side=-1;side<=1;side+=2){int s=side;Tube(t=>{float x=s*(.28f+.30f*Mathf.Sin(t*Mathf.PI*.84f)),z=.29f-.52f*t;return new Vector3(x,.012f,z);},t=>.009f*Mathf.Max(0,Mathf.Sin(Mathf.PI*t)),2,3,FinWeight,48,12);}
+            // Near-equal body length and span; retain appendage continuity and rig weights.
+            for(int i=start;i<v.Count;i++){var p=v[i];p.z*=1.8f;v[i]=p;}
         }
-        public Mesh Finish(string name){var m=new Mesh{name=name,indexFormat=IndexFormat.UInt32};m.SetVertices(v);m.SetColors(rig);m.subMeshCount=3;for(int i=0;i<3;i++)m.SetTriangles(triangles[i],i);m.RecalculateNormals();m.RecalculateBounds();var b=m.bounds;b.Expand(new Vector3(.4f,.5f,.3f));m.bounds=b;return m;}
+        public Mesh Finish(string name){var m=new Mesh{name=name,indexFormat=IndexFormat.UInt32};m.SetVertices(v);m.SetColors(rig);m.subMeshCount=3;for(int i=0;i<3;i++)m.SetTriangles(triangles[i],i);m.RecalculateNormals();
+            if(name.StartsWith("Manta",StringComparison.Ordinal)){
+                var normals=m.normals;var sums=new Dictionary<Vector3Int,Vector3>();
+                for(int i=0;i<v.Count;i++){var key=Vector3Int.RoundToInt(v[i]*100000);sums.TryGetValue(key,out var n);sums[key]=n+normals[i];}
+                for(int i=0;i<v.Count;i++)normals[i]=sums[Vector3Int.RoundToInt(v[i]*100000)].normalized;m.normals=normals;
+            }
+            m.RecalculateBounds();var b=m.bounds;b.Expand(new Vector3(.4f,.5f,.3f));m.bounds=b;return m;}
     }
     static void EnsureFolder(){if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/Generated","SoftCreatureAppearance");}
+    [MenuItem("Tools/Creatures/Smooth Manta Bird Mesh Only")]
+    public static void SmoothBird()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Exit Play first.");
+        EnsureFolder();MeshAsset(true);AssetDatabase.SaveAssets();
+    }
     static Mesh MeshAsset(bool bird)
     {
         var shape=new Shape();if(bird)shape.Manta();else shape.Slime();var m=shape.Finish(bird?"Manta bird soft body":"Slime squirrel soft body");string path=Folder+(bird?"/MantaBird.asset":"/SlimeSquirrel.asset");var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);

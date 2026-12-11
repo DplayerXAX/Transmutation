@@ -112,6 +112,16 @@ public sealed class CaveParachute : Creature
 
     public override bool IgnoreCarrySizeLimit => true;
 
+    /// <summary>
+    /// Held by the bell. The long trailing arms do not count: measured with them (2026-12-10) the hold point was the
+    /// middle of bell and arms, about 1 m under the bell, and the jelly was held about 2 m out from the hand.
+    /// </summary>
+    public override bool TryGetHoldBounds(out Bounds bounds)
+    {
+        bounds = new Bounds(transform.position, Vector3.one * (0.4f * size * Mathf.Abs(transform.lossyScale.y)));
+        return true;
+    }
+
     /// <summary>Put away, it floats at a fixed spot above the head (BodyMounts special part "Head"); look up to see it.</summary>
     public override string SpecialMount => "Head";
 

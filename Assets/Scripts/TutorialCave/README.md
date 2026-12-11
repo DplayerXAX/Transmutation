@@ -7,6 +7,51 @@ One huge block of ground with an underground cave carved out of it, built from t
 authored contents, with the Tutorial ramp opening onto the forest surface. See the
 [World setup and verification](../World/README.md#underground-tutorial-and-forest-exit).
 
+Music (2026-12-09): both scenes get the tutorial music at run time, five stems that come in area by area and an
+outro on the exit ramp; in `Scene_Tutorial` this also adds the game's audio (Wwise init, `AudioManager`, footsteps).
+Nothing is saved in either scene. See [Audio/README.md](../Audio/README.md) ("Tutorial music").
+
+Exit sequence (2026-12-10): `TutorialExitSequence.cs` here is started by the music route about 13 m before the tunnel
+mouth. It takes the controls, walks the player up the last stretch of the exit tunnel, has the outro start on the
+next bar, turns the screen white on the outro's last hit and gives the controls back outside as the white clears.
+Its path is the last three points of `exit_tunnel` in `TutorialHollow.layer.json` plus a point 8 m past the mouth,
+in tutorial metres (`path`): change it when the tunnel moves. Compiled only; not played yet.
+
+Meteor (2026-12-10, `TutorialMeteor.cs`, Scene_World only): as the white clears a meteor comes down the sky, breaks
+up, and one piece falls on each region of `RegionTitles.WorldMapRegions()` (Flower Field, Cave, Mining Island, Mushroom
+Basin, Tower), each in its own colour; a thin column of light stands on every landing place for `beaconSeconds` (40).
+It is a hint to go and look in those places; nothing is placed where a piece lands yet.
+- The exit sequence starts it when the white begins to clear and keeps the controls (state `meteor`), the player
+  standing still, until it is over. `meteor` off on `TutorialExitSequence` = the older ending.
+- Shown as a short film (`meteorShots`, on; about 8.5 s): black bars and a camera of its own, made the way
+  `BoneAwakeningCutscene` makes one (a copy of the player's camera, tagged MainCamera, the player's camera and the
+  crosshair off meanwhile). Four shots: the camera flying beside the meteor as it comes down (2.8 s), the break-up from 60 m with a
+  shake (0.9 s), the whole map from high above while four pieces land one after another, and the nearest piece
+  landing seen from 24 m. The exit sequence hides the cut back under a 0.2 s white (`EndShots`); the meteor cuts
+  back by itself 1.5 s later if nothing does. Far regions' decoration is asleep then (`WorldStreaming` follows
+  the player, 150 to 220 m), which is why the far landings are shown from high up and only the nearest close.
+  `meteorShots` off: seen from where the player stands, the view turned to it until `watchAfterSplit` (1.1 s)
+  after the break-up.
+- Look (redone 2026-12-10; the first version's glowing balls and fat trails did not fit the world): the meteor and
+  its pieces are faceted crystals in the stylised decor look (`StylizedLook.MaterialFor`: meteor Light, Flower Field
+  Heat, Cave Time, Mining Island Light, Mushroom Basin Life, Tower Stone). Everything else is thin additive lines
+  (`Capstone/Cave/GlowLine`, not fogged) kept at an even width in pixels from wherever they are seen: braided
+  streaks behind each crystal, three rings and nine rays at the break-up and (flat on the ground) at every landing,
+  small pale splinters, and a thin column with rings rising up it. A piece stays planted where it fell until its
+  column fades. Built at run time, nothing in a scene. Landing places
+  are the ground found under each region's centre (the top of whatever is there, so the tower's piece lands on the
+  tower). To send the pieces elsewhere, change the list in `TutorialMeteor.Plan`.
+- Console: `[Tutorial] Meteor: breaks up at ...` with each piece's distance, `broke up`, `N pieces down`.
+- Stills of the four shots without walking the tutorial: `Editor/TutorialMeteorPreview` (write anything to
+  `Temp/MeteorPreview.request` with Scene_World open, or run its `Batch`); they go to `ArtCaptures/TutorialMeteor`.
+- Checked 2026-12-10 with those stills (four shots, 1600x900, without the black bars): the look and all four
+  camera places. The meteor breaks up 45% of the way to the middle of the landing places; further on (it was 80%)
+  it is inside the mining island. The first shot flies beside the meteor. Seen in the stills: the rings where a
+  piece lands are level, so on a slope part of them hangs in the air. The film runs on game time, so slow frames
+  stretch it.
+- No sound. Not checked: the film in motion, the cut back to the player under the white, and what else reads the
+  main camera during the shots.
+
 ## Layout (local metres: x east, z north, spawn X at the origin)
 
 | Sketch mark | In the scene |

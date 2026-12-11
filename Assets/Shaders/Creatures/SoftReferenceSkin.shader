@@ -13,6 +13,14 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
   [HideInInspector] _SrcBlend("Source Blend",Float)=1
   [HideInInspector] _DstBlend("Destination Blend",Float)=0
   [HideInInspector] _ZWrite("Depth Write",Float)=1
+  _BlueGradient("Blue Gradient",Range(0,1))=0
+  _LightBlue("Gradient Light Blue",Color)=(.35,.8,1,1)
+  _DarkBlue("Gradient Deep Blue",Color)=(.015,.06,.22,1)
+  _LightStarFraction("Stars In Light Areas",Range(0,1))=.06
+  _StarAmount("Star Speckles",Range(0,2))=0
+  _StarDensity("Star Density",Range(8,100))=42
+  _StarSize("Star Size",Range(.02,.2))=.065
+  _StarColor("Star Color",Color)=(1,1,1,1)
   _MotionClock("Animation Clock",Float)=0
   _MotionAmount("Animation Amount",Float)=1
   _Travel("Locomotion",Range(0,1))=0
@@ -31,8 +39,8 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  CBUFFER_START(UnityPerMaterial)
- float4 _BaseColor,_HighlightColor,_GelRimColor;
- float _Gloss,_Glow,_SurfaceOpacity,_SlimeSoftness,_GelSheen;
+ float4 _BaseColor,_HighlightColor,_GelRimColor,_StarColor,_LightBlue,_DarkBlue;
+ float _Gloss,_Glow,_SurfaceOpacity,_SlimeSoftness,_GelSheen,_StarAmount,_StarDensity,_StarSize,_BlueGradient,_LightStarFraction;
  CBUFFER_END
  UNITY_INSTANCING_BUFFER_START(SoftMotion)
  UNITY_DEFINE_INSTANCED_PROP(float,_MotionClock)
@@ -40,7 +48,7 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  UNITY_DEFINE_INSTANCED_PROP(float,_Travel)
  UNITY_INSTANCING_BUFFER_END(SoftMotion)
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 rig:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct V {float4 positionCS:SV_POSITION;float3 normalWS:TEXCOORD0;float3 positionWS:TEXCOORD1;};
+ struct V {float4 positionCS:SV_POSITION;float3 normalWS:TEXCOORD0;float3 positionWS:TEXCOORD1;float3 restOS:TEXCOORD2;};
  V vert(A v) {
  UNITY_SETUP_INSTANCE_ID(v);
  float clock=UNITY_ACCESS_INSTANCED_PROP(SoftMotion,_MotionClock);
@@ -61,10 +69,18 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
   v.normalOS=normalize(v.normalOS+float3(-dx,0,-dz)*v.normalOS.y);
   p.y+=sin(phase)*amplitude*w;
  }else{
-  p.x+=sin(t*3.2-w*5.5)*.12*w*w*amount;
-  p.y+=sin(t*4.2-w*4.2)*.075*w*amount*(.4+.6*travel);
+  // Traveling bend waves keep the root anchored and let the tip sweep freely.
+  float sidePhase=t*2.6-w*5.2;
+  float curlPhase=t*4.1-w*8.5;
+  float liftPhase=t*3.1-w*5.8;
+  float lateral=(sin(sidePhase)*.20+sin(curlPhase)*.045)*w*w*amount;
+  float lift=(sin(liftPhase)*.12+cos(t*1.7-w*3)*.035)*w*w*amount;
+  float dSide=(2*w*(sin(sidePhase)*.20+sin(curlPhase)*.045)-w*w*(cos(sidePhase)*1.04+cos(curlPhase)*.3825))*amount;
+  float dLift=(2*w*(sin(liftPhase)*.12+cos(t*1.7-w*3)*.035)+w*w*(-cos(liftPhase)*.696+sin(t*1.7-w*3)*.105))*amount;
+  v.normalOS=normalize(float3(v.normalOS.xy,v.normalOS.z+(v.normalOS.x*dSide+v.normalOS.y*dLift)/1.296));
+  p.x+=lateral;p.y+=lift;
  }
- V o;o.positionWS=TransformObjectToWorld(p);o.positionCS=TransformWorldToHClip(o.positionWS);o.normalWS=TransformObjectToWorldNormal(v.normalOS);return o;
+ V o;o.restOS=v.positionOS.xyz;o.positionWS=TransformObjectToWorld(p);o.positionCS=TransformWorldToHClip(o.positionWS);o.normalWS=TransformObjectToWorldNormal(v.normalOS);return o;
  }
  half4 frag(V i,bool front:SV_IsFrontFace):SV_Target {
  float3 n=normalize(i.normalWS)*(front?1:-1);float3 view=GetWorldSpaceNormalizeViewDir(i.positionWS);
@@ -72,7 +88,10 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  float3 h=normalize(light.direction+view);float spec=pow(saturate(dot(n,h)),lerp(20,120,_Gloss))*_Gloss;
  float rim=pow(1-saturate(dot(n,view)),3);
  float3 ambient=max(SampleSH(n),float3(.28,.28,.32));
- float3 color=_BaseColor.rgb*(ambient*.65+.36+diffuse*.3+_Glow)+_HighlightColor.rgb*(spec*.8+rim*.16);
+ float radiusFromCenter=length(i.restOS.xz/float2(.72,.70));
+ float deepBlue=1-smoothstep(.08,1.05,radiusFromCenter);
+ float3 skinColor=lerp(_BaseColor.rgb,lerp(_LightBlue.rgb,_DarkBlue.rgb,deepBlue),_BlueGradient);
+ float3 color=skinColor*(ambient*.65+.36+diffuse*.3+_Glow)+_HighlightColor.rgb*(spec*.8+rim*.16);
  color+=_HighlightColor.rgb*rim*.16*_SlimeSoftness;
  // View-dependent clearcoat and broad reflection lobes keep the gel readable in a dark world.
  float fresnel=pow(1-saturate(dot(n,view)),2.5);
@@ -81,7 +100,18 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  float glint=pow(saturate(dot(n,normalize(view+float3(-.5,.8,.35)))),85);
  float pearlescent=.5+.5*sin(dot(n,view)*9+reflected.y*3);
  color+=_GelSheen*(_GelRimColor.rgb*fresnel*.65+_HighlightColor.rgb*(reflection*.55+glint*1.4)+lerp(float3(.18,.07,.25),float3(.08,.22,.3),pearlescent)*fresnel*.2);
- return half4(color,lerp(_SurfaceOpacity,1,fresnel*.85));
+ // Rest-space cells keep embedded speckles attached during wing deformation.
+ float2 grid=i.restOS.xz*_StarDensity;
+ float2 cell=floor(grid);
+ float3 rnd=frac(sin(float3(dot(cell,float2(127.1,311.7)),dot(cell,float2(269.5,183.3)),dot(cell,float2(419.2,371.9))))*43758.5453);
+ float distanceToStar=length(frac(grid)-(.15+.7*rnd.xy));
+ float radius=_StarSize*lerp(.45,1.65,rnd.z*rnd.z);
+ float aa=max(fwidth(distanceToStar),.002);
+ float starChance=lerp(1,lerp(_LightStarFraction,1,deepBlue*deepBlue),_BlueGradient);
+ float occupancy=frac(sin(dot(cell,float2(73.19,247.31)))*19341.187);
+ float stars=step(occupancy,starChance)*(1-smoothstep(max(0,radius-aa),radius+aa,distanceToStar))*step(.36,rnd.z)*_StarAmount;
+ color+=_StarColor.rgb*stars*1.8;
+ return half4(color,saturate(lerp(_SurfaceOpacity,1,fresnel*.85)+stars*.7));
  }
  ENDHLSL
  }

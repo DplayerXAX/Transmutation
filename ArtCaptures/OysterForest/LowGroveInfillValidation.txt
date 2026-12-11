@@ -1,0 +1,3 @@
+PASS Edit: 90 persistent ordinary prefab trees, 360 unique near/far tree meshes, 30 baked vine trees with matching authored layers. Height 4.750375..6.838735 m. Minimum foot spacing 4.326213 m. Decorative flowers remain 3464.
+PASS Play: 90 new trees retain 210 convex playable cap colliders; 30 vine trees reuse saved meshes and match platform shape.
+FINAL: Edit mode, scene saved=True, temporary review cameras=0; forest scene visibility restored.
