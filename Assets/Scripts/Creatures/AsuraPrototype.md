@@ -17,6 +17,8 @@ Unused blood disappears 35 seconds after it spawns, including when it is outside
 Open Basilt in Edit mode to inspect the placement group. In Play Mode, leave a blood drop unused to check its
 appearance and expiration.
 
+In `Scene_World` and standalone Basilt, Asura fighters and the four weapon creatures use the shared 42.5 m sleep and 35 m wake radii. Fighters can sleep with a combat target assigned, and awake AI skips dormant fighters when choosing a target. Armed rollers finish their fuse. The usual carry, capture, and airborne protections still apply. Fighter pose updates pause during distance sleep.
+
 - **Melee, knuckle brute**: headless hunched torso, a vertical glowing maw with bone fangs down its chest, a crust of
   small eyes, back spurs; walks on two knuckles, one small fist and one hammer fist with a bone pauldron. Fists come up
   into a guard when it closes in, cock back on the windup and the next fist pistons out on each hit.

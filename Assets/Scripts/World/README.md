@@ -35,7 +35,8 @@ above the backing rock and can be sat on.
   enclosure changes. Edits in `Scene_Tutorial` need a separate transfer into World.
 - To verify, start `Scene_World`, check that the player settles in the Tutorial, and follow the Hollow route
   through the rest room. Check that the final ramp walks out onto the forest surface and that the walls and
-  ceiling enclose the route up to the exit.
+  ceiling enclose the route up to the exit. Once `World Scale Decor (runtime)` has built its ridges, compare
+  tutorial mesh and prop transforms with Edit mode. The ridge placement pass keeps the full tutorial hierarchy fixed.
 
 ## One-click setup
 
@@ -140,9 +141,7 @@ review shots to ArtCaptures/Flora).
 
 Scene_World's decoration groups (region decor, placeholder forest and ruins, Cistern decor) are switched off just before Play copies the open scene (and back on when Play ends), and in built scenes, so they cost nothing while it loads. The scene file is unchanged, though the open scene shows as modified after Play. `WorldStreaming` wakes each object when the player comes within its group's radius (150 to 220 m), nearest first, inside a per-frame time budget; `LoadingVeil` waits for the objects around the start. Add only groups that gameplay code does not look up: an object still asleep has not run Awake and is not found by Find calls. To check it, write `run` to `Temp/StreamCheck.request` with Scene_World open (`Editor/WorldStreamingCheck`): it visits surface spots in Play, reports near objects still off in `Temp/StreamCheck.status`, and saves shots to `ArtCaptures/Streaming`.
 
-Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
-(`Creature sleep (runtime)`, any scene with the `World 鈥?combined map` root). Tentacles pause beyond 75 m and the other
-quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
+CreatureSleep is added at runtime in Scene_World and in scenes with an Asura territory manager. All configured sleep and wake distances are halved at runtime, including authored settings in Fishing and LeafMap. With the defaults, tentacles sleep beyond 37.5 m and wake inside 30 m. Other eligible creatures, including Asura fighters, sleep beyond 42.5 m and wake inside 35 m. Birds and Glow Bees still use their existing flight behavior. Measured
 2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
 33 ms; with those three off at the same spot, 92 ms.
 
@@ -158,7 +157,7 @@ Low / Medium / High presets to cut stutter. Added by itself in every scene (Dont
 | Shadow distance / map / cascades | 50 m / 2048 / 4 | 35 m / 2048 / 2 | 22 m / 1024 / 1 |
 | Soft shadows | on | on | hard |
 | Point and spot light shadows | on | off | off |
-| SSAO renderer feature | on | on | off |
+| SSAO renderer feature | on | off | off |
 | Gravity water: cheap shading beyond / hidden beyond | 45 m / 320 m | 25 m / 220 m | everywhere / 150 m |
 | Bubble lilies (`LilyField.DistanceScale`, `HideBeyond`) | 1 / none | 0.8 / 180 m | 0.55 / 110 m |
 | Meadow flowers (`FloraPatch.DistanceScale`) | 1 | 0.85 | 0.65 |
@@ -167,7 +166,7 @@ Low / Medium / High presets to cut stutter. Added by itself in every scene (Dont
 
 MSAA is already off in `PC_RPAsset`, so there is no MSAA to trade for FXAA. The URP asset, the SSAO feature and the LOD bias are shared assets: they are changed at run time and put back when Play ends. Decor is hidden with `Renderer.forceRenderingOff`.
 
-2026-12-05: Medium no longer has SSAO (Daniel). SSAO costs 11-17 ms per render on High; its own pass at half size saves only ~3 ms, the rest is the extra depth-normals prepass, so only off really saves. Per-shader costs: `Editor/ShaderCostBench` (`-executeMethod ShaderCostBench.Batch -shaderBench`, Unity closed, report `Logs/ShaderCostBench.txt`): hides one group of renderers per row (by shader, water, SSAO, half render scale) and times the render.
+SSAO runs after opaque rendering on High, using normals reconstructed from the existing depth buffer. See the forest performance notes below for the measured comparison. Per-shader costs: `Editor/ShaderCostBench` (`-executeMethod ShaderCostBench.Batch -shaderBench`, Unity closed, report `Logs/ShaderCostBench.txt`): hides one group of renderers per row (by shader, water, SSAO, half render scale) and times the render.
 
 Bench: `Unity.exe -batchmode -projectPath P -executeMethod GraphicsQualityBench.Batch -graphicsBench` (Unity closed). It plays Scene_World and, at four views (spawn, meadow, crack rim facing the water, inside the High Lake), times one 1920x1080 render of the player camera for High, for each setting turned down alone, and for Medium and Low; report `Logs/GraphicsQualityBench.txt`, shots `ArtCaptures/GraphicsQuality`. It sets async shader compilation off: set `m_AsyncShaderCompilation` back to 1 in `ProjectSettings/EditorSettings.asset` after. Results 2026-11-29 (render ms, CPU + GPU, batch mode): Medium saves 8 to 24 ms (about 20 %), Low 19 to 65 ms (about 55 %). Biggest single settings: render scale 0.7 (10 to 15 ms), SSAO off (5 to 19 ms), decor culling (up to 10 ms where much decor is in view), cheap water (3 ms at the crack rim); point light shadows and LOD bias were within noise.
 
@@ -334,7 +333,8 @@ Added 2026-12-05 so the world reads bigger. Boots itself when Scene_World loads 
   - High path: a broad saddle (10 m, cosine hump about 26 degrees at most, cairns across it) in each wall: west z -172..-158, east z -153..-139, north-west x -211..-197. From the top you see the next valley.
   - Low path: a gap in each long wall (west z about -212, east z about -199) with a short screen wall on each side, so the way bends and nothing lines up through it.
   - The walked route from spawn keeps passing north of the west wall's end. The sky island stays visible over every wall.
-  - Objects the walls were laid over and that stuck out of a flank are lifted onto the wall's surface (`Reseat`, `WorldScaleDecor.Reseated`); things deep inside a wall are left. The log line `ridges: ...` lists lengths, colliders inside the walls and lift counts.
+  - Ridges sample the combined map's terrain colliders and use its configured surface material. `West wall` is the ridge between the spawn forest and Goo plain.
+  - Nearby scenery that sticks out of a flank can move onto the wall's surface (`Reseat`, `WorldScaleDecor.Reseated`). The tutorial, terrain, and deeply buried objects stay in place. The log line `ridges: ...` lists lengths, colliders inside the walls and lift counts.
   - Measured with `Editor/WorldSightStudy` (rays from 10 standpoints to every 4 m cell; `-sightOnly`, maps in `ArtCaptures/WorldSight`): from the Goo plain, Hoodoo Field 62% -> 9% in view, south-east forest 54% -> 10%, Arch Gate 46% -> 0%, spawn forest 46% -> 11%; from spawn, Lantern Grove 37% -> 0%, Rib Spurs 34% -> 10%. Plants without colliders do not count as cover. `UseRidges = false` is the round 5 look.
 - Baked into the scene (round 6; Daniel: "these should all be placed in advance, not loaded when the time comes"): `Editor/WorldScaleBake.Run` (batch, isolated copy) plays Scene_World until the decor is built, saves every mesh (one `<group> meshes.asset` per group) and material in `Assets/Generated/WorldMap/ScaleDecor`, saves the object as `World Scale Decor.prefab` with `baked` on, puts it into Scene_World as "World Scale Decor (baked)", repeats the wall lifts on the scene's objects and saves the scene. A baked copy builds nothing in Play (only the medium clumps' 220 m distance hiding runs), and no runtime copy is made while it is in the scene. To change the decor: change the builder, remove the baked object from Scene_World, run the bake again. About 1.2 M vertices, 113 MB of mesh assets (Git LFS rule in `.gitattributes`).
 - Check: `Editor/WorldScaleCapture.Run` in the isolated copy (it turns `EchoBat.AutoPlace` off, which broke the batch world). Each view saves `_a_before` (original, view 72), `_b_round5` (ridge walls hidden) and `_c_all`; it adds a view of every hero landform (`h_arch_0`, ...), in round 6 the views on the walls (`r1`-`r9`), the sight study and `south_map_before/after.png` (orthographic, walls off/on); round 5's seam views live in `AddSeamViews`. `-probeOnly` stops after the seam probe. Frame cost of landforms and seams not yet measured.
@@ -406,7 +406,7 @@ Added 2026-11-30 (approved by Daniel). Water can be placed in any scene; the cra
 - **`WaterRegion`**: a box (Size), number of blobs, how many big ones, radius ranges, share joined by columns, seed. Scatters loose irregular groups (small ones gather round bigger ones), off rock (colliders present at that time) and off each other; small ones' gravity points at a bigger neighbour (Next), some are joined by a column. Builds itself at Start when it has no child WaterBodies; Inspector button **Bake to child WaterBodies** makes them in the editor (undo works), then each can be edited.
 - **Crack region**: the blobs and columns built by `WaterTerrain` now sit under a **"Crack Water Region"** group, and each blob (and the fall pool) carries a `WaterBody` (Wrapped: shows and tunes forces/look, does not rebuild). Same look and behaviour as before. The earlier code is in `Backups/water-generic-2026-11-30` (and older layouts behind `WaterTerrain.UseRegionalLayout`).
 - **Player controls in water**: blobs (and the cave fall pool) - W/S/A/D swim along the view, **Space** swims against the blob's own gravity, **Left Ctrl** dives along it (new), no jump; leaving through the blob's "down" side throws you to the next blob. Lakes - the same keys (Space up, Left Ctrl down); Space at the surface lifts you out. Reverse waterfalls carry the player up (`FallLift`, see below); thin columns can be ridden (`WaterRide`). Hanging lakes in the caves are scenery.
-- **Performance**: no new per-frame cost for the crack region (the same updates, moved); Sample does a bounds check per volume. Lakes are one cheap surface pass (no ray march). Generic contact is skipped entirely when there is no lake or authored column. Half-resolution water is not done (the render scale of the Medium/Low presets covers it).
+- **Performance**: the water grid narrows the volumes that Sample checks. Lakes with a single surface pass do not ray march. Generic contact is skipped when there is no lake or authored column. WaterHalfRes applies to the ray-marched blobs across all graphics presets.
 
 ## Region water (`World/Water/RegionWater`)
 

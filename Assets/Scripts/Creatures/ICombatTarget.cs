@@ -18,6 +18,7 @@ public static class CombatTarget
     public static bool Exists(ICombatTarget target) => target != null && target.TargetComponent != null;
     public static bool Eligible(Creature owner, ICombatTarget target) => owner != null && Exists(target) &&
         target.TargetComponent != owner && target.IsCombatActive && target.CanBeAITargeted &&
+        !(target is Creature creature && AsuraTerritory.IsFighter(creature) && CreatureSimulation.IsDistanceDormant(creature)) &&
         target.CombatRoot.gameObject.scene == owner.gameObject.scene && owner.CanBeAITargeted &&
         target.Polarity != owner.Polarity;
 

@@ -32,6 +32,7 @@ public sealed partial class ProceduralWorld : MonoBehaviour
     [Min(0.5f)] [SerializeField] private float leafScale = 1f;
     [Tooltip("Authored combined world (Scene_World, WorldMapTerrain): crack, regions and grafted teammate scenes.")]
     [SerializeField] private bool worldMap;
+    internal bool UsesWorldMap => worldMap;
 
     [Header("Generation Recipe")]
     [Tooltip("Original preserves existing worlds. Other recipes supply shape data to the same sculpting, erosion and meshing system.")]
@@ -82,6 +83,7 @@ public sealed partial class ProceduralWorld : MonoBehaviour
     [Header("Rendering")]
     [SerializeField] private Material surfaceMaterial;
     [SerializeField] private Material innerMaterial;
+    internal Material SurfaceMaterial => surfaceMaterial;
     [Tooltip("Chunks overlapping one of these world boxes draw their inner rock with its material instead.")]
     [SerializeField] private InnerMaterialZone[] innerMaterialZones = new InnerMaterialZone[0];
 

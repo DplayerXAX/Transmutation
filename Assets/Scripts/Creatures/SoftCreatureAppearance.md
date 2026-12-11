@@ -72,6 +72,8 @@ Tail palette follow-up: Editor inspection confirmed all five authored birds and 
 
 MantaCyan now blends from deep navy in the central body to light blue toward the wing perimeter using rest-space coordinates, retaining gel opacity and sheen. White speckle occupancy follows that same gradient: concentrated in deep blue, fading toward light blue (light-area fraction 0.035). Inspector controls: Blue Gradient, Gradient Light Blue, Gradient Deep Blue, Stars In Light Areas, plus the existing star controls. The gradient defaults to zero in the shared shader for other creatures/props. MantaSpine is now dark navy with subdued blue highlights and nearly no stars, preserving the readable tail/ventral silhouette. Saved material values, shader compilation and regenerated BirdSmoothAfter.png checked in Editor; gameplay regression was not repeated for this material-only update.
 
+The shared shader skips the blue gradient and star speckle calculations independently when their respective material controls are zero. Squirrel body, pearls, and nest/food props use those defaults. To check the two paths visually, compare one of those materials with the manta body, which uses both effects, and the manta spine, which uses only speckles.
+
 ## Lavender gel tail finish
 
 The tail and ventral material now uses brighter lavender gel with alpha opacity 0.74, gloss 0.66, gel sheen 0.7 and soft lavender rim reflections. It renders at transparent queue 2990 ahead of the body (3000), with back-face culling and depth writes disabled, so the body still tints the embedded branches. This replaces the earlier opaque pearl/navy finish. Shared material saved in the Editor, shader compilation checked and preview reviewed; no gameplay code or scene changes.

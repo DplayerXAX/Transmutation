@@ -126,11 +126,21 @@ public sealed partial class WorldScaleDecor : MonoBehaviour
             Built = true;
             yield break;
         }
-        while (world == null || !world.GenerationComplete)
+        foreach (ProceduralWorld candidate in FindObjectsByType<ProceduralWorld>(FindObjectsSortMode.None))
         {
-            world = FindFirstObjectByType<ProceduralWorld>();
-            yield return null;
+            if (!candidate.UsesWorldMap || candidate.gameObject.scene != gameObject.scene) continue;
+            world = candidate;
+            break;
         }
+        if (world == null)
+        {
+            Report = "combined map terrain missing";
+            Debug.LogWarning("World Scale Decor: " + Report, this);
+            BuildProgress = 1f;
+            Built = true;
+            yield break;
+        }
+        while (!world.GenerationComplete) yield return null;
         // Let landmarks, water and other boot-time builders put their colliders down first.
         yield return new WaitForSeconds(1f);
         rng = new System.Random(seed);
@@ -220,12 +230,18 @@ public sealed partial class WorldScaleDecor : MonoBehaviour
     private float TopSurface(Vector2 p)
     {
         Bounds b = world.VolumeBounds;
-        int n = Physics.RaycastNonAlloc(new Vector3(p.x, b.max.y + 1f, p.y), Vector3.down, columnHits, b.size.y + 2f,
+        float top = TerrainHeightBelow(p, b.max.y + 1f, b.size.y + 2f);
+        return float.IsNegativeInfinity(top) ? b.min.y : top;
+    }
+
+    private float TerrainHeightBelow(Vector2 p, float y, float depth)
+    {
+        int n = Physics.RaycastNonAlloc(new Vector3(p.x, y, p.y), Vector3.down, columnHits, depth,
             1 << world.TerrainLayer, QueryTriggerInteraction.Ignore);
         float top = float.NegativeInfinity;
         for (int i = 0; i < n; i++)
             if (columnHits[i].point.y > top && IsTerrain(columnHits[i].collider)) top = columnHits[i].point.y;
-        return float.IsNegativeInfinity(top) ? b.min.y : top;
+        return top;
     }
 
     /// <summary>Lowest ground under a footprint (so nothing hangs over a slope), or NaN if any sample is off the terrain.</summary>

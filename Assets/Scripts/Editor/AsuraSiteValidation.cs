@@ -41,7 +41,12 @@ public static class AsuraSiteValidation
             }
             var fighters=new[]{Fighter(-10,light),Fighter(10,light),Fighter(20,light)};
             typeof(AsuraTerritory).GetMethod("Initialize",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
+            CreatureSimulation.DistanceDormant(light,t,true);
+            CreatureSimulation.DistanceDormant(dark,t,true);
+            CreatureSimulation.DistanceDormant(node,t,true);
             Physics.SyncTransforms();t.Step(0.5f);
+            Check(!light.SimulationEnabled && !dark.SimulationEnabled && !node.SimulationEnabled &&
+                light.Connected && dark.Connected && node.Connected,"distance-dormant homes and linkages still supply the battlefield");
             Check(t.Sites.Count==1,"one authored linkage creates one stable site");
             Check(fighters[0].GetComponent<AsuraTerritoryMember>().Objective==t.Sites[0],"idle fighter receives enemy site objective");
             Check(AsuraTerritoryMember.TryMarch(fighters[0],fighters[0].GetComponent<AsuraMotor>(),3),"idle order drives existing motor");
@@ -58,7 +63,12 @@ public static class AsuraSiteValidation
             Check(t.Sites[0].occupant==null,"destroyed site becomes neutral rather than flipping");
             Check(AsuraBreachMomentum.Has(fighters[0]),"breach reward retained");
             t.Step(3);Check(t.Sites[0].occupant==null && t.Sites[0].progress==3,"capture requires full duration");
-            var enemy=Fighter(-20,dark);t.Step(0.5f);
+            var enemy=Fighter(-20,dark);
+            CreatureSimulation.DistanceDormant(enemy,t,true);
+            Check(!CombatTarget.Eligible(fighters[0],enemy),"dormant fighter is skipped by AI targeting");
+            CreatureSimulation.DistanceDormant(enemy,t,false);
+            Check(CombatTarget.Eligible(fighters[0],enemy),"fighter can be targeted again after waking");
+            t.Step(0.5f);
             Check(t.Sites[0].progress==0,"enemy presence resets uncontested capture");
             enemy.gameObject.SetActive(false);Object.Destroy(enemy.gameObject);
             t.Step(3);t.Step(3);
