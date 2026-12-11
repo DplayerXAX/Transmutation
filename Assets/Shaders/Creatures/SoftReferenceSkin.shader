@@ -88,9 +88,15 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  float3 h=normalize(light.direction+view);float spec=pow(saturate(dot(n,h)),lerp(20,120,_Gloss))*_Gloss;
  float rim=pow(1-saturate(dot(n,view)),3);
  float3 ambient=max(SampleSH(n),float3(.28,.28,.32));
- float radiusFromCenter=length(i.restOS.xz/float2(.72,.70));
- float deepBlue=1-smoothstep(.08,1.05,radiusFromCenter);
- float3 skinColor=lerp(_BaseColor.rgb,lerp(_LightBlue.rgb,_DarkBlue.rgb,deepBlue),_BlueGradient);
+ float deepBlue=0;
+ float3 skinColor=_BaseColor.rgb;
+ UNITY_BRANCH
+ if (_BlueGradient != 0)
+ {
+  float radiusFromCenter=length(i.restOS.xz/float2(.72,.70));
+  deepBlue=1-smoothstep(.08,1.05,radiusFromCenter);
+  skinColor=lerp(_BaseColor.rgb,lerp(_LightBlue.rgb,_DarkBlue.rgb,deepBlue),_BlueGradient);
+ }
  float3 color=skinColor*(ambient*.65+.36+diffuse*.3+_Glow)+_HighlightColor.rgb*(spec*.8+rim*.16);
  color+=_HighlightColor.rgb*rim*.16*_SlimeSoftness;
  // View-dependent clearcoat and broad reflection lobes keep the gel readable in a dark world.
@@ -100,18 +106,25 @@ Shader "Capstone/Creatures/SoftReferenceSkin"
  float glint=pow(saturate(dot(n,normalize(view+float3(-.5,.8,.35)))),85);
  float pearlescent=.5+.5*sin(dot(n,view)*9+reflected.y*3);
  color+=_GelSheen*(_GelRimColor.rgb*fresnel*.65+_HighlightColor.rgb*(reflection*.55+glint*1.4)+lerp(float3(.18,.07,.25),float3(.08,.22,.3),pearlescent)*fresnel*.2);
- // Rest-space cells keep embedded speckles attached during wing deformation.
- float2 grid=i.restOS.xz*_StarDensity;
- float2 cell=floor(grid);
- float3 rnd=frac(sin(float3(dot(cell,float2(127.1,311.7)),dot(cell,float2(269.5,183.3)),dot(cell,float2(419.2,371.9))))*43758.5453);
- float distanceToStar=length(frac(grid)-(.15+.7*rnd.xy));
- float radius=_StarSize*lerp(.45,1.65,rnd.z*rnd.z);
- float aa=max(fwidth(distanceToStar),.002);
- float starChance=lerp(1,lerp(_LightStarFraction,1,deepBlue*deepBlue),_BlueGradient);
- float occupancy=frac(sin(dot(cell,float2(73.19,247.31)))*19341.187);
- float stars=step(occupancy,starChance)*(1-smoothstep(max(0,radius-aa),radius+aa,distanceToStar))*step(.36,rnd.z)*_StarAmount;
- color+=_StarColor.rgb*stars*1.8;
- return half4(color,saturate(lerp(_SurfaceOpacity,1,fresnel*.85)+stars*.7));
+ float opacity=lerp(_SurfaceOpacity,1,fresnel*.85);
+ // The material-wide condition is uniform across the fragments used by fwidth.
+ UNITY_BRANCH
+ if (_StarAmount != 0)
+ {
+  // Rest-space cells keep embedded speckles attached during wing deformation.
+  float2 grid=i.restOS.xz*_StarDensity;
+  float2 cell=floor(grid);
+  float3 rnd=frac(sin(float3(dot(cell,float2(127.1,311.7)),dot(cell,float2(269.5,183.3)),dot(cell,float2(419.2,371.9))))*43758.5453);
+  float distanceToStar=length(frac(grid)-(.15+.7*rnd.xy));
+  float radius=_StarSize*lerp(.45,1.65,rnd.z*rnd.z);
+  float aa=max(fwidth(distanceToStar),.002);
+  float starChance=lerp(1,lerp(_LightStarFraction,1,deepBlue*deepBlue),_BlueGradient);
+  float occupancy=frac(sin(dot(cell,float2(73.19,247.31)))*19341.187);
+  float stars=step(occupancy,starChance)*(1-smoothstep(max(0,radius-aa),radius+aa,distanceToStar))*step(.36,rnd.z)*_StarAmount;
+  color+=_StarColor.rgb*stars*1.8;
+  opacity+=stars*.7;
+ }
+ return half4(color,saturate(opacity));
  }
  ENDHLSL
  }

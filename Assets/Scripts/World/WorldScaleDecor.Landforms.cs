@@ -651,12 +651,7 @@ public sealed partial class WorldScaleDecor
     private void MakeLandMaterials()
     {
         // The terrain's own surface material, so rock forms carry the same flowing contour lines as the ground.
-        foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>(true))
-            if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name.Contains("BlackFlowContours")) { rock = r.sharedMaterial; break; }
-        if (rock == null)
-            foreach (MeshRenderer r in world.GetComponentsInChildren<MeshRenderer>(true))
-                if (r.sharedMaterial != null) { rock = r.sharedMaterial; break; }
-        if (rock == null) rock = stone;
+        rock = world.SurfaceMaterial != null ? world.SurfaceMaterial : stone;
         barkTints = new[]
         {
             Tint(organic, "bark plum", new Color(0.5f, 0.4f, 0.55f), new Color(0.13f, 0.1f, 0.17f)),

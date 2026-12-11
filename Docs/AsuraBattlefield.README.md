@@ -92,6 +92,8 @@ This creates a temporary local advantage while successful expansion spreads a fi
 
 ## Detection and performance
 
+Both `Scene_World` and standalone `Scene Basilt` install the creature distance policy at runtime. Asura fighters sleep past 42.5 m from the player and wake inside 35 m. Holding a combat target alone does not keep a distant fighter awake. Armed rollers finish their fuse. Homes and linkages retain territory supply during distance sleep so an awake group can still capture a nearby site. New fighters spawn from awake, supplied nodes. To check the handoff in Play Mode, move away from a fight and return, then inspect `Creature sleep (runtime)` and check that the nearby supply links persist. `AsuraSiteValidation.Run()` also exercises supply and capture with dormant homes.
+
 Inside connected friendly coverage, a colony member acquires at 60m and retains at 75m; the breach buff increases these to 90m and 112.5m. Outside, its normal creature ranges apply. Detection does not increase weapon reach or allow attacks through walls. The colony opponent filter restricts acquisition to opposing Asura fighters and nonpermanent linkages; other encounters retain their own targeting rules.
 
 The territory manager already locates fighters on the surface graph and computes coverage unions. It reuses those results to cache awareness range on members at the existing half-second tick and on connection refresh. Individual fighters do not scan the scene or physics world for linkages. Crossing a boundary can take up to one manager tick to update.

@@ -59,6 +59,7 @@ public sealed partial class AsuraTerritory : MonoBehaviour
     private readonly Dictionary<AsuraHome,float> siteExpires=new Dictionary<AsuraHome,float>();
 
     public static bool IsFighter(Creature c)=>c is MeleeAsura || c is RangedAsura || c is GeneralAsura || c is RollingAsura;
+    private void Start() => CreatureSleep.EnsureInScene(gameObject.scene);
     private void Update()
     {
         if(!Ready)
@@ -102,7 +103,7 @@ public sealed partial class AsuraTerritory : MonoBehaviour
         RefreshFighters();nodes.RemoveAll(n=>n==null);RefreshConnections();
         foreach(var node in nodes.ToArray())
         {
-            if(node.home==null || !node.home.SimulationEnabled || !node.SimulationEnabled)continue;
+            if(node.home==null || !node.home.NetworkOnline || !node.SimulationEnabled)continue;
             if(node.Permanent)continue;
             CountSupport(node,out int friendly,out int enemy);
             if(node.state==AsuraLinkState.Forming)
@@ -130,7 +131,7 @@ public sealed partial class AsuraTerritory : MonoBehaviour
         if(fixedCaptureSites){UpdateCaptures(dt);UpdateMarchOrders();}
         foreach(var home in homes)
         {
-            if(!home.SimulationEnabled)continue;
+            if(!home.NetworkOnline)continue;
             home.budget=Mathf.Min(2,home.budget+home.spawnsPerSecond*dt);
             for(int attempt=0;attempt<2 && home.budget>=1 && home.Living<home.populationCap;attempt++)
             {if(TrySpawn(home,false))home.budget-=1;else {home.budget=Mathf.Min(home.budget,1);break;}}
@@ -145,14 +146,14 @@ public sealed partial class AsuraTerritory : MonoBehaviour
         foreach(var node in nodes)node.Connected=false;
         foreach(var home in homes)
         {
-            if(home==null || !home.SimulationEnabled)continue;
+            if(home==null || !home.NetworkOnline)continue;
             var queue=new Queue<AsuraLinkage>();home.Connected=true;queue.Enqueue(home);
             while(queue.Count>0)
             {
                 var parent=queue.Dequeue();
                 foreach(var node in nodes)
                 {
-                    if(node.home!=home || node.Connected || !node.SimulationEnabled || node.state==AsuraLinkState.Forming || node.state==AsuraLinkState.Collapsing || !CanLink(parent,node))continue;
+                    if(node.home!=home || node.Connected || !node.NetworkOnline || node.state==AsuraLinkState.Forming || node.state==AsuraLinkState.Collapsing || !CanLink(parent,node))continue;
                     node.Connected=true;queue.Enqueue(node);DrawTendril(node,parent);
                 }
             }
@@ -247,11 +248,11 @@ public sealed partial class AsuraTerritory : MonoBehaviour
     }
     public bool TrySpawn(AsuraHome home,bool initial)
     {
-        if(home.Living>=home.populationCap || !home.SimulationEnabled)return false;
+        if(home.Living>=home.populationCap || !home.NetworkOnline)return false;
+        var available=nodes.Where(n=>n.home==home && n.Connected && n.SimulationEnabled && n.patch.Count>0).ToArray();if(available.Length==0)return false;
         var prefab=ChooseFighter();if(prefab==null)return false;
         float bodyRadius=prefab is GeneralAsura?1.45f:0.9f;
         float bodyHeight=prefab is GeneralAsura?3.3f:2.6f;
-        var available=nodes.Where(n=>n.home==home && n.Connected && n.patch.Count>0).ToArray();if(available.Length==0)return false;
         bool quiet=Random.value<(initial?0.65f:quietSpawnChance);
         bool preferVines=Random.value<vineSpawnChance;
         var vineNodes=preferVines?available.Where(n=>n.vinePatch.Count>0).ToArray():System.Array.Empty<AsuraLinkage>();
