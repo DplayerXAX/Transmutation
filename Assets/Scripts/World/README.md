@@ -1149,3 +1149,35 @@ Bridge anchors now search 41 positions along the upper helix (normalized wrap 0.
 The outgoing vine now continues its own upper spiral around the stalk until its forward tangent faces the span, then proceeds into the bridge. It no longer branches from an earlier point while leaving the source tip disconnected. Lower wrap geometry is retained; the additional turn is eased into the upper section, with a slight height rise. Source anchor search advances beyond the original terminal parameter; incoming attachments remain on the receiver existing upper wrap. This supersedes the previous source-mid-helix anchor behavior. Near/far curve sampling is increased to resolve the additional upper arc.
 
 Receiver-side correction: BakeVisuals now records incomingConnections for every vine tree. Both source and receiver search forward beyond the old upper tip; each main spiral continues through the furthest required incoming/outgoing anchor. This fixes the previously unchanged receiver-side pink wrap when a differently colored bridge arrives. The incoming references are serialized so runtime unbaked geometry uses the same continuation contract. Prior validation of source endpoints alone did not cover this visual defect.
+
+### Tall canopy trees (2026-12-12, Daniel: "taller and denser, more like a forest")
+
+`Editor/ForestCanopyGiants` lays out 110 tall oyster trees round the grove's heart (the tree with the most neighbours
+within 45 m) and round the tutorial exit, each within 120 m of one of them, 4 to 11 m from the nearest existing tree
+and 9 m from each other, and bakes them as `Assets/Resources/ForestCanopyGiants.prefab`: scaled instances of
+`OysterTree_04_TallLayered` (1.7 to 2.8 times) and `OysterTree_05_Giant` (1.3 to 1.8 times), tops 25 to 41 m above
+their ground. `ForestCanopyBoot` adds the prefab when Scene_World loads; `ForestCanopyBoot.Use = false` is the forest
+as authored. The existing trees, their vines and the scene are not changed. Not visible in Edit mode.
+
+- Canopy only: `OysterTreePlatforms` is removed from every instance, so their caps are not solid, nothing is cooked at
+  Play start and no rigidbodies are added. The stalks keep their static colliders.
+- Ground height is the distance-weighted height of the neighbouring trees' feet (the terrain has no colliders in Edit
+  mode), and each tree is sunk 1.2 m times its scale; places whose neighbours differ by more than 7 m are skipped.
+- Not tested: whether a trunk crosses one of the vine bridges between existing trees, and the trunks' footing on
+  slopes. Stills (before / after, four views, no terrain in them): `ArtCaptures/ForestGiants`.
+- Rebake as for the cave decoration (`ForestCanopyGiants.BatchBoth`), or **Tools > Capstone > World Map > Bake Tall
+  Canopy Trees** with Scene_World open.
+
+### What is still computed at Play and could be baked (survey 2026-12-12, nothing changed)
+
+- `WorldScaleDecor` was built at every Play (28 to 36 s): this repository had no `Assets/Generated/WorldMap/ScaleDecor` and no
+  baked object in Scene_World. Baked 2026-12-12 with `Editor/WorldScaleBake.Run` (Unity closed, about 2 minutes): 631 meshes,
+  975k vertices, 27 materials, 40 MB (draw-only meshes are stored with Medium mesh compression); `World Scale Decor (baked)`
+  is in Scene_World and 471 scene objects were lifted onto the ridge walls in the saved scene (64 others are made at run
+  time and are no longer lifted, the tall canopy trees among them). Bench after the bake: the decor is ready when the
+  world map is (8 s after Play), with no errors; the game loop did not get faster (77.7 ms where the game starts, 68.4 at
+  the forest exit, 52.2 in the flower field, against 71.3, 60.3 and 50.9 just before; the first 30 s were 143 ms a frame,
+  124 before), so the slow first half minute is not the decor build. Not looked at in Play by a person.
+- No occlusion data and almost no static flags: about 60,000 renderers and 370 million triangles in the scene.
+- `MarchingCubesVolume.Update` 5.3 ms a frame, `LightMoth` 2.75 ms and `AfterglowPod` 1.26 ms (both scan for light
+  sources on a timer), `BoneMarble` (24 noise samples a pixel with `_Flow` 0: could be a texture).

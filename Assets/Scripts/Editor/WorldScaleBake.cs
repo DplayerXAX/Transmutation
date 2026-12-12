@@ -127,6 +127,9 @@ public static class WorldScaleBake
         }
         foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true)) Take(f.sharedMesh, f.transform);
         foreach (MeshCollider c in root.GetComponentsInChildren<MeshCollider>(true)) Take(c.sharedMesh, c.transform);
+        // Meshes that are only drawn are stored quantised (about a third of the file size); collision meshes stay exact.
+        var solid = new HashSet<Mesh>();
+        foreach (MeshCollider c in root.GetComponentsInChildren<MeshCollider>(true)) if (c.sharedMesh != null) solid.Add(c.sharedMesh);
         long vertices = 0;
         foreach (var kv in perGroup)
         {
@@ -135,6 +138,7 @@ public static class WorldScaleBake
             {
                 Mesh mesh = kv.Value[i];
                 vertices += mesh.vertexCount;
+                if (!solid.Contains(mesh)) MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
                 if (i == 0) AssetDatabase.CreateAsset(mesh, path);
                 else AssetDatabase.AddObjectToAsset(mesh, path);
             }
