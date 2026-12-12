@@ -103,6 +103,14 @@ public sealed class FlashBloom : Creature
 
     // Held: left click flashes (same flash as a bump), blinding creatures nearby. The player is not a creature, so it is not blinded.
     public override bool CanUseWhileCarried => !IsDead;
+    // What it draws measures up to 2.2 m across, well beyond the sac and petals that are seen; in the hand it goes by its body.
+    public override bool HoldBoundsAreOwn => true;
+    public override bool TryGetHoldBounds(out Bounds bounds)
+    {
+        Bounds solid = GetComponent<SphereCollider>().bounds;
+        bounds = new Bounds(solid.center, solid.size * 1.3f);
+        return true;
+    }
     public override string CarriedPrompt => IsDead ? null : "[LMB] Flash";
     public override void ReceiveInteraction(CreatureInteraction interaction)
     {

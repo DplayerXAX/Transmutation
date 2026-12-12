@@ -1,0 +1,66 @@
+Held creature capture 2026-12-12 13:29: 60 creature prefabs under Assets/Prefabs.
+centre = the creature's visible middle from the camera (right, up, forward, metres); gap = from the right hand to the nearest point of its visible box.
+sheet = contact sheet number and place (row, column) of its picture.
+
+000  AsuraHome              AsuraHome                    not picked up: CanBeCarried is false
+001  AsuraLinkage           AsuraLinkage                 not picked up: CanBeCarried is false
+002  Boomerang              Boomerang Basalt             sheet 1 (1,1)  centre (0.58, -0.61, 1.33)  radius 0.69  gap 0.35  on screen (0.77, 0.12)  floor under it 0.95  hand to grip 0.89  hand out of view
+003  Chainsaw               Chainsaw Basalt              sheet 1 (1,2)  centre (0.80, -0.18, 2.50)  radius 1.29  gap 0.76  on screen (0.70, 0.44)  floor under it 1.28  hand to grip 0.93  hand out of view
+004  Greatsword             Greatsword Basalt            sheet 1 (1,3)  centre (0.74, -0.04, 2.81)  radius 1.29  gap 1.05  on screen (0.66, 0.49)  floor under it 0.82  hand to grip 1.37  hand out of view
+005  Spear                  Spear Basalt                 sheet 1 (1,4)  centre (0.61, -0.51, 1.68)  radius 0.82  gap 0.39  on screen (0.73, 0.25)  floor under it 1.07  hand to grip 0.96  hand out of view
+006  BasicProjectile        BasicProjectile              sheet 1 (1,5)  centre (0.35, -0.35, 0.65)  radius 0.26  gap 0.10  on screen (0.84, 0.05)  floor under it 1.14  hand to grip 0.17  hand out of view
+007  BlastCore              BlastCore                    sheet 1 (2,1)  centre (0.42, -0.41, 0.87)  radius 0.38  gap 0.09  on screen (0.80, 0.11)  floor under it 1.04  hand to grip 0.40  hand out of view
+008  Boomerang              Boomerang                    sheet 1 (2,2)  centre (0.62, -0.54, 1.42)  radius 0.68  gap 0.45  on screen (0.77, 0.18)  floor under it 1.02  hand to grip 0.99  hand out of view
+009  Chainsaw               Chainsaw                     sheet 1 (2,3)  centre (0.78, -0.17, 2.47)  radius 1.29  gap 0.74  on screen (0.70, 0.44)  floor under it 1.29  hand to grip 0.90  hand out of view
+010  ExplosiveProjectile    ExplosiveProjectile          sheet 1 (2,4)  centre (0.30, -0.31, 0.51)  radius 0.18  gap 0.00  on screen (0.87, -0.02)  floor under it 1.26  hand to grip 0.12  hand out of view
+011  GeneralAsura           GeneralAsura                 not picked up: too big (3.2 m across, the limit is 2.2 m)
+012  Greatsword             Greatsword                   sheet 1 (2,5)  centre (0.67, 0.00, 2.45)  radius 1.14  gap 0.85  on screen (0.67, 0.50)  floor under it 0.87  hand to grip 1.15  hand out of view
+013  MeleeAsura             MeleeAsura                   sheet 1 (3,1)  centre (0.60, -0.53, 1.33)  radius 0.65  gap 0.29  on screen (0.78, 0.17)  floor under it 0.63  hand to grip 0.94  hand out of view
+014  RangedAsura            RangedAsura                  sheet 1 (3,2)  centre (0.60, -0.64, 1.35)  radius 0.70  gap 0.20  on screen (0.78, 0.11)  floor under it 0.42  hand to grip 0.94  hand out of view
+015  AsuraBlood             AsuraBlood                   not picked up: CanBeCarried is false
+016  Bloodstone             Bloodstone                   sheet 1 (3,3)  centre (0.36, -0.35, 0.67)  radius 0.21  gap 0.00  on screen (0.83, 0.06)  floor under it 1.19  hand to grip 0.19  hand out of view
+017  RollingAsura           RollingAsura                 sheet 1 (3,4)  centre (0.50, -0.46, 1.07)  radius 0.49  gap 0.11  on screen (0.79, 0.15)  floor under it 0.81  hand to grip 0.62  hand out of view
+018  Spear                  Spear                        sheet 1 (3,5)  centre (0.61, -0.55, 1.70)  radius 0.82  gap 0.41  on screen (0.73, 0.23)  floor under it 1.06  hand to grip 0.98  hand out of view
+019  BirdBones              BirdBones                    sheet 1 (4,1)  centre (0.41, -0.39, 0.82)  radius 0.35  gap 0.00  on screen (0.81, 0.10)  floor under it 1.30  hand to grip 0.34  hand out of view
+020  BirdCreature           BirdCreature                 not picked up: too big (3.0 m across, the limit is 2.2 m)
+021  FireBubble             Bubble                       sheet 1 (4,2)  centre (0.36, 0.16, 0.67)  radius 0.50  gap 0.01  on screen (0.83, 0.70)  floor under it 1.41  hand to grip 0.19  hand out of view
+022  BubbleFlower           BubbleFlower                 sheet 1 (4,3)  centre (0.67, -0.29, 1.00)  radius 0.41  gap 0.15  on screen (0.92, 0.26)  floor under it 1.04  hand to grip 0.62  hand out of view
+023  ?                      TrappingBubble               destroyed itself before it could be picked up
+024  CaveParachute          CaveParachute                sheet 1 (4,4)  centre (0.35, -0.35, 0.66)  radius 0.20  gap 0.00  on screen (0.83, 0.06)  floor under it 1.20  hand to grip 0.18  hand out of view
+025  CeilingBatBug          CeilingBatBug                sheet 1 (4,5)  centre (0.58, -0.52, 1.31)  radius 0.62  gap 0.43  on screen (0.78, 0.17)  floor under it 1.00  hand to grip 0.88  hand out of view
+026  CeilingBatBugEgg       CeilingBatBugEgg             sheet 1 (5,1)  centre (0.28, -0.16, 0.45)  radius 0.15  gap 0.00  on screen (0.89, 0.21)  floor under it 1.45  hand to grip 0.12  hand out of view
+027  ChameleonCreature      ChameleonCreature            sheet 1 (5,2)  centre (0.61, -0.49, 1.40)  radius 0.69  gap 0.24  on screen (0.77, 0.21)  floor under it 1.02  hand to grip 0.97  hand out of view
+028  CompostCreature        CompostCreature              not picked up: CanBeCarried is false
+029  FireFlower             Fire Flower                  not picked up: too big (5.0 m across, the limit is 2.2 m)
+030  FireSnail              Fire Snail                   sheet 1 (5,3)  centre (0.75, -0.63, 1.78)  radius 0.87  gap 0.44  on screen (0.76, 0.20)  floor under it 0.35  hand to grip 1.38  hand out of view
+031  FireSource             FireSource                   sheet 1 (5,4)  centre (0.28, 0.00, 0.45)  radius 0.30  gap 0.00  on screen (0.89, 0.50)  floor under it 1.45  hand to grip 0.12  hand out of view
+032  FireSource             Geothermal Vent              sheet 1 (5,5)  centre (0.28, 0.00, 0.45)  radius 0.05  gap 0.27  on screen (0.89, 0.50)  floor under it 1.71  hand to grip 0.12  hand out of view
+033  DimensionStone         DimensionStone               not picked up: CanBeCarried is false
+034  FishingPoleCreature    FishingPoleCreature          sheet 2 (1,1)  centre (0.52, -0.47, 1.13)  radius 0.52  gap 0.13  on screen (0.79, 0.15)  floor under it 1.13  hand to grip 0.68  hand out of view
+035  SeaAngelCreature       SeaAngelCreature             not picked up: CanBeCarried is false
+036  FurnaceCreature        FurnaceCreature              not picked up: CanBeCarried is false
+037  FuzzCreature           FuzzCreature                 sheet 2 (1,2)  centre (0.38, -0.04, 0.74)  radius 0.48  gap 0.00  on screen (0.82, 0.45)  floor under it 1.23  hand to grip 0.27  hand out of view
+038  LeafGarden             LeafGarden                   not picked up: CanBeCarried is false
+039  AfterglowPod           AfterglowPod                 sheet 2 (1,3)  centre (0.31, -0.08, 0.53)  radius 0.32  gap 0.00  on screen (0.86, 0.38)  floor under it 1.37  hand to grip 0.12  hand out of view
+040  FlashBloom             FlashBloom                   sheet 2 (1,4)  centre (0.67, -0.25, 1.05)  radius 0.47  gap 0.14  on screen (0.90, 0.30)  floor under it 1.03  hand to grip 0.68  hand out of view
+041  GlowHoney              GlowHoney                    sheet 2 (1,5)  centre (0.28, -0.11, 0.45)  radius 0.19  gap 0.00  on screen (0.89, 0.30)  floor under it 1.45  hand to grip 0.12  hand out of view
+042  LightMoth              LightMoth                    sheet 2 (2,1)  centre (0.48, -0.44, 1.04)  radius 0.43  gap 0.37  on screen (0.79, 0.14)  floor under it 1.18  hand to grip 0.56  hand out of view
+043  MushroomEssence        MushroomEssence              sheet 2 (2,2)  centre (0.28, -0.09, 0.45)  radius 0.21  gap 0.00  on screen (0.89, 0.33)  floor under it 1.45  hand to grip 0.12  hand out of view
+044  MushroomTree           MushroomTree                 sheet 2 (2,3)  centre (0.77, -0.17, 1.15)  radius 0.61  gap 0.24  on screen (0.91, 0.38)  floor under it 0.97  hand to grip 0.79  hand out of view
+045  GeodeLarva             GeodeLarva                   sheet 2 (2,4)  centre (0.38, -0.08, 0.75)  radius 0.46  gap 0.00  on screen (0.82, 0.41)  floor under it 1.38  hand to grip 0.27  hand out of view
+046  RecycleFlower          RecycleFlower                not picked up: CanBeCarried is false
+047  RestSpot               RestingCreature              sheet 2 (2,5)  centre (0.57, -0.51, 1.28)  radius 0.60  gap 0.35  on screen (0.78, 0.17)  floor under it 0.98  hand to grip 0.84  hand out of view
+048  CorruptSeed            CorruptSeed                  sheet 2 (3,1)  centre (0.28, -0.20, 0.45)  radius 0.10  gap 0.02  on screen (0.89, 0.13)  floor under it 1.45  hand to grip 0.12  hand out of view
+049  SkateGecko             GiantSkateGecko              sheet 2 (3,2)  centre (1.33, -1.05, 3.44)  radius 1.78  gap 1.28  on screen (0.74, 0.25)  floor under it 0.51  hand to grip 3.19  hand out of view
+050  SquirrelFood           Food                         sheet 2 (3,3)  centre (0.28, -0.08, 0.45)  radius 0.22  gap 0.00  on screen (0.89, 0.36)  floor under it 1.45  hand to grip 0.12  hand out of view
+051  SquirrelNest           Nest                         sheet 2 (3,4)  centre (0.45, -0.28, 0.95)  radius 0.50  gap 0.04  on screen (0.80, 0.25)  floor under it 1.32  hand to grip 0.49  hand out of view
+052  Squirrel               Squirrel                     sheet 2 (3,5)  centre (0.79, -0.45, 1.90)  radius 1.04  gap 0.90  on screen (0.76, 0.30)  floor under it 0.25  hand to grip 1.51  hand out of view
+053  TentacleCreature       TentacleCreature             sheet 2 (4,1)  centre (-0.02, -0.69, -0.52)  radius 0.18  gap 0.48  on screen (0.52, 1.60)  floor under it 0.91  hand to grip 0.72  hand out of view
+054  ThiefSwift             ThiefSwift                   sheet 2 (4,2)  centre (0.43, -0.39, 0.86)  radius 0.38  gap 0.01  on screen (0.81, 0.12)  floor under it 1.24  hand to grip 0.39  hand out of view
+055  BounceShroom           BounceShroom                 sheet 2 (4,3)  centre (0.42, -0.18, 0.86)  radius 0.48  gap 0.00  on screen (0.81, 0.33)  floor under it 1.32  hand to grip 0.39  hand out of view
+056  GooCreature            GooCreature                  sheet 2 (4,4)  centre (0.32, -0.17, 0.57)  radius 0.31  gap 0.00  on screen (0.85, 0.25)  floor under it 1.39  hand to grip 0.12  hand out of view
+057  FireBubble             StartingDragonFuel           sheet 2 (4,5)  centre (0.36, 0.16, 0.68)  radius 0.50  gap 0.00  on screen (0.83, 0.70)  floor under it 1.41  hand to grip 0.19  hand out of view
+058  SkySpider              SkySpider                    sheet 2 (5,1)  centre (0.48, -0.44, 1.02)  radius 0.33  gap 0.22  on screen (0.79, 0.14)  floor under it 1.09  hand to grip 0.56  hand out of view
+059  SkyWeb                 SkyWeb                       not picked up: CanBeCarried is false
+
+finished: done

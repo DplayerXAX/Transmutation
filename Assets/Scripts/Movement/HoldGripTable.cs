@@ -57,7 +57,10 @@ public sealed class HoldGripTable : ScriptableObject
         if (e == null) return false;
         Transform root = creature.transform;
         Vector3 local = Vector3.zero;
-        if (LocalBounds(root, out Bounds b))
+        // A creature with its own measure of its body: the grip is taken in that box, along the creature's own axes.
+        if (creature.HoldBoundsAreOwn && creature.TryGetHoldBounds(out Bounds own))
+            local = root.InverseTransformPoint(own.center + root.rotation * Vector3.Scale(own.extents, e.gripInBounds));
+        else if (LocalBounds(root, out Bounds b))
             local = b.center + Vector3.Scale(b.extents, e.gripInBounds);
         Vector3 offset = Quaternion.Inverse(root.rotation) * (root.TransformPoint(local) - root.position);
         pose = new HoldPose { gripLocal = offset, heldRotation = Quaternion.Euler(e.heldEuler), followPitch = e.followPitch, handNudge = e.handNudge };

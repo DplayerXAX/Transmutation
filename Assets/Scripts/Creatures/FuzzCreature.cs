@@ -122,6 +122,13 @@ public sealed class FuzzCreature : Creature
     public bool IsFollowing => following;
     public bool Grown => grown;
     public float Radius => radius;
+    // The fur mesh's bounds are padded to four times the radius so it is never culled; in the hand it goes by the body and its fur.
+    public override bool HoldBoundsAreOwn => true;
+    public override bool TryGetHoldBounds(out Bounds bounds)
+    {
+        bounds = new Bounds(transform.position, Vector3.one * radius * 2.5f);
+        return true;
+    }
     public float HeatForRed => heatForRed;
     public float FollowHeat => followHeat;
     /// <summary>Grown: warm enough to follow. Small ones always are.</summary>
