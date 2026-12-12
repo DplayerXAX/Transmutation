@@ -759,6 +759,8 @@ public sealed class CaveParachute : Creature
     void LateUpdate()
     {
         if (visual == null) return;
+        // Paused far from the player (CreatureSleep): the pose stays as it is, so there is nothing to animate.
+        if (!IsCarried && CreatureSimulation.IsDistanceDormant(this)) return;
         float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
         if (IsDead) pulse = Mathf.MoveTowards(pulse, 0f, dt);
 

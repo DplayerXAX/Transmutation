@@ -13,6 +13,8 @@ public sealed class BirdFlockManager : MonoBehaviour
     [Min(0.1f)] [SerializeField] private float boundaryMargin = 7f;
     [Min(0f)] [SerializeField] private float boundaryWeight = 3f;
     [SerializeField] private bool showOctree;
+    [Tooltip("Birds further than this from the player steer on every fourth physics step and keep their velocity in between (0 = every bird steers every step).")]
+    [Min(0f)] [SerializeField] private float steerEveryFourthBeyond = 60f;
 
     private static readonly Dictionary<int, BirdFlockManager> managers = new Dictionary<int, BirdFlockManager>();
     private static readonly ProfilerMarker stepMarker = new ProfilerMarker("BirdFlock.Simulation");
@@ -32,11 +34,16 @@ public sealed class BirdFlockManager : MonoBehaviour
     private Vector3[] positionsWS = new Vector3[256];
     private Vector3[] velocitiesWS = new Vector3[256];
     private Vector3[] nextVelocitiesWS = new Vector3[256];
+    private float[] steerDt = new float[256];   // 0 = this bird did not steer this step
+    private Transform viewer;
+    private float nextViewerSearch;
+    private int stepCount;
     private int registeredScene;
 
     public Bounds SkyBounds { get => skyBounds; set => skyBounds = value; }
     public int RegisteredBirdCount => birds.Count;
     public int FlyingBirdCount { get; private set; }
+    public int SteeredLastStep { get; private set; }
     public int CandidateChecks { get; private set; }
     public int OctreeNodeCount => octree.NodeCount;
 
@@ -109,6 +116,7 @@ public sealed class BirdFlockManager : MonoBehaviour
         Array.Resize(ref positionsWS, capacity);
         Array.Resize(ref velocitiesWS, capacity);
         Array.Resize(ref nextVelocitiesWS, capacity);
+        Array.Resize(ref steerDt, capacity);
         neighbors.Capacity = capacity;
         mealRecipients.Capacity = capacity;
     }
@@ -184,20 +192,52 @@ public sealed class BirdFlockManager : MonoBehaviour
             }
             octree.Rebuild(positionsWS, FlyingBirdCount);
             CandidateChecks = 0;
+            // Far flocks: the neighbour query, the steering and the food search are the cost of a bird, and nobody can
+            // tell at a distance whether a bird turned 50 or 12 times a second (14 ms a frame in Scene_World, 2026-12-11).
+            bool thin = TryViewer(out Vector3 eye);
+            float farSquared = steerEveryFourthBeyond * steerEveryFourthBeyond;
+            stepCount++;
+            SteeredLastStep = 0;
             using (queryMarker.Auto())
             {
                 for (int i = 0; i < FlyingBirdCount; i++)
                 {
                     BirdCreature bird = activeBirds[i];
+                    float dt = deltaTime;
+                    if (thin && (positionsWS[i] - eye).sqrMagnitude > farSquared)
+                    {
+                        if (((stepCount + bird.GetInstanceID()) & 3) != 0) { steerDt[i] = 0f; continue; }
+                        dt = deltaTime * 4f;
+                    }
+                    steerDt[i] = dt;
+                    SteeredLastStep++;
                     octree.Query(positionsWS[i], bird.SearchRadius, neighbors);
                     CandidateChecks += octree.LastCandidateChecks;
                     nextVelocitiesWS[i] = bird.CalculateFlightVelocity(i, positionsWS, velocitiesWS, neighbors,
-                        BoundaryDirection(positionsWS[i], bird), boundaryWeight, simulationTime, deltaTime,
+                        BoundaryDirection(positionsWS[i], bird), boundaryWeight, simulationTime, dt,
                         bird.FoodDirection(positionsWS[i], foods, foodPositionsWS));
                 }
             }
-            for (int i = 0; i < FlyingBirdCount; i++) activeBirds[i].ApplyFlightVelocity(nextVelocitiesWS[i], deltaTime);
+            for (int i = 0; i < FlyingBirdCount; i++)
+                if (steerDt[i] > 0f) activeBirds[i].ApplyFlightVelocity(nextVelocitiesWS[i], steerDt[i]);
         }
+    }
+
+    // The player's position, for thinning far flocks. No player (validation scenes, edit mode): every bird steers every step.
+    private bool TryViewer(out Vector3 eye)
+    {
+        eye = default;
+        if (steerEveryFourthBeyond <= 0f || !Application.isPlaying) return false;
+        if (viewer == null)
+        {
+            if (Time.unscaledTime < nextViewerSearch) return false;
+            nextViewerSearch = Time.unscaledTime + 1f;
+            foreach (PlayerCreatureCarrier carrier in FindObjectsByType<PlayerCreatureCarrier>(FindObjectsSortMode.None))
+                if (carrier.gameObject.scene == gameObject.scene) { viewer = carrier.PlayerBody ? carrier.PlayerBody.transform : carrier.transform; break; }
+            if (viewer == null) return false;
+        }
+        eye = viewer.position;
+        return true;
     }
 
     private Vector3 BoundaryDirection(Vector3 positionWS, BirdCreature bird = null)

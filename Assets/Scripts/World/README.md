@@ -1068,6 +1068,46 @@ PC renderer SSAO remains enabled at the same resolution/intensity but now uses d
 
 Bone mother heat simulation remains continuous, but unchanged warmth and renderer membership no longer trigger repeated color property-block writes; see the Landmarks guide. Validation reports are in ArtCaptures/OysterForest: `HeatColorCacheValidation.txt`, `MeadowAndGiantRuntimeValidation.txt`, `BridgeBroadPhaseValidation.txt`, and `SpringVineValidation.txt`. This follow-up does not change creature ownership, capture, lifetime, world population or forest density.
 
+### Frame cost before and after the 2026-12-09 trees (2026-12-11, Daniel)
+
+`Editor/ForestCostBench` (`-executeMethod ForestCostBench.Batch -forestBench`, Unity closed, report `Logs/ForestCostBench.txt`; add `-forestQuick` for the game loop only). At four views it times one camera render with the added trees, all vines, or the whole oyster forest hidden, times the game loop, and lists where a frame's time goes by script.
+
+Measured on one laptop (i7-10750H, RTX 2060), batch mode, Low preset, same run on main before (`fde62a5f`) and after (`1744838d`) the forest and decor commits:
+
+- Game loop 162-179 ms a frame before, 188-198 ms after. It was already slow: a 20 ms fixed step costs 17-19 ms (scripts 12-14, physics 5-6), so every frame runs the 5 steps `maximumDeltaTime` allows. Largest per frame: `BirdFlockManager.FixedUpdate` 11-14 ms, `Creature.Update` 13-26 ms, `ErosiveFluidSystem.FixedUpdate` 9 ms, `GlowBee.FixedUpdate` 6-8 ms, `MarchingCubesVolume.Update` 7 ms, `OysterCapPlatform.FixedUpdate` 4 ms before and 6 ms after.
+- Active rigidbodies 3433 -> 4912 and colliders 9240 -> 11178; physics 23-24 ms -> 28 ms a frame.
+- `World Scale Decor` finished 41 s after Play before and 132-142 s after (it finds the world map again, so it builds everything); the loading veil gives up at 30 s both times, and the game loop is about 230 ms a frame while it builds.
+- One render from the forest exit towards the trees: about 40 ms, of which the whole oyster forest is 5.5-6.7 ms and the trees added 12-09 are 4.4 ms. Half render scale saves under 3 ms, so the view is not pixel-bound. The other 5,000 renderers in that view were not broken down.
+
+Not measured: the editor's Play mode with the Game view, any other machine, a build.
+
+Script changes made from that list on 2026-12-12, measured the same day with `ForestCostBench -forestQuick` (batch mode, preset Low; runs taken one after another on the same machine state):
+
+| game loop, ms a frame | main `d801acd3` | + the four script changes | + paused bodies brought to rest |
+|---|---|---|---|
+| where the game starts, decor built | 95.3 | 85.9 to 91.7 | 66.4 |
+| forest exit | 77.4 | 69.3 to 72.7 | 56.9 |
+| flower field | 67.2 | 60.6 to 69.1 | 52.0 |
+
+The figures of 2026-12-11 above (about 190 ms) were taken on another day with other programs possibly running; do not compare them with this table.
+
+- `CreatureSleep` now brings a paused creature's body to rest (`Settle Bodies`, on by default): velocity zeroed and the body put to sleep when the creature is paused, woken when it wakes, and put back to rest on the next visit if something bumped it. Before, a paused creature kept the velocity it was paused with: 157 of 163 far Melee Asura were paused yet sliding at 2 m/s on the ground, and physics simulated them every step (437 awake bodies in the scene, 278 of them Asura fighters beyond 60 m; 103 after the change). A falling creature is never paused, and a body on a moving frame is left to the frame. Making every far creature body kinematic on top of this gained nothing more. Not checked in play: fighters waking as the player walks up.
+- Still awake far away: 35 birds (never paused), 17 Spears and 17 Boomerangs (paused, speed 0, something keeps writing to their bodies).
+
+- `BirdFlockManager`: birds more than 60 m from the player (`Steer Every Fourth Beyond`, 0 = off) steer on every fourth physics step with four times the step, and keep their velocity in between. Without a player (validation scenes, edit mode) every bird steers every step.
+- `ThoughtJournal.Update`: the player is searched for only while there is none (once a second) and the showcase check runs when a player is found and every 10 s; it was three scene-wide searches a second. A scene-wide search costs about 5 ms in Scene_World.
+- `CanyonSteam.FixedUpdate`: reads the fire bubbles from `CreatureRegistry.All` instead of a scene-wide search every 0.4 s.
+- `CaveParachute.LateUpdate`: skipped while the jellyfish is paused by distance and not carried.
+- `ForestCostBench` also lists the `Creature tick: <kind>` markers, so the next run shows which kinds of creature make up `Creature.Update`.
+
+Shader survey of Scene_World, 2026-12-12 (read from the files, nothing timed, nothing changed). Candidates, largest first:
+
+- `Generated/WorldForestFinish/TreeDarkBrownOutline.mat` (`OysterGlowOutline`, 3,176 references in the scene) has `_Width` 0 and `_Glow` 0: the outline pass is still drawn for every tree part. Measured 2026-12-12 (`ForestCostBench -forestOutline`): with the pass off a render at the forest exit takes 25.71 ms instead of 27.13 (1,950 renderers in view carry it), 0.5 ms less elsewhere; of 2,073,600 pixels 13 differ (one 4x3 light blue speck), none in the two other views. Not changed: the material is the forest author's.
+- `OysterStalk`, `OysterForest`, `BasiltCrystal`, `BasiltVine`, `BlackFlowContours` take their depth and shadow passes from URP Lit with `UsePass`. The survey guessed this keeps them out of the SRP Batcher; asked after rendering, Unity reports all of them (and `WorldDecor`, `TerrainLinesLit`, `LuminousLilacVine`, `BasinBloom`, `OysterGlowOutline`) as taken by the batcher, so there is nothing to fix. (`ShaderBatcherCheck` on its own, without rendering first, only answers "not initialized".)
+- `WorldDecor` and `TerrainLinesLit` work out patterns that are then multiplied by zero (glitch, dots and grid at 0; line detail faded out by distance; floor warp where there is no floor). Skipping them behind the same conditions gives the same picture.
+- `BoneMarble` is the heaviest per pixel (24 noise samples); fewer octaves far away, or a baked texture since `_Flow` is 0.
+- The scene has almost no static flags and the GPU Resident Drawer is off, so about 9,000 renderers in view are submitted one by one.
+
 ### Authored stalk variation and reduced decorative meadow
 
 `OysterForestDensitySetup.Apply()` is an explicit Scene_World authoring operation. It stores each ordinary stalk's original radius in `OysterStalkVariation`, then assigns deterministic multipliers spanning 0.8–3.0 across original forest trees and placed standalone oyster instances. Specialized `OysterSlenderTree` proportions are excluded. Giants use 1.25 times their stored original radius. Repeated authoring reuses the baseline rather than multiplying the previous result. The ordinary marker's `Multiplier` can be changed in the Inspector; rerun the aligned-tree/vine bakes to publish mesh changes. Standalone instances require the density authoring operation to rebuild their independent near/far meshes and stalk collision; it does not overwrite the four shared prefab assets.

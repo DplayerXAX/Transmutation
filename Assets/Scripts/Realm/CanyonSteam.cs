@@ -143,9 +143,11 @@ public sealed class CanyonSteam : MonoBehaviour
         float ceiling = rimHeight + liftAboveRim;
         if (vents == null) vents = FindObjectsByType<GeothermalVent>(FindObjectsSortMode.None);
         if (lowered.Count > 256) lowered.RemoveWhere(b => b == null);
-        foreach (FireBubble bubble in FindObjectsByType<FireBubble>(FindObjectsSortMode.None))
+        // From the creature registry: a scene-wide search every 0.4 s walks every object of Scene_World (2.4 ms a frame, 2026-12-11).
+        IReadOnlyList<Creature> all = CreatureRegistry.All;
+        for (int i = 0; i < all.Count; i++)
         {
-            if (bubble.gameObject.scene != gameObject.scene) continue;
+            if (!(all[i] is FireBubble bubble) || bubble == null || bubble.gameObject.scene != gameObject.scene) continue;
             Vector3 at = bubble.transform.position;
             if (floorHeight != 0f && at.y < rimHeight && NearSeep(at, 30f) && lowered.Add(bubble))
                 bubble.FallStartWorldY += floorHeight;

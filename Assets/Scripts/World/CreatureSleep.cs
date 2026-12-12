@@ -24,6 +24,10 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
 
     sealed class Entry { public Creature creature; public float nextCheck; }
     [SerializeField, Min(1)] private int checksPerFrame = 32;
+    [Tooltip("Bring a paused creature's body to rest. Without it the body keeps the velocity it was paused with: 278 paused Asura fighters slid on at 2 m/s and physics kept simulating them (2026-12-12).")]
+    [SerializeField] private bool settleBodies = true;
+    /// <summary>Bodies brought to rest since the scene started (diagnostics).</summary>
+    public int BodiesSettled { get; private set; }
     private readonly List<Entry> creatures = new();
     private readonly HashSet<Creature> registered = new();
     private readonly HashSet<Creature> sleeping = new HashSet<Creature>();
@@ -145,13 +149,28 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
                 if (busy || distanceSquared <= beyond * beyond || !creature.SimulationPermitted) continue;
                 CreatureSimulation.DistanceDormant(creature, this, true);
                 sleeping.Add(creature);
+                Settle(creature, rb);
             }
             else if (busy || distanceSquared < within * within)
             {
                 CreatureSimulation.DistanceDormant(creature, this, false);
                 sleeping.Remove(creature);
+                if (rb && !rb.isKinematic) rb.WakeUp();
             }
+            // Something bumped it awake while it is still paused: put it back to rest.
+            else Settle(creature, rb);
         }
+    }
+
+    /// <summary>A paused creature no longer steers itself, so its body should not keep moving either. A fall is never
+    /// paused (see 'busy'), and a body riding a moving frame is left to the frame, which writes its velocity every step.</summary>
+    private void Settle(Creature creature, Rigidbody rb)
+    {
+        if (!settleBodies || !rb || rb.isKinematic || rb.IsSleeping()) return;
+        if (creature.TryGetComponent<MovementFrameMember>(out var member) && member.Frame) return;
+        rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
+        rb.Sleep();
+        BodiesSettled++;
     }
 
     private void OnDisable()
