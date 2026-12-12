@@ -215,3 +215,24 @@ route, climbing B with `HandClimber`, and getting up the exit ramp.
 - The way to the surface (now through area D) and the flat block top are assumptions; the sketch only shows that the cave continues.
 - Plain `MonoBehaviour` generation on the main thread (about a few seconds); it does not use `ProceduralWorld`, so
   the sculpt brushes and erosion do not apply to this block.
+
+## Cave decoration (2026-12-12, Scene_World only)
+
+The cave's meshes are a static copy, so the world's `WorldDecorator` never grew anything on them. `Editor/TutorialCaveDecor`
+runs the same decorator (`PlanPieces`, the inner-world shapes, `MAT_Decor_InnerShell` / `MAT_Decor_InnerGlow`) over the
+69 `Tutorial World Chunk` meshes under `Original underground terrain` and bakes the result: merged meshes per 20 m cell
+in `Assets/Generated/TutorialDecor` (17 MB) and `Assets/Resources/TutorialCaveDecor.prefab`. `TutorialCaveDecorBoot` puts
+the prefab under the tutorial group when the scene loads. Nothing is planned at run time and the scene is not changed;
+`TutorialCaveDecorBoot.Use = false` is the bare cave. Not visible in Edit mode.
+
+- Floors carry only low pieces (pebbles, short shell carpets, small crystals, glow sacs, mushrooms); walls carry
+  tentacle colonies, crystals, creepers and fronds; ceilings carry needle beards, veils, glowing stalks and crystals.
+  No colliders and no shadows. Kept clear: 6 m round the group's origin (the spawn) and 1.2 m round every renderer of
+  the tutorial's contents (signs, creatures, props).
+- Last bake: 1,714 pieces (90 dropped for contents), 522,884 vertices, 74 meshes.
+- Rebake: Unity closed, `-batchmode -executeMethod ForestCanopyGiants.BatchBoth` (also bakes the forest's tall trees;
+  report `Logs/SceneBakes.txt`), or the menu **Tools > Capstone > Tutorial Cave > Bake Cave Decor** with Scene_World
+  open. Densities and sizes are the `Kinds()` list in the tool. Before and after stills of six views:
+  `ArtCaptures/TutorialDecor`.
+- Checked in the Edit-mode stills only. Not checked: walking the cave in Play, and whether a piece hides a sign from
+  some angle. `Scene_Tutorial` gets no decoration (the prefab is in the group's local space of Scene_World).
