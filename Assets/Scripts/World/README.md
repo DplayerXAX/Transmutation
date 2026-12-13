@@ -1202,3 +1202,8 @@ as authored. The existing trees, their vines and the scene are not changed. Not 
 - No occlusion data and almost no static flags: about 60,000 renderers and 370 million triangles in the scene.
 - `MarchingCubesVolume.Update` 5.3 ms a frame, `LightMoth` 2.75 ms and `AfterglowPod` 1.26 ms (both scan for light
   sources on a timer), `BoneMarble` (24 noise samples a pixel with `_Flow` 0: could be a texture).
+
+### Underground tutorial: surface asleep (2026-12-13)
+
+`CreatureSleep` pauses creatures outside the cave, and `FluidNearPlayer` stops the water, while `TutorialSurfaceCull` reports the tutorial sealed; `WorldStreaming.ObjectWoke` tells it what was just switched on. `ErosiveFluidSystem` no longer its actor list (a scene-wide search every second, 25 to 40 ms) while no water flows, and `RealmPopulation` reads
+`CreatureRegistry` instead of three scene-wide searches. See [TutorialCave/README.md](../TutorialCave/README.md).

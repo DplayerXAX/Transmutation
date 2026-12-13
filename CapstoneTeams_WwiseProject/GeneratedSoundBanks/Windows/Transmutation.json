@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5294736A-9C0E-45BF-B3B4-A66EA5C2B922}",
     "Language": "SFX",
-    "Hash": "{202BC453-6747-88DF-3E86-E9DCD4008576}",
+    "Hash": "{1E222540-4A6F-C8C1-6869-54B5CC116EAF}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Transmutation",
     "ShortName": "Transmutation",
     "Path": "Transmutation.bnk",
@@ -84,8 +84,8 @@
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
-      "ShortName": "intro_loop.wav",
-      "CachePath": "AB/{AB605B60-CDEE-13EF-8F06-9B30AF7EC3D3}.wem"
+      "ShortName": "intro_end.wav",
+      "CachePath": "10/{102B9B2D-A7AE-0F1F-124F-A340F307DF0B}.wem"
      },
      {
       "Id": "221012135",
@@ -101,7 +101,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_5.wav",
-      "CachePath": "60/{60DC7F2D-3C26-05D4-D11D-57B321D484B9}.wem"
+      "CachePath": "71/{712B06A4-A389-6723-5546-5F8E68F7554D}.wem"
      },
      {
       "Id": "277055219",
@@ -109,7 +109,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_3.wav",
-      "CachePath": "51/{517A945F-A4B8-8AAE-9947-B98B5B75A4E3}.wem"
+      "CachePath": "18/{18EC29F5-3E87-A1E5-1F4E-BB0B31C7554B}.wem"
      },
      {
       "Id": "306202188",
@@ -117,7 +117,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_1.wav",
-      "CachePath": "65/{65F03AB4-A8BF-36B3-1ED7-E181B79BB075}.wem"
+      "CachePath": "2F/{2F1BE15E-1441-CCFF-6CB9-3733A182EFC8}.wem"
      },
      {
       "Id": "316013940",
@@ -165,7 +165,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_4.wav",
-      "CachePath": "AF/{AF8499BE-F1CB-11DA-91DF-960242B79F0C}.wem"
+      "CachePath": "50/{50ACB08C-AE39-9152-F871-02D84B5A39AB}.wem"
      },
      {
       "Id": "454687851",
@@ -309,7 +309,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_2.wav",
-      "CachePath": "22/{227E6133-CADA-9152-460B-47542797FB75}.wem"
+      "CachePath": "14/{146B5B2B-F9F4-9626-E8A4-568B7BBEA6FD}.wem"
      },
      {
       "Id": "1019235382",
@@ -684,6 +684,20 @@
       ]
      },
      {
+      "Id": "3655176560",
+      "Name": "Play_Tutorial_Outro",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tutorial_Outro",
+      "GUID": "{3704DB78-73B8-4EEB-B440-0D8BC33360C4}",
+      "DurationType": "OneShot",
+      "DurationMin": "5.625",
+      "DurationMax": "5.625",
+      "MediaRefs": [
+       {
+        "Id": "121921526"
+       }
+      ]
+     },
+     {
       "Id": "2542411811",
       "Name": "PlayBGM",
       "ObjectPath": "\\Events\\Default Work Unit\\PlayBGM",
@@ -850,6 +864,6 @@
     ]
    }
   ],
-  "FileHash": "{BFAF4FC6-B913-B93A-F55D-C8D1CB959CAE}"
+  "FileHash": "{F135CE1B-A6ED-3CF1-D155-3891EA2EF472}"
  }
 }

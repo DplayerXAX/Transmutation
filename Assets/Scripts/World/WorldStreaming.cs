@@ -42,6 +42,8 @@ public sealed class WorldStreaming : MonoBehaviour
     }
 
     private static WorldStreaming current;
+    /// <summary>Raised for each object this switches on (TutorialSurfaceCull hides it while the tutorial is sealed).</summary>
+    public static event System.Action<GameObject> ObjectWoke;
     private readonly List<Unit> asleep = new List<Unit>();
     private readonly List<Unit> ready = new List<Unit>();
     private readonly Stopwatch timer = new Stopwatch();
@@ -194,6 +196,7 @@ public sealed class WorldStreaming : MonoBehaviour
             if (unit.target == null) continue;
             double before = timer.Elapsed.TotalMilliseconds;
             unit.target.SetActive(true);
+            ObjectWoke?.Invoke(unit.target);
             groupMs[unit.group] += timer.Elapsed.TotalMilliseconds - before;
         }
     }

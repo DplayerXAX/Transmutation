@@ -14,8 +14,8 @@ Nothing is saved in either scene. See [Audio/README.md](../Audio/README.md) ("Tu
 
 The music route starts `TutorialExitSequence` about 13 m before the tunnel mouth. It takes the controls, walks the
 player up the last stretch of the exit tunnel and times the white fade from the next bar. The choir continues
-through the meteor sequence. When the last piece lands, the choir fades and the world mix comes up during the return
-to play. In the standalone tutorial, the audio handoff starts as control returns during the white fade.
+through the white fade's bar, where `intro_end` takes over and plays whole (2026-12-13). When the last piece lands,
+the world mix comes up during the return to play. In the standalone tutorial, the audio handoff starts as control returns during the white fade.
 Its path is the last three points of `exit_tunnel` in `TutorialHollow.layer.json` plus a point 8 m past the mouth,
 in tutorial metres (`path`): change it when the tunnel moves. Compiled only; not played yet.
 
@@ -238,3 +238,33 @@ the prefab under the tutorial group when the scene loads. Nothing is planned at 
   `ArtCaptures/TutorialDecor`.
 - Checked in the Edit-mode stills only. Not checked: walking the cave in Play, and whether a piece hides a sign from
   some angle. `Scene_Tutorial` gets no decoration (the prefab is in the group's local space of Scene_World).
+
+## Hidden surface while inside (`TutorialSurfaceCull`, 2026-12-13, Scene_World)
+
+Daniel: the tutorial still stuttered now and then; it should run smoothly and look the same. From inside the cave the
+surface cannot be seen, but it was all drawn (about 8,500 draw calls and 14 million triangles at the spawn) and its
+water, creatures and scene searches kept running. `TutorialSurfaceCull` is added at run time beside the tutorial group
+(nothing in the scene). While the main camera is in the tutorial block, below `ceiling` (tutorial +24 m; the highest
+cave ceiling away from the exit is +23.3) and more than `sealBeyond` (52 m) from the exit tunnel's mouth:
+
+- every renderer entirely above +24 m or entirely outside the block is hidden with `forceRenderingOff` (about 39,000).
+  Objects `WorldStreaming` wakes meanwhile are hidden as they wake, and the scene is looked through again 4, 12, 30
+  and 60 s after sealing for things built while the world loads. Only renderers it hid are shown again.
+- the player's own body (FirstPersonBody and its visual root) is never hidden: at the first seal, while the world loads,
+  its parts could still be outside the block, which hid the hands for the whole tutorial (fixed 2026-12-13). Each rescan
+  also shows again anything it hid that has since come inside.
+- `CreatureSleep` pauses creatures outside the cave as if far away; `FluidNearPlayer` stops the surface water as in the
+  dark caves.
+- Within `openWithin` (45 m) of the mouth everything comes back. The straight ramp up to the mouth starts 32 m from
+  it; before that the tunnel turns, so no surface shows.
+
+Measured in the Editor at the spawn (Play mode with the profiler on, so the times are high): draw calls 8,500 to 1,900,
+triangles 14.4 to 2.4 million; frames 100 / 102 / 107 ms with it off against 91 / 90 / 63 ms on, taken in turns.
+Pictures with it on and off at the spawn, chamber 1, chamber 2, the Hollow, the rest room and 46 m from the mouth
+looking up the tunnel show the same scene (only moving creatures and a forming sign differ). Not checked: a whole
+walk-through in a build, and whether some surface shadow reached into the cave (none was seen in those views).
+`TutorialSurfaceCull.Use = false` turns it off for comparisons.
+
+Also found while measuring, outside this folder: `ErosiveFluidSystem` searched the whole scene for creatures every second
+even with no water flowing (spikes of 25 to 40 ms; now only while there is water), and `RealmPopulation` made three
+scene-wide searches every two seconds (up to 24 ms; now reads `CreatureRegistry`).

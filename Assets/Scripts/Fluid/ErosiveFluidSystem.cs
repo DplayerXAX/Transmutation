@@ -165,7 +165,10 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
         {
             float dt = Time.fixedDeltaTime;
             actorRefreshTimer -= dt;
-            if (actorRefreshTimer <= 0f) { RefreshActors(); actorRefreshTimer = 1f; }
+            // The actor list only serves droplets (they ignore creatures' and the player's bodies). With no water in
+            // play it is not refreshed: the scene-wide search cost up to 40 ms a second while the water was stopped
+            // (2026-12-13). It is refreshed in the first step the water flows again, before anything is emitted.
+            if (actorRefreshTimer <= 0f && (active.Count > 0 || AnyEmitting())) { RefreshActors(); actorRefreshTimer = 1f; }
             for (int i = active.Count - 1; i >= 0; i--)
             {
                 ErosiveFluidDroplet droplet = active[i];
@@ -183,6 +186,11 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
             }
             particleTokens = Mathf.Min(12f, particleTokens + dt * 12f);
         }
+    }
+    private bool AnyEmitting()
+    {
+        foreach (ErosiveFluidSource source in sources) if (source != null && source.isActiveAndEnabled && source.Emitting) return true;
+        return false;
     }
     private void RefreshActors()
     {

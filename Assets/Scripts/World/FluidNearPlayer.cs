@@ -55,7 +55,8 @@ public sealed class FluidNearPlayer : MonoBehaviour
         // Never further than the water can be seen.
         float range = Mathf.Min(activeRange, fluid.VisualDistance + 10f);
         bool inRange = running ? nearest < range + margin : nearest < range;
-        SetRunning(inRange && !underground && Time.time >= pausedUntil);
+        // The sealed underground tutorial counts as the caves: the surface water cannot be seen from it.
+        SetRunning(inRange && !underground && !TutorialSurfaceCull.Sealed && Time.time >= pausedUntil);
     }
 
     // A sustained slump with water in play: clear it first, since it is the heaviest thing that can safely go.

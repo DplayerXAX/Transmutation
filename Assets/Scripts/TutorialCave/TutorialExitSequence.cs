@@ -15,8 +15,8 @@ using UnityEngine.UI;
 ///     always clears on the open world.
 ///   - In Scene_World a meteor comes down as the white clears and breaks up over the regions (TutorialMeteor): the
 ///     game keeps the controls a little longer, stands the player still and turns the view to it.
-/// The white keeps its timing from the next bar. At the last meteor landing the choir fades out and
-/// the world mix fades in. Without a meteor that handoff happens when the controls return.
+/// The white keeps its timing from the next bar, where intro_end takes over from the choir (2026-12-13). At the last
+/// meteor landing the world mix fades in. Without a meteor that handoff happens when the controls return.
 /// </summary>
 public sealed class TutorialExitSequence : MonoBehaviour
 {

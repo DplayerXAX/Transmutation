@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5294736A-9C0E-45BF-B3B4-A66EA5C2B922}",
     "Language": "SFX",
-    "Hash": "{AB7F699F-EF56-FFC5-52BD-17BDC3294998}",
+    "Hash": "{1E222540-4A6F-C8C1-6869-54B5CC116EAF}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Transmutation",
     "ShortName": "Transmutation",
     "Path": "Transmutation.bnk",
@@ -80,20 +80,12 @@
       "CachePath": "50/{50FE24C9-FB07-65A8-0E49-5C11D9F1AD25}.wem"
      },
      {
-      "Id": "117650681",
-      "Language": "SFX",
-      "Streaming": "false",
-      "Location": "Memory",
-      "ShortName": "among flowers and bubbles.wav",
-      "CachePath": "C0/{C0C143B5-6F90-0904-ED51-E99FFBD7B747}.wem"
-     },
-     {
       "Id": "121921526",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
-      "ShortName": "intro_loop.wav",
-      "CachePath": "AB/{AB605B60-CDEE-13EF-8F06-9B30AF7EC3D3}.wem"
+      "ShortName": "intro_end.wav",
+      "CachePath": "10/{102B9B2D-A7AE-0F1F-124F-A340F307DF0B}.wem"
      },
      {
       "Id": "221012135",
@@ -109,7 +101,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_5.wav",
-      "CachePath": "60/{60DC7F2D-3C26-05D4-D11D-57B321D484B9}.wem"
+      "CachePath": "71/{712B06A4-A389-6723-5546-5F8E68F7554D}.wem"
      },
      {
       "Id": "277055219",
@@ -117,7 +109,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_3.wav",
-      "CachePath": "51/{517A945F-A4B8-8AAE-9947-B98B5B75A4E3}.wem"
+      "CachePath": "18/{18EC29F5-3E87-A1E5-1F4E-BB0B31C7554B}.wem"
      },
      {
       "Id": "306202188",
@@ -125,7 +117,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_1.wav",
-      "CachePath": "65/{65F03AB4-A8BF-36B3-1ED7-E181B79BB075}.wem"
+      "CachePath": "2F/{2F1BE15E-1441-CCFF-6CB9-3733A182EFC8}.wem"
      },
      {
       "Id": "316013940",
@@ -142,6 +134,14 @@
       "Location": "Memory",
       "ShortName": "bubble_pop.wav",
       "CachePath": "39/{399C02EC-05CE-B5B3-226A-BC4D0F9E9A85}.wem"
+     },
+     {
+      "Id": "423704637",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "among flowers and bubbles_improved.wav",
+      "CachePath": "34/{34E4B786-9091-62D4-AA24-F936D9BE7618}.wem"
      },
      {
       "Id": "427461893",
@@ -165,7 +165,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_4.wav",
-      "CachePath": "AF/{AF8499BE-F1CB-11DA-91DF-960242B79F0C}.wem"
+      "CachePath": "50/{50ACB08C-AE39-9152-F871-02D84B5A39AB}.wem"
      },
      {
       "Id": "454687851",
@@ -309,7 +309,7 @@
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "intro_2.wav",
-      "CachePath": "22/{227E6133-CADA-9152-460B-47542797FB75}.wem"
+      "CachePath": "14/{146B5B2B-F9F4-9626-E8A4-568B7BBEA6FD}.wem"
      },
      {
       "Id": "1019235382",
@@ -684,6 +684,20 @@
       ]
      },
      {
+      "Id": "3655176560",
+      "Name": "Play_Tutorial_Outro",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tutorial_Outro",
+      "GUID": "{3704DB78-73B8-4EEB-B440-0D8BC33360C4}",
+      "DurationType": "OneShot",
+      "DurationMin": "5.625",
+      "DurationMax": "5.625",
+      "MediaRefs": [
+       {
+        "Id": "121921526"
+       }
+      ]
+     },
+     {
       "Id": "2542411811",
       "Name": "PlayBGM",
       "ObjectPath": "\\Events\\Default Work Unit\\PlayBGM",
@@ -703,10 +717,10 @@
         "Id": "115744844"
        },
        {
-        "Id": "117650681"
+        "Id": "221012135"
        },
        {
-        "Id": "221012135"
+        "Id": "423704637"
        },
        {
         "Id": "427461893"
@@ -725,6 +739,9 @@
        },
        {
         "Id": "773018024"
+       },
+       {
+        "Id": "849763107"
        }
       ]
      }
@@ -759,6 +776,12 @@
       "Name": "BGM_island",
       "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_island",
       "GUID": "{256E7AAE-5B28-45E1-904F-C2466B357AF7}"
+     },
+     {
+      "Id": "1422782066",
+      "Name": "BGM_tentacle",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\BGM_tentacle",
+      "GUID": "{16CC9158-B919-4F89-B793-F52122B95D17}"
      },
      {
       "Id": "1544215172",
@@ -841,6 +864,6 @@
     ]
    }
   ],
-  "FileHash": "{8C1D2C64-B7B8-C023-3EF1-3D973C7F0AF3}"
+  "FileHash": "{A360D8B0-EE5B-D793-931A-6A0AA101FEF6}"
  }
 }

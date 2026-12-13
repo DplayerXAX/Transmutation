@@ -129,6 +129,8 @@ public sealed class CreatureSleep : MonoBehaviour, ICreatureRelevancePolicy
             float beyond = (tentacle ? sleepBeyond : otherSleepBeyond) * DistanceScale;
             float within = (tentacle ? wakeWithin : otherWakeWithin) * DistanceScale;
             float distanceSquared = (creature.transform.position - player.position).sqrMagnitude;
+            // From the sealed underground tutorial nothing outside the cave can be seen: pause it as if far away.
+            if (TutorialSurfaceCull.OutsideCave(creature.transform.position)) distanceSquared = float.MaxValue;
             // An offscreen Asura battle can hold targets indefinitely. Let those fighters sleep, but finish an armed fuse.
             bool keepFighting = creature is RollingAsura { Armed: true } ||
                 (!AsuraTerritory.IsFighter(creature) && creature.TryGetComponent<CreatureCombat>(out var combat) && combat.Target != null);

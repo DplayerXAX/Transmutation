@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Tutorial music, played through Wwise (Play_Tutorial). The stems intro_1..5 loop together and
 /// each fades in when its tutorial step is unlocked (they stack up). Finish lets the current loop
-/// end, plays the outro (last 3.75 s of intro_loop), then brings the game music back.
+/// end, plays the outro (intro_end, whole), then brings the game music back.
 ///
 /// The outro is its own event (Play_Tutorial_Outro, 2026-12-09). The playlist would reach the outro by itself after
 /// the loop, but the loop is endless and the Wwise Break action does not end it (tried in Play: nothing happened).
@@ -31,7 +31,7 @@ public sealed class TutorialMusic : MonoBehaviour
     [Min(0f)] [SerializeField] private float fadeSeconds = 2f;
     [Tooltip("How fast the stems go quiet when the outro takes over (the outro carries their ring-out).")]
     [Range(0f, 0.5f)] [SerializeField] private float handOverSeconds = 0.06f;
-    [Tooltip("Longest wait after Finish (one loop of the stems is 12.5 s, the outro 3.75 s). If the outro has not " +
+    [Tooltip("Longest wait after Finish (one loop of the stems is 14.375 s, the outro intro_end 5.625 s). If the outro has not " +
              "ended by then, the tutorial music fades out and the game music starts anyway.")]
     [Min(1f)] [SerializeField] private float finishTimeout = 20f;
     [Tooltip("One bar of the stems in seconds (96 BPM, four beats). Finish(true) hands over on the next one.")]
@@ -53,6 +53,7 @@ public sealed class TutorialMusic : MonoBehaviour
     private bool onBar;
     private int barTarget;
     private bool exitMix;
+    private bool mainStarted;
 
     public bool Playing => playing;
     public bool Finishing => finishing;
@@ -112,6 +113,7 @@ public sealed class TutorialMusic : MonoBehaviour
         playing = true;
         finishing = false;
         outro = false;
+        mainStarted = false;
     }
 
     /// <summary>Unlocks tutorial steps 1..stage: their stems fade in (0 = all silent).</summary>
@@ -147,7 +149,9 @@ public sealed class TutorialMusic : MonoBehaviour
         if (!exitMix) return;
         exitMix = false;
         AudioManager.Instance?.FadeTutorialWorldMix(1f, seconds);
-        if (playing) End(seconds);
+        // intro_end is never cut: the world music comes in under it and the outro rings out on its own.
+        if (outro) StartMainMusic();
+        else if (playing) End(seconds);
         else StartMainMusic();
     }
 
@@ -222,15 +226,32 @@ public sealed class TutorialMusic : MonoBehaviour
         if (left <= lead || cameRound) ReachFinishPoint();
     }
 
+    // The exit walk's bar cue is also where the outro (intro_end, played whole) takes over from the choir.
     private void ReachFinishPoint()
     {
         if (exitMix) ExitCueStartedAt = Time.unscaledTime;
-        else StartOutro();
+        StartOutro();
+    }
+
+    // The outro plays on an object of its own. Tutorial_Outro sits inside the Tutorial playlist, so stopping the stems' event
+    // on this object stopped the outro with it: it ended 0.05 s after it was posted and was never heard (2026-12-13).
+    private GameObject outroEmitter;
+    private GameObject OutroEmitter
+    {
+        get
+        {
+            if (outroEmitter == null)
+            {
+                outroEmitter = new GameObject("Tutorial outro (runtime)");
+                outroEmitter.transform.SetParent(transform, false);
+            }
+            return outroEmitter;
+        }
     }
 
     private void StartOutro()
     {
-        uint id = AkUnitySoundEngine.PostEvent(outroEvent, gameObject, (uint)AkCallbackType.AK_EndOfEvent, OnOutroEnd, null);
+        uint id = AkUnitySoundEngine.PostEvent(outroEvent, OutroEmitter, (uint)AkCallbackType.AK_EndOfEvent, OnOutroEnd, null);
         if (id == AkUnitySoundEngine.AK_INVALID_PLAYING_ID)
         {
             Debug.LogWarning($"[Audio] Wwise could not post '{outroEvent}' (is it in the loaded SoundBank?). " +
@@ -254,7 +275,7 @@ public sealed class TutorialMusic : MonoBehaviour
         int ms = Mathf.RoundToInt(seconds * 1000f);
         AkUnitySoundEngine.ExecuteActionOnEvent(tutorialEvent, AkActionOnEventType.AkActionOnEventType_Stop, gameObject, ms);
         if (outro)
-            AkUnitySoundEngine.ExecuteActionOnEvent(outroEvent, AkActionOnEventType.AkActionOnEventType_Stop, gameObject, ms);
+            AkUnitySoundEngine.ExecuteActionOnEvent(outroEvent, AkActionOnEventType.AkActionOnEventType_Stop, OutroEmitter, ms);
         Ended();
     }
 
@@ -267,7 +288,7 @@ public sealed class TutorialMusic : MonoBehaviour
 
     private void OnOutroEnd(object cookie, AkCallbackType type, AkCallbackInfo info)
     {
-        // The outro is 3.75 s long: a much shorter time here means the event ran but played nothing.
+        // The outro is 5.625 s long: a much shorter time here means the event ran but played nothing.
         if (playing && outro) Debug.Log($"[Audio] Tutorial music: outro ended {Time.unscaledTime - OutroStartedAt:0.00} s after it was posted.", this);
         if (playing && outro) Ended();
     }
@@ -278,11 +299,13 @@ public sealed class TutorialMusic : MonoBehaviour
         finishing = false;
         outro = false;
         unlocked = 0;
-        if (!exitMix) StartMainMusic();
+        if (!exitMix && !mainStarted) StartMainMusic();
     }
 
     private void StartMainMusic()
     {
+        if (mainStarted) return;
+        mainStarted = true;
         AudioManager.HoldStartMusic = false;
         if (!string.IsNullOrEmpty(mainMusicEvent)) AudioManager.PostEvent(mainMusicEvent);
     }

@@ -2236,7 +2236,7 @@
 					<ChildrenList>
 						<MusicSegment Name="Tutorial_Stems" ID="{8AF19954-67AE-417F-87F8-A1CE2E6943E8}" ShortID="360614893">
 							<PropertyList>
-								<Property Name="EndPosition" Type="Real64" Value="12500"/>
+								<Property Name="EndPosition" Type="Real64" Value="14375"/>
 							</PropertyList>
 							<ReferenceList>
 								<Reference Name="Conversion">
@@ -2313,7 +2313,7 @@
 													<ObjectList Name="Clips">
 														<MusicClip Name="intro_1" ID="{1DD53999-F382-4CB1-BAD5-A28BFAD8F360}">
 															<PropertyList>
-																<Property Name="EndTrimOffset" Type="Real64" Value="12500"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="14375"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
@@ -2391,7 +2391,7 @@
 													<ObjectList Name="Clips">
 														<MusicClip Name="intro_2" ID="{5B1E6EE0-92F8-4B8F-AF58-B40C374EFD9A}">
 															<PropertyList>
-																<Property Name="EndTrimOffset" Type="Real64" Value="12500"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="14375"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
@@ -2469,7 +2469,7 @@
 													<ObjectList Name="Clips">
 														<MusicClip Name="intro_3" ID="{7B1231EF-AB40-4095-830F-459FFB5422FE}">
 															<PropertyList>
-																<Property Name="EndTrimOffset" Type="Real64" Value="12500"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="14375"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
@@ -2531,7 +2531,7 @@
 																	</Point>
 																	<Point>
 																		<XPos>100</XPos>
-																		<YPos>-4</YPos>
+																		<YPos>-7</YPos>
 																		<Flags>37</Flags>
 																	</Point>
 																</PointList>
@@ -2547,7 +2547,7 @@
 													<ObjectList Name="Clips">
 														<MusicClip Name="intro_4" ID="{B39430F6-CDDA-4E50-9318-07DDBBF05F86}">
 															<PropertyList>
-																<Property Name="EndTrimOffset" Type="Real64" Value="12500"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="14375"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
@@ -2625,7 +2625,7 @@
 													<ObjectList Name="Clips">
 														<MusicClip Name="intro_5" ID="{84E1E0A5-EB6A-4EE7-9622-A3F0D6588734}">
 															<PropertyList>
-																<Property Name="EndTrimOffset" Type="Real64" Value="12500"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="14375"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
@@ -2644,7 +2644,7 @@
 									<MusicCue Name="Exit Cue" ID="{2B4DB0EC-DA0C-49FD-B3AC-3784BB60FD87}">
 										<PropertyList>
 											<Property Name="CueType" Type="int16" Value="1"/>
-											<Property Name="TimeMs" Type="Real64" Value="12500"/>
+											<Property Name="TimeMs" Type="Real64" Value="14375"/>
 										</PropertyList>
 									</MusicCue>
 								</ObjectList>
@@ -2652,7 +2652,7 @@
 						</MusicSegment>
 						<MusicSegment Name="Tutorial_Outro" ID="{D584B6F1-0D51-418B-9DC8-26552102F26F}" ShortID="532021400">
 							<PropertyList>
-								<Property Name="EndPosition" Type="Real64" Value="16250"/>
+								<Property Name="EndPosition" Type="Real64" Value="5625"/>
 							</PropertyList>
 							<ReferenceList>
 								<Reference Name="Conversion">
@@ -2680,9 +2680,9 @@
 										</Reference>
 									</ReferenceList>
 									<ChildrenList>
-										<AudioFileSource Name="intro_loop" ID="{DF899909-CAEC-4D24-AF39-DA3643C08B5B}">
+										<AudioFileSource Name="intro_end" ID="{DF899909-CAEC-4D24-AF39-DA3643C08B5B}">
 											<Language>SFX</Language>
-											<AudioFile>intro_loop.wav</AudioFile>
+											<AudioFile>intro_end.wav</AudioFile>
 											<MediaIDList>
 												<MediaID ID="121921526"/>
 											</MediaIDList>
@@ -2693,14 +2693,13 @@
 											<MusicTrackSequence Name="" ID="{2CC43015-742F-4AEC-83EF-693973C9FEB7}">
 												<ObjectLists>
 													<ObjectList Name="Clips">
-														<MusicClip Name="intro_loop" ID="{4E4616F8-7D94-4616-BE78-EF973F6C3D72}">
+														<MusicClip Name="intro_end" ID="{4E4616F8-7D94-4616-BE78-EF973F6C3D72}">
 															<PropertyList>
-																<Property Name="BeginTrimOffset" Type="Real64" Value="12500"/>
-																<Property Name="EndTrimOffset" Type="Real64" Value="16250"/>
+																<Property Name="EndTrimOffset" Type="Real64" Value="5625"/>
 																<Property Name="FadeInMode" Type="int16" Value="0"/>
 																<Property Name="FadeOutMode" Type="int16" Value="0"/>
 															</PropertyList>
-															<AudioSourceRef Name="intro_loop" ID="{DF899909-CAEC-4D24-AF39-DA3643C08B5B}"/>
+															<AudioSourceRef Name="intro_end" ID="{DF899909-CAEC-4D24-AF39-DA3643C08B5B}"/>
 														</MusicClip>
 													</ObjectList>
 												</ObjectLists>
@@ -2711,15 +2710,11 @@
 							</ChildrenList>
 							<ObjectLists>
 								<ObjectList Name="Cues">
-									<MusicCue Name="Entry Cue" ID="{803A56FE-A9D0-4671-9DE9-C1BD4BEE0E71}">
-										<PropertyList>
-											<Property Name="TimeMs" Type="Real64" Value="12500"/>
-										</PropertyList>
-									</MusicCue>
+									<MusicCue Name="Entry Cue" ID="{803A56FE-A9D0-4671-9DE9-C1BD4BEE0E71}"/>
 									<MusicCue Name="Exit Cue" ID="{E451EA86-C38A-418D-A0C2-7DAC98CE1365}">
 										<PropertyList>
 											<Property Name="CueType" Type="int16" Value="1"/>
-											<Property Name="TimeMs" Type="Real64" Value="16250"/>
+											<Property Name="TimeMs" Type="Real64" Value="5625"/>
 										</PropertyList>
 									</MusicCue>
 								</ObjectList>
