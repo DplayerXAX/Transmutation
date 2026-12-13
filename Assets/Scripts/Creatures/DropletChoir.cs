@@ -143,6 +143,9 @@ public sealed class DropletChoir : MonoBehaviour
     private bool ephemeral, vanishing;
     private string ephemeralKey;
     private float appearTime, vanishTime;
+    private float gatherSpeed = 1f;
+
+    internal float GatherSpeed => phase == Phase.Gather ? gatherSpeed : 1f;
 
     /// <summary>True for a choir made by Summon: it writes one glyph, then evaporates and removes itself.</summary>
     public bool IsSummoned => ephemeral;
@@ -180,10 +183,11 @@ public sealed class DropletChoir : MonoBehaviour
     /// facing (readerYaw = the way a reader looks while reading it) and does not turn to the viewer. Dense
     /// like a title, so its creatures flow into solid strokes. It holds until Release(), then scatters and
     /// evaporates. Creature count comes from the glyph's stroke length; with alsoFits (a glyph the sign will later
-    /// change into with Show), from the longer of the two, so either can be written in full.
+    /// change into with Show), from the longer of the two, so either can be written in full. Gather speed scales
+    /// condensation and writing, including when the sign changes glyph.
     /// </summary>
     public static DropletChoir SummonSign(Vector3 centre, float readerYaw, string key, MonoBehaviour source, Material material,
-        float height, float signSpacing = 0.045f, float diameter = 0.06f, string alsoFits = null)
+        float height, float signSpacing = 0.045f, float diameter = 0.06f, string alsoFits = null, float gatherSpeed = 1f)
     {
         int needed = 0;
         float width = 0f;
@@ -227,6 +231,7 @@ public sealed class DropletChoir : MonoBehaviour
         choir.noticeRadius = 0f;
         choir.writeDuration = 2.6f;
         choir.travelTime = 1.6f;
+        choir.gatherSpeed = Mathf.Max(0.01f, gatherSpeed);
         choir.maxSpeed = 5f;
         choir.smoothTimeRange = new Vector2(0.4f, 0.8f);
         float cloud = Mathf.Max(1f, width * 0.5f); // the cloud is not turned with the sign
@@ -314,7 +319,7 @@ public sealed class DropletChoir : MonoBehaviour
     /// <summary>Fades summoned droplets in (staggered, condensing out of the air) and out again.</summary>
     private void UpdatePresence(float dt)
     {
-        appearTime += dt;
+        appearTime += dt * gatherSpeed;
         if (vanishing) vanishTime += dt;
         if (viewLocked) { UpdateScreenPresence(dt); return; }
         for (int i = 0; i < singers.Length; i++)
@@ -483,13 +488,14 @@ public sealed class DropletChoir : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f || singers.Length == 0) return;
-        phaseTime += dt;
+        float gatherDt = dt * GatherSpeed;
+        phaseTime += gatherDt;
         StepPhase();
         if (ephemeral) UpdatePresence(dt);
 
         if (viewLocked) PlaceUnderTopBorder(); // follows field-of-view changes (sprinting, zoom)
         bool forming = phase == Phase.Gather || phase == Phase.Hold;
-        formAmount = Mathf.MoveTowards(formAmount, forming ? 1f : 0f, dt / Mathf.Max(0.1f, travelTime));
+        formAmount = Mathf.MoveTowards(formAmount, forming ? 1f : 0f, gatherDt / Mathf.Max(0.1f, travelTime));
         // A screen title is a child of the camera and needs no turning; others face the viewer slowly.
         if (forming && !viewLocked && faceViewer && viewer != null)
             yaw = Mathf.SmoothDampAngle(yaw, FacingYaw(yaw), ref yawVelocity, turnSmoothTime, 40f, dt);
@@ -510,7 +516,7 @@ public sealed class DropletChoir : MonoBehaviour
             // the droplet's turn comes, and is eased below, so the start and finish are both gentle.
             if (s.inGlyph && forming)
             {
-                if (phaseTime >= s.order * writeDuration || phase == Phase.Hold) s.weight = Mathf.Min(1f, s.weight + dt / travelTime);
+                if (phaseTime >= s.order * writeDuration || phase == Phase.Hold) s.weight = Mathf.Min(1f, s.weight + gatherDt / travelTime);
             }
             else if (phase != Phase.Disperse || phaseTime >= (1f - s.order) * writeDuration * 0.6f)
                 s.weight = Mathf.Max(0f, s.weight - dt / travelTime);

@@ -107,7 +107,8 @@ public sealed class GlyphDroplet : Creature
             goal = transform.position;
         }
         if (!hasGoal) goal = transform.position;
-        Vector3 next = Vector3.SmoothDamp(transform.position, goal, ref velocity, smoothTime, maxSpeed, deltaTime);
+        float motionDt = Choir != null ? deltaTime * Choir.GatherSpeed : deltaTime;
+        Vector3 next = Vector3.SmoothDamp(transform.position, goal, ref velocity, smoothTime, maxSpeed, motionDt);
         MoveCreature(next - transform.position);
         UpdateBead(deltaTime);
     }

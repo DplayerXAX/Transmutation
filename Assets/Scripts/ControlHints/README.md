@@ -2,7 +2,7 @@
 
 The game's only on-screen teaching of controls, made the same way as region titles: droplet creatures write the
 hint. Unlike a region title (fixed to the camera), a hint is a **sign standing in the world**: it stays where it was
-written and does not turn to follow the view. Used in `Scene_Tutorial` (see [TutorialCave/README.md](../TutorialCave/README.md)).
+written and does not turn to follow the view. Used in `Scene_World` and `Scene_Tutorial` (see [TutorialCave/README.md](../TutorialCave/README.md)).
 
 ## The pattern for every tutorial hint
 
@@ -29,6 +29,9 @@ Scene_Tutorial's hint zones are instances of this prefab (made by `ControlHintSe
   0.5 s), each of its hints is written at its own spot by `DropletChoir.SummonSign`. When the player leaves, the
   signs scatter and evaporate. With `triggerOnce` (on by default, and on for every tutorial sign) a sign is written
   only the first time; coming back does not write it again. Turn it off to have it written on every entry.
+- In `Scene_World`, droplets condense and gather at twice the usual speed. Each glyph reaches Hold about 2.35 s
+  after writing starts, including when an existing sign changes glyph. The zone's `settleTime` and the glyph's
+  hold timers still use their authored values.
 - A hint's `dismissOn` makes it go away for good once the player has done that action, at any time in this session
   (inside the zone or not):
   - `PickUpOrThrow`: the player has carried something (`PlayerCreatureCarrier.CarriedCreature`). A throw always
