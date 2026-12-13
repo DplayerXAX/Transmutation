@@ -681,11 +681,12 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void ReadMovementInput()
     {
         Keyboard keyboard = Keyboard.current;
-        if (ThoughtJournal.IsOpen)
+        if (ThoughtJournal.IsOpen || WorldDebugMenu.BlocksPlayerInput)
         {
             // Thinking: stand still and keep what was typed out of movement.
             horizontalInput = verticalInput = 0f;
             jumpHeld = false;
+            jumpPressedAt = float.MinValue;
             return;
         }
         if (keyboard == null)
@@ -775,7 +776,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void ReadCameraInput()
     {
         FollowFrameYaw();
-        if (ThoughtJournal.IsOpen || Mouse.current == null || orientation == null || cameraHolder == null)
+        if (ThoughtJournal.IsOpen || WorldDebugMenu.BlocksPlayerInput || Mouse.current == null || orientation == null || cameraHolder == null)
             return;
 
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();
@@ -804,6 +805,24 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     /// Update (a rewind, a scripted pull): without it the view trails one frame behind and sees the body from outside.
     /// </summary>
     public void SnapCameraToEye() => FollowCameraPosition();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void TeleportForDebug(Vector3 position, float yaw)
+    {
+        GetComponent<MovementFrameMember>()?.Leave();
+        BeginSkateLaunch();
+        lastRideOwner = null;
+        lastRideVelocity = windVelocity = velocityBeforePhysics = Vector3.zero;
+        horizontalInput = verticalInput = 0f;
+        jumpHeld = false;
+        jumpPressedAt = float.MinValue;
+        rb.position = position;
+        transform.position = position;
+        rb.linearVelocity = rb.angularVelocity = Vector3.zero;
+        SetLook(yaw, 0f);
+        SnapCameraToEye();
+    }
+#endif
 
     private void StateHandler()
     {

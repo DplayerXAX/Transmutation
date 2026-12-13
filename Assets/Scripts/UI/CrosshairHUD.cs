@@ -153,7 +153,7 @@ public sealed class CrosshairHUD : MonoBehaviour
         Mode mode = Choose(out bool active, out bool valid);
         if (!actionCuesVisible && mode != Mode.Hidden) mode = Mode.Idle;
         // Thinking in the journal: no aim marks over the slab.
-        if (ThoughtJournal.IsOpen) mode = Mode.Hidden;
+        if (ThoughtJournal.IsOpen || WorldDebugMenu.IsOpen) mode = Mode.Hidden;
         CurrentMode = mode.ToString();
         // Target shape for each mode.
         float r = 0f, len = 0f, count = 0f, rot = 0f, size = 4f, a = 1f;

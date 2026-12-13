@@ -6,8 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The way out of the underground tutorial (Daniel, 2026-12-10): near the top of the exit ramp the game takes the
-/// controls, walks the player on up the tunnel, the tutorial music goes into its ending on the next bar, the screen
-/// goes white on the ending's last hit, and the player gets the controls back outside as the white clears.
+/// controls, walks the player up the tunnel, and fades the sound down to the tutorial choir.
 ///   - Started by TutorialMusicRoute when the player reaches the top stretch of the ramp; added at run time, nothing
 ///     of it is in a scene.
 ///   - The walk follows the tunnel's centre line (the last points of "exit_tunnel" in TutorialHollow.layer.json, in
@@ -16,8 +15,8 @@ using UnityEngine.UI;
 ///     always clears on the open world.
 ///   - In Scene_World a meteor comes down as the white clears and breaks up over the regions (TutorialMeteor): the
 ///     game keeps the controls a little longer, stands the player still and turns the view to it.
-/// Timing comes from the music: the white is tied to the moment the outro starts (TutorialMusic.OutroStartedAt). If
-/// the outro does not start within a loop's bar plus a margin, the white comes anyway.
+/// The white keeps its timing from the next bar. At the last meteor landing the choir fades out and
+/// the world mix fades in. Without a meteor that handoff happens when the controls return.
 /// </summary>
 public sealed class TutorialExitSequence : MonoBehaviour
 {
@@ -30,14 +29,18 @@ public sealed class TutorialExitSequence : MonoBehaviour
     public float mouthAlong = 19f;
     [Tooltip("Walking pace while the game has the controls (the player's own walk is 7).")]
     [Min(0.5f)] public float walkSpeed = 4f;
-    [Tooltip("Seconds into the outro at which the screen is fully white (its last hit is at 1.9).")]
+    [Tooltip("Seconds after the next-bar cue at which the screen is fully white.")]
     public float whiteAt = 1.9f;
     [Min(0.05f)] public float whiteIn = 0.45f;
     [Tooltip("Seconds the screen stays white.")]
     [Min(0f)] public float whiteHold = 0.55f;
     [Min(0.05f)] public float whiteOut = 1.3f;
-    [Tooltip("Longest wait for the outro to start before the white comes anyway (a bar is 2.5 s).")]
+    [Tooltip("Longest wait for the next-bar cue before the white comes anyway (a bar is 2.5 s).")]
     public float outroWait = 3.2f;
+    [Tooltip("Seconds to fade the accompaniment and game sounds down as the exit walk starts.")]
+    [Min(0f)] public float choirIsolationSeconds = 2.2f;
+    [Tooltip("Seconds to fade out the choir and bring up the world mix at the last meteor landing.")]
+    [Min(0f)] public float worldCrossfadeSeconds = 3f;
     [Tooltip("Scene_World only: a meteor comes down as the white clears and its pieces fall on the regions.")]
     public bool meteor = true;
     [Tooltip("The meteor is shown as a short film with its own camera and black bars. Off: seen from where the player stands.")]
@@ -52,6 +55,7 @@ public sealed class TutorialExitSequence : MonoBehaviour
     private Transform frame;
     private SmoothFirstPersonController controller;
     private TutorialMusic music;
+    private bool choirMix;
     private Func<Rigidbody, bool> step;
     private bool steering;
     private float lookYaw, lookPitch;
@@ -87,20 +91,24 @@ public sealed class TutorialExitSequence : MonoBehaviour
         lookYaw = controller.LookYaw;
         lookPitch = controller.LookPitch;
         steering = true;
-        if (music != null) music.Finish(true);
+        choirMix = music != null && music.BeginExitMix(choirIsolationSeconds);
+        if (!choirMix && music != null) music.Finish(true);
 
-        // Walk until the outro starts (the next bar of the loop), or give up waiting.
+        // Walk until the next bar (or the fallback outro starts), or give up waiting.
         float waited = 0f;
-        while (music != null && music.Playing && !music.InOutro && waited < outroWait)
+        while (music != null && music.Playing && MusicCueAt() < 0f && waited < outroWait)
         {
             waited += Time.unscaledDeltaTime;
             yield return null;
         }
-        bool withOutro = music != null && music.InOutro;
-        if (!withOutro) Debug.LogWarning("[Tutorial] Exit sequence: the music's outro did not start; the white comes without it.", this);
-        float start = withOutro ? music.OutroStartedAt : Time.unscaledTime - Mathf.Max(0f, whiteAt - whiteIn);
+        float start = MusicCueAt();
+        if (start < 0f)
+        {
+            Debug.LogWarning("[Tutorial] Exit sequence: the music cue did not arrive; starting the white fade.", this);
+            start = Time.unscaledTime - Mathf.Max(0f, whiteAt - whiteIn);
+        }
 
-        // White in, so that it is full on the outro's last hit.
+        // Keep the white fade on the same beat as the previous outro.
         float fullAt = start + whiteAt;
         while (Time.unscaledTime < fullAt)
         {
@@ -124,7 +132,11 @@ public sealed class TutorialExitSequence : MonoBehaviour
         {
             float t = Mathf.InverseLerp(clearAt, clearedAt, Time.unscaledTime);
             SetWhite(1f - t * t * (3f - 2f * t));
-            if (t > 0.4f && falling == null) Release();
+            if (t > 0.4f && falling == null)
+            {
+                Release();
+                HandoffAudio();
+            }
             yield return null;
         }
         SetWhite(0f);
@@ -132,8 +144,13 @@ public sealed class TutorialExitSequence : MonoBehaviour
         {
             state = "meteor";
             float giveUp = Time.unscaledTime + 14f;
-            while (falling != null && Time.unscaledTime < giveUp && !(falling.Shots ? falling.ShotsDone
-                : falling.Split && Time.unscaledTime >= falling.SplitAt + watchAfterSplit)) yield return null;
+            while (falling != null && Time.unscaledTime < giveUp && !falling.ShotsDone)
+            {
+                if (falling.AllPiecesLanded) HandoffAudio();
+                if (!falling.Shots && falling.Split && Time.unscaledTime >= falling.SplitAt + watchAfterSplit) Release();
+                yield return null;
+            }
+            HandoffAudio();
             if (falling != null && falling.InShots)
             {
                 // The cut back to the player's own eyes is hidden under a short white.
@@ -147,8 +164,23 @@ public sealed class TutorialExitSequence : MonoBehaviour
         Finish();
     }
 
+    private float MusicCueAt()
+    {
+        if (music == null) return -1f;
+        if (choirMix) return music.ExitCueStartedAt;
+        return music.InOutro ? music.OutroStartedAt : -1f;
+    }
+
+    private void HandoffAudio()
+    {
+        if (!choirMix) return;
+        choirMix = false;
+        if (music != null) music.EndExitMix(worldCrossfadeSeconds);
+    }
+
     private void Finish()
     {
+        HandoffAudio();
         Release();
         if (falling != null) falling.EndShots();
         falling = null;
@@ -160,7 +192,9 @@ public sealed class TutorialExitSequence : MonoBehaviour
 
     private void OnDisable()
     {
-        if (Running) Finish();
+        if (!Running) return;
+        StopAllCoroutines();
+        Finish();
     }
 
     private void Release()

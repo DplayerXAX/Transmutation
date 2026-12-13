@@ -54,6 +54,10 @@ Final wider-layout check: 11 authored nodes. At approximately 47 seconds, two ne
 
 ## Coverage overlay
 
+In `Scene_World`, **F8** opens the [World Debug menu](../Assets/Scripts/World/README.md#f8-world-debug-menu)
+and displays coverage for both Asura regions. The menu has a **Territory** toggle and an **Asura** teleport to
+the full-scale Basilt battlefield.
+
 Off by default. In Play mode, press **F8**, use the top-right **Territory: OFF/ON** button (when the cursor is available), or toggle **Show Coverage** on the `AsuraTerritoryOverlay` component. Gold is Light coverage, purple Dark, ivory overlapping claims, and grey unclaimed sampled ground. The overlay is depth-tested and follows separate ground/vine surface samples; it does not render a solid spherical claim through empty air. Assign **Focus Linkage** in the Inspector to inspect a single connected linkage. Forming and disconnected nodes do not claim coverage.
 
 The overlay includes baked unclaimed surfaces that may be unreachable from either current network; grey does not promise a location can currently be colonized. Side growth still requires a reachable link, spacing, sustained local friendly support, and available population/node budgets. No territory is granted solely by showing the overlay.

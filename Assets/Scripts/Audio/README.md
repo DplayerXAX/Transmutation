@@ -174,8 +174,8 @@ it). `Transmutation.txt` and `Transmutation.json` beside the banks do not list t
 from Wwise should give the same result and replaces these edits; if the generated bank lacks `Play_Tutorial_Outro`,
 the log says so and the tutorial music ends with a fade instead of the outro.
 
-**Along the underground tutorial** (`TutorialMusicRoute`, 2026-12-09, Daniel: the five stems come in as the player
-gets on, the combined ending on walking out of the cave, then the normal music and its region changes). Nothing to
+**Along the underground tutorial** (`TutorialMusicRoute`): five stems come in as the player progresses. The exit
+isolates the choir before fading in world audio. Nothing to
 place: `SceneAudioBoot` adds "Tutorial music (runtime)" in Scene_World (at the place and turn of the group
 "Underground Tutorial — Forest exit") and in the standalone `Scene_Tutorial` (at the origin; that scene also gets the
 Wwise init, `AudioManager`, listener and footsteps this way, so the music can be tried without loading the world).
@@ -190,24 +190,21 @@ Wwise init, `AudioManager`, listener and footsteps this way, so the music can be
   | 2 | the east half of chamber 1 (x over 12), up to the foot of the cliff |
   | 3 | chamber 2: the top of the cliff (x over 34, above +4.5) |
   | 4 | the Hollow: the last stretch of the approach tunnel (z under -46), the overlook and the cavern |
-  | 5 | the exit ledge D6 (x under -29.5, above +2), the exit tunnel and the rest room |
+  | 5 (choir) | the exit ledge D6 (x under -29.5, above +2), the exit tunnel and the rest room |
 
-- Leaving (2026-12-10, Daniel: take the controls near the exit, walk the player on, white on the ending's climax,
-  then the game): near the top of the exit ramp (x under -30 and above +25.5, about 13 m before the tunnel mouth)
-  `TutorialExitSequence` (in `Scripts/TutorialCave`) starts:
+- Near the top of the exit ramp (x under -30 and above +25.5, about 13 m before the tunnel mouth),
+  `TutorialExitSequence` starts.
   - the game takes the controls (the controller's `ExternalMotion` hook; the view is turned along the tunnel and the
     mouse does nothing) and walks the player up the tunnel's centre line at 4 m/s;
-  - `Finish(true)` is sent: the outro starts on the loop's next bar line (a bar is 2.5 s, `barSeconds`), not at
-    the loop's end, so it comes within 2.5 s;
-  - the screen is fully white 1.9 s into the outro (its last hit), stays white 0.55 s and clears over 1.3 s, which
-    is where the 3.75 s outro ends and `PlayBGM` starts. Under the white a player who has not reached the open air
-    is put on the ground 8 m past the tunnel mouth; the controls come back while the white clears.
-  - If the outro does not start within 3.2 s the white comes anyway, and the console says so.
-  Without a player controller `Finish()` is sent as before (the outro after the running loop). If the outro has not
-  ended 20 s after `Finish` (`finishTimeout`), the stems fade out and `PlayBGM` starts anyway.
-- What happened is written to the console, one line each: the route reaching the exit ramp, `Finish`, the outro
-  being posted (with the loop's position), the outro's end (with the seconds it lasted: much less than 3.75 means the
-  event ran but played nothing), and the exit sequence's start, any move under the white, and end.
+  - over `choirIsolationSeconds` (2.2 s), stems 1–4 and Wwise sounds posted by `AudioManager` fade down. Stem 5
+    (`intro_5.wav`, controlled by `exitChoirParameter`) stays on the running loop. The next bar cues the white fade.
+    If the bar cue does not arrive within 3.2 s, the white fade starts anyway.
+  - At the final meteor landing, `PlayBGM` starts and the world mix rises while the choir fades over
+    `worldCrossfadeSeconds` (3 s). When there is no meteor, this happens as control returns.
+  - An exit without a controller still calls `Finish()` and plays the full outro after the running loop. If the
+    outro exceeds `finishTimeout` (20 s), the tutorial music fades and `PlayBGM` starts.
+- To verify the mix, walk up the exit ramp in `Scene_World`, listen for the footsteps and accompaniment fading
+  around the choir, then listen as the last meteor fragment lands and the camera cuts back to the player.
 - A player who leaves the tutorial block some other way (a teleport) gets `End()`: no outro, the game music at once.
   A player who does not start inside the block, or a game not on Wwise, gets `PlayBGM` at once as before.
 - Played once by Daniel (2026-12-09) with the first version: the stems came in, the outro did not (Break, see above).

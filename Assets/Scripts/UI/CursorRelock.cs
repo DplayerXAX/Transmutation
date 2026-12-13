@@ -47,7 +47,8 @@ public sealed class CursorRelock : MonoBehaviour
         if (!Application.isFocused) { hadFocus = false; return; }
         if (!hadFocus) { hadFocus = true; refocusFrames = 2; }
 
-        bool wantLocked = !skipScene && player != null && player.isActiveAndEnabled && !ThoughtJournal.IsOpen;
+        bool wantLocked = !skipScene && player != null && player.isActiveAndEnabled && !ThoughtJournal.IsOpen &&
+                          !WorldDebugMenu.BlocksPlayerInput;
         if (!wantLocked) return;
         bool loose = Cursor.lockState != CursorLockMode.Locked || Cursor.visible;
         Mouse mouse = Mouse.current;

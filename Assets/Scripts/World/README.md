@@ -3,6 +3,27 @@
 How the generated world looks: the lit line shading on the ground, procedural decorations, pickable cave
 fruit and flowers, and the skybox. The terrain shape itself is in `Scripts/MarchingCubes`.
 
+## F8 world debug menu
+
+In `Scene_World` Play mode and development builds, **F8** opens the debug panel and shows Asura territory
+coverage. The **Territory** button toggles coverage for both the Basilt battlefield and the tower ruins.
+**F8** or **Esc** closes the panel. Gameplay input is blocked while using the panel, and the world keeps running.
+
+| Button | Destination |
+| --- | --- |
+| Tutorial Start | The first underground chamber, facing east along the tutorial |
+| Forest | The surface clearing just past the tutorial exit |
+| Sky Island | The central crystal mining island |
+| Asura | The central shelf of the full-scale Basilt battlefield |
+| Mushroom | The floor of the Mushroom Basin |
+| Bubble | The bubble-lily flower field |
+| Structures | The street outside the Gate tower in the northwest ruins city |
+
+Choose a destination during normal first-person movement. The menu checks for clear ground near each landing
+point and closes after a successful jump. Teleporting moves the player in the current run and preserves tutorial
+progress, carried creatures and world state. To verify, open the panel in Play, toggle coverage, then try each
+destination and check that the cursor and controls return. No scene setup is needed.
+
 ## Basilt west of World
 
 `Scene_World` includes a full-scale copy of `Scene Basilt` beyond the west ridge. Follow the ravine west from around

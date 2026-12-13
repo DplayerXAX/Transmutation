@@ -7,13 +7,15 @@ One huge block of ground with an underground cave carved out of it, built from t
 authored contents, with the Tutorial ramp opening onto the forest surface. See the
 [World setup and verification](../World/README.md#underground-tutorial-and-forest-exit).
 
-Music (2026-12-09): both scenes get the tutorial music at run time, five stems that come in area by area and an
-outro on the exit ramp; in `Scene_Tutorial` this also adds the game's audio (Wwise init, `AudioManager`, footsteps).
+Music: both scenes get five tutorial stems at run time, which come in area by area. On the exit ramp the
+accompaniment and game sounds fade down around the choir (stem 5). In `Scene_Tutorial` this setup also adds the
+game's audio (Wwise init, `AudioManager`, footsteps).
 Nothing is saved in either scene. See [Audio/README.md](../Audio/README.md) ("Tutorial music").
 
-Exit sequence (2026-12-10): `TutorialExitSequence.cs` here is started by the music route about 13 m before the tunnel
-mouth. It takes the controls, walks the player up the last stretch of the exit tunnel, has the outro start on the
-next bar, turns the screen white on the outro's last hit and gives the controls back outside as the white clears.
+The music route starts `TutorialExitSequence` about 13 m before the tunnel mouth. It takes the controls, walks the
+player up the last stretch of the exit tunnel and times the white fade from the next bar. The choir continues
+through the meteor sequence. When the last piece lands, the choir fades and the world mix comes up during the return
+to play. In the standalone tutorial, the audio handoff starts as control returns during the white fade.
 Its path is the last three points of `exit_tunnel` in `TutorialHollow.layer.json` plus a point 8 m past the mouth,
 in tutorial metres (`path`): change it when the tunnel moves. Compiled only; not played yet.
 
@@ -49,8 +51,8 @@ It is a hint to go and look in those places; nothing is placed where a piece lan
   it is inside the mining island. The first shot flies beside the meteor. Seen in the stills: the rings where a
   piece lands are level, so on a slope part of them hangs in the air. The film runs on game time, so slow frames
   stretch it.
-- No sound. Not checked: the film in motion, the cut back to the player under the white, and what else reads the
-  main camera during the shots.
+- The meteor has no dedicated impact sound. The tutorial choir bridges the shots; the last landing cues the
+  return to the world mix.
 
 ## Layout (local metres: x east, z north, spawn X at the origin)
 

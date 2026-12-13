@@ -9,8 +9,9 @@ using UnityEngine;
 /// the loop, but the loop is endless and the Wwise Break action does not end it (tried in Play: nothing happened).
 /// So Finish watches the loop's position and, in the last frame before it comes round, stops the stems and posts
 /// the outro. The switch can only happen on a frame, so the outro comes in up to one frame early.
-/// Finish(true) does not wait for the loop's end but for its next bar line (the exit sequence, 2026-12-10: the
-/// player is being walked out and the ending has to come within a few seconds).
+/// Finish(true) uses the next bar line of the loop.
+/// The scripted walk uses BeginExitMix instead: it keeps the choir on the same loop and uses the next
+/// bar only as a visual timing cue. EndExitMix hands over to world audio at the end of the cutscene.
 /// Finish, the outro's start and its end each write one line to the console, so a play test shows what happened.
 /// </summary>
 public sealed class TutorialMusic : MonoBehaviour
@@ -22,6 +23,8 @@ public sealed class TutorialMusic : MonoBehaviour
     [SerializeField] private string outroEvent = "Play_Tutorial_Outro";
     [Tooltip("Game Parameters (0..100) that fade the stems in, one per tutorial step.")]
     [SerializeField] private string[] stemParameters = { "Tutorial_1", "Tutorial_2", "Tutorial_3", "Tutorial_4", "Tutorial_5" };
+    [Tooltip("The isolated choir stem that continues through the exit cutscene.")]
+    [SerializeField] private string exitChoirParameter = "Tutorial_5";
     [Tooltip("Main music event stopped during the tutorial and started again at the end. Empty = leave it.")]
     [SerializeField] private string mainMusicEvent = "PlayBGM";
     [SerializeField] private bool playOnStart;
@@ -49,6 +52,7 @@ public sealed class TutorialMusic : MonoBehaviour
     private int blindFrames;
     private bool onBar;
     private int barTarget;
+    private bool exitMix;
 
     public bool Playing => playing;
     public bool Finishing => finishing;
@@ -56,6 +60,8 @@ public sealed class TutorialMusic : MonoBehaviour
     public bool InOutro => outro;
     /// <summary>Time.unscaledTime at which the outro was last posted.</summary>
     public float OutroStartedAt { get; private set; }
+    /// <summary>Time.unscaledTime of the exit mix's next-bar cue, or -1 while waiting.</summary>
+    public float ExitCueStartedAt { get; private set; } = -1f;
     /// <summary>For checks: true when the last Finish ran out of time instead of ending with the outro.</summary>
     public bool TimedOut { get; private set; }
     public int Unlocked => unlocked;
@@ -64,6 +70,11 @@ public sealed class TutorialMusic : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
+    }
+
+    private void OnDisable()
+    {
+        if (exitMix && AkUnitySoundEngine.IsInitialized()) EndExitMix(0f);
     }
 
     private void OnDestroy()
@@ -106,12 +117,39 @@ public sealed class TutorialMusic : MonoBehaviour
     /// <summary>Unlocks tutorial steps 1..stage: their stems fade in (0 = all silent).</summary>
     public void Unlock(int stage)
     {
+        if (exitMix) return;
         if (!playing) Begin();
         unlocked = Mathf.Clamp(stage, 0, stemParameters.Length);
         SetStems(fadeSeconds);
     }
 
     public void UnlockNext() => Unlock(unlocked + 1);
+
+    public bool BeginExitMix(float seconds)
+    {
+        if (exitMix) return true;
+        if (!playing || outro || string.IsNullOrEmpty(exitChoirParameter) ||
+            System.Array.IndexOf(stemParameters, exitChoirParameter) < 0) return false;
+
+        exitMix = true;
+        ExitCueStartedAt = -1f;
+        int ms = Mathf.RoundToInt(seconds * 1000f);
+        foreach (string parameter in stemParameters)
+            AkUnitySoundEngine.SetRTPCValue(parameter, parameter == exitChoirParameter ? 100f : 0f,
+                AkUnitySoundEngine.AK_INVALID_GAME_OBJECT, ms);
+        AudioManager.Instance?.FadeTutorialWorldMix(0f, seconds);
+        Finish(true);
+        return true;
+    }
+
+    public void EndExitMix(float seconds)
+    {
+        if (!exitMix) return;
+        exitMix = false;
+        AudioManager.Instance?.FadeTutorialWorldMix(1f, seconds);
+        if (playing) End(seconds);
+        else StartMainMusic();
+    }
 
     /// <summary>Lets the current loop finish, plays the outro, then the game music returns.</summary>
     /// <param name="atNextBar">True: the outro starts on the loop's next bar line instead of at its end. A
@@ -124,7 +162,8 @@ public sealed class TutorialMusic : MonoBehaviour
             if (atNextBar && !onBar) { onBar = true; barTarget = -1; }
             return;
         }
-        Debug.Log("[Audio] Tutorial music: finishing, the outro follows " + (atNextBar ? "on the next bar." : "when the loop ends."), this);
+        if (!exitMix)
+            Debug.Log("[Audio] Tutorial music: finishing, the outro follows " + (atNextBar ? "on the next bar." : "when the loop ends."), this);
         onBar = atNextBar;
         barTarget = -1;
         finishing = true;
@@ -137,8 +176,14 @@ public sealed class TutorialMusic : MonoBehaviour
     private void Update()
     {
         if (!playing || !finishing) return;
+        if (exitMix && ExitCueStartedAt >= 0f) return;
         if (Time.unscaledTime >= finishDeadline)
         {
+            if (exitMix)
+            {
+                ReachFinishPoint();
+                return;
+            }
             Debug.LogWarning("[Audio] The tutorial outro did not end in time; starting the game music anyway.", this);
             TimedOut = true;
             End();
@@ -157,7 +202,7 @@ public sealed class TutorialMusic : MonoBehaviour
         if (!known)
         {
             // No position to go by (it takes a frame or two after posting): after a short wait, hand over anyway.
-            if (++blindFrames > 30) StartOutro();
+            if (++blindFrames > 30) ReachFinishPoint();
             return;
         }
         blindFrames = 0;
@@ -174,7 +219,13 @@ public sealed class TutorialMusic : MonoBehaviour
         int lead = Mathf.Clamp(Mathf.RoundToInt(Time.unscaledDeltaTime * 1000f), 10, 80);
         bool cameRound = lastPosition >= 0 && position < lastPosition - 1000;
         lastPosition = position;
-        if (left <= lead || cameRound) StartOutro();
+        if (left <= lead || cameRound) ReachFinishPoint();
+    }
+
+    private void ReachFinishPoint()
+    {
+        if (exitMix) ExitCueStartedAt = Time.unscaledTime;
+        else StartOutro();
     }
 
     private void StartOutro()
@@ -195,10 +246,12 @@ public sealed class TutorialMusic : MonoBehaviour
     }
 
     /// <summary>Stops the tutorial music right away (with a fade) and brings the game music back.</summary>
-    public void End()
+    public void End() => End(fadeSeconds);
+
+    private void End(float seconds)
     {
         if (!playing) return;
-        int ms = Mathf.RoundToInt(fadeSeconds * 1000f);
+        int ms = Mathf.RoundToInt(seconds * 1000f);
         AkUnitySoundEngine.ExecuteActionOnEvent(tutorialEvent, AkActionOnEventType.AkActionOnEventType_Stop, gameObject, ms);
         if (outro)
             AkUnitySoundEngine.ExecuteActionOnEvent(outroEvent, AkActionOnEventType.AkActionOnEventType_Stop, gameObject, ms);
@@ -209,7 +262,7 @@ public sealed class TutorialMusic : MonoBehaviour
     // is expected and the outro's end is the one that counts.
     private void OnStemsEnd(object cookie, AkCallbackType type, AkCallbackInfo info)
     {
-        if (playing && !outro) Ended();
+        if (playing && !outro && info is AkEventCallbackInfo callback && callback.playingID == playingId) Ended();
     }
 
     private void OnOutroEnd(object cookie, AkCallbackType type, AkCallbackInfo info)
@@ -225,6 +278,12 @@ public sealed class TutorialMusic : MonoBehaviour
         finishing = false;
         outro = false;
         unlocked = 0;
+        if (!exitMix) StartMainMusic();
+    }
+
+    private void StartMainMusic()
+    {
+        AudioManager.HoldStartMusic = false;
         if (!string.IsNullOrEmpty(mainMusicEvent)) AudioManager.PostEvent(mainMusicEvent);
     }
 

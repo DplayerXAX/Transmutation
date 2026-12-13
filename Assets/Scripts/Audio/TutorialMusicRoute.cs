@@ -7,9 +7,8 @@ using UnityEngine;
 ///   - While the player is in the tutorial the game music is not started (AudioManager.HoldStartMusic) and
 ///     TutorialMusic plays the stems. Each stage below turns one more stem on, the first when the tutorial starts.
 ///     Stages only ever go up: walking back does not take a stem away.
-///   - Near the top of the exit ramp the exit sequence takes over (TutorialExitSequence, 2026-12-10): the player
-///     is walked out, the outro starts on the loop's next bar, the screen goes white on its last hit and the game
-///     music starts when it ends. Without a player controller, TutorialMusic.Finish alone lets the loop end.
+///   - Near the top of the exit ramp the exit sequence walks the player out, isolates the choir and fades in
+///     the world mix at the last meteor landing. Without a player controller, TutorialMusic.Finish plays the outro.
 ///   - A player who does not start in the tutorial, or a game not running on Wwise, gets the game music at once.
 /// The stage boxes are in the tutorial's own metres: this object sits at the tutorial's origin, which is the world
 /// origin in Scene_Tutorial and the group "Underground Tutorial — Forest exit" in Scene_World. Added at run time by
@@ -113,12 +112,14 @@ public sealed class TutorialMusicRoute : MonoBehaviour
         }
         if (Leaving(p))
         {
-            // All five on, then the walk out with the outro and the white (TutorialExitSequence starts the
-            // outro on the next bar). Without a controller to walk: the outro after the loop, as before.
-            music.Unlock(stages.Length + 1);
+            // The walk isolates the choir. The full outro is still used when there is no controller to walk.
             SmoothFirstPersonController controller = player.GetComponentInParent<SmoothFirstPersonController>();
             Debug.Log($"[Audio] Tutorial music route: the player reached the exit ramp at {p} (tutorial metres).", this);
-            if (controller == null || TutorialExitSequence.Begin(transform, controller, music) == null) music.Finish();
+            if (controller == null || TutorialExitSequence.Begin(transform, controller, music) == null)
+            {
+                music.Unlock(stages.Length + 1);
+                music.Finish();
+            }
             state = "leaving";
             return;
         }

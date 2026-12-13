@@ -22,15 +22,20 @@ public sealed class AsuraTerritoryOverlay : MonoBehaviour
     private UnityEngine.UI.Text buttonText,legend;
     private float nextRefresh;
     private bool previous;
-    private void Awake(){territory=GetComponent<AsuraTerritory>();BuildControls();}
+    private void Awake()
+    {
+        territory = GetComponent<AsuraTerritory>();
+        if (gameObject.scene.name != RegionTitles.WorldSceneName) BuildControls();
+    }
     public void ToggleCoverage(){showCoverage=!showCoverage;nextRefresh=0;}
     private void Update()
     {
-        if(Keyboard.current!=null && Keyboard.current.f8Key.wasPressedThisFrame)ToggleCoverage();
+        if(canvasObject!=null && Keyboard.current!=null && Keyboard.current.f8Key.wasPressedThisFrame)ToggleCoverage();
         if(buttonText!=null)buttonText.text="Territory: "+(showCoverage?"ON":"OFF")+"  [F8]";
         if(legend!=null)legend.gameObject.SetActive(showCoverage);
         if(!territory.Ready)return;
-        if(showCoverage && mesh==null)BuildSurface();
+        if(showCoverage && mesh==null && overlayMaterial!=null)BuildSurface();
+        if(mesh==null)return;
         if(surfaceObject!=null)surfaceObject.SetActive(showCoverage);
         if(showCoverage && (!previous || Time.unscaledTime>=nextRefresh)){RefreshColors();nextRefresh=Time.unscaledTime+1;}
         previous=showCoverage;
@@ -47,7 +52,8 @@ public sealed class AsuraTerritoryOverlay : MonoBehaviour
             var forward=Vector3.Cross(right,normal).normalized;float r=map.spacing*0.39f;
             var p=s.position+normal*0.2f;int first=vertices.Count;
             vertices.Add(p-right*r-forward*r);vertices.Add(p-right*r+forward*r);vertices.Add(p+right*r+forward*r);vertices.Add(p+right*r-forward*r);
-            triangles.AddRange(new[]{first,first+1,first+2,first,first+2,first+3});
+            triangles.Add(first);triangles.Add(first+1);triangles.Add(first+2);
+            triangles.Add(first);triangles.Add(first+2);triangles.Add(first+3);
         }
         mesh=new Mesh{name="Asura surface coverage",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.MarkDynamic();mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.colors=colors;mesh.RecalculateBounds();
         surfaceObject=new GameObject("Territory surface overlay",typeof(MeshFilter),typeof(MeshRenderer));surfaceObject.transform.SetParent(transform,false);
@@ -78,7 +84,7 @@ public sealed class AsuraTerritoryOverlay : MonoBehaviour
             for(int j=0;j<4;j++)colors[i*4+j]=c;
         }
         mesh.colors=colors;
-        legend.text=(focusLinkage!=null?"Selected linkage coverage\n":"Connected territory coverage\n")+"GOLD  Light     PURPLE  Dark\nIVORY  Overlap     GREY  Unclaimed\nSurface patches follow ground and vines.";
+        if(legend!=null)legend.text=(focusLinkage!=null?"Selected linkage coverage\n":"Connected territory coverage\n")+"GOLD  Light     PURPLE  Dark\nIVORY  Overlap     GREY  Unclaimed\nSurface patches follow ground and vines.";
     }
     private void BuildControls()
     {
