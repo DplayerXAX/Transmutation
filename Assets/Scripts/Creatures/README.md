@@ -336,6 +336,9 @@ inventory became a hotbar there is no player control for loading it. In Scene_Da
 its warmth reaches 6 m and it lasts about 11 minutes). A small fuzz following behind the beast keeps an extra gap
 of the beast's radius.
 
+The `TentacleCreature.prefab` **Rest pose** child displays a baked snapshot of its membrane
+(`TentaclePose.asset`) in Edit mode. Play hides the snapshot when the moving arms and membrane initialize.
+
 **TentacleCreature** — an abstract octopus: primitive bones wrapped in a translucent membrane rebuilt every
 frame. Tentacles reach for and stick to nearby surfaces and step when stretched. It wanders and floats on
 them. **While carried**, if at least `minGripsToClimb` tentacles hold a surface, the player can climb:

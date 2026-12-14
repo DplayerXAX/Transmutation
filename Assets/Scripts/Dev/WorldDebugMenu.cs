@@ -49,6 +49,7 @@ public sealed class WorldDebugMenu : MonoBehaviour
     };
 
     private GameObject panel;
+    private MergeDebugMenu mergeMenu;
     private Text coverageLabel, status;
     private Font font;
     private bool coverage;
@@ -69,10 +70,12 @@ public sealed class WorldDebugMenu : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != RegionTitles.WorldSceneName) return;
+        bool experiment = scene.name == PlayerMergeController.SceneName;
+        if (!experiment && scene.name != RegionTitles.WorldSceneName) return;
         var host = new GameObject("World debug (F8)");
         SceneManager.MoveGameObjectToScene(host, scene);
-        host.AddComponent<WorldDebugMenu>();
+        var menu = host.AddComponent<WorldDebugMenu>();
+        if (experiment) menu.mergeMenu = host.AddComponent<MergeDebugMenu>();
     }
 
     private void Update()
@@ -94,7 +97,7 @@ public sealed class WorldDebugMenu : MonoBehaviour
 
     private void Open()
     {
-        if (panel == null) BuildPanel();
+        if (!mergeMenu && panel == null) BuildPanel();
         if (FindFirstObjectByType<EventSystem>() == null)
         {
             var events = new GameObject("World debug events", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -105,6 +108,7 @@ public sealed class WorldDebugMenu : MonoBehaviour
         IsOpen = true;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        if (mergeMenu) { mergeMenu.Open(player.GetComponent<PlayerMergeController>()); return; }
         status.text = "";
         panel.SetActive(true);
         SetCoverage(true);
@@ -112,9 +116,13 @@ public sealed class WorldDebugMenu : MonoBehaviour
 
     private void Close()
     {
-        if (panel == null || !panel.activeSelf) return;
-        SetCoverage(false);
-        panel.SetActive(false);
+        if (mergeMenu && mergeMenu.Visible) mergeMenu.Close();
+        else
+        {
+            if (panel == null || !panel.activeSelf) return;
+            SetCoverage(false);
+            panel.SetActive(false);
+        }
         IsOpen = false;
         closedFrame = Time.frameCount;
         Cursor.lockState = previousLock;

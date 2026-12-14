@@ -377,6 +377,11 @@ public sealed class HandClimber : MonoBehaviour
 
         if (!climbing)
         {
+            if (controller.MergeMotion && controller.MergeMotion.SurfaceEnabled)
+            {
+                canStartClimb = false;
+                return;
+            }
             RaycastHit wall = default;
             canStartClimb = regrabTimer <= 0f && FindWall(out wall);
             // Hands catch the wall by themselves at the end of a lunge.

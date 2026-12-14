@@ -1,7 +1,11 @@
 # Bellows
 
 `BellowsCreature.cs`. A glassy bladder in bone hoops with a bone spout. It drinks heat from fire bubbles and fire
-sources that touch it, swells, and sighs the heat out as a stream of air. Everything is built in code at Play.
+sources that touch it, swells, and sighs the heat out as a stream of air.
+The [merge experiment](../Merging/README.md) spawns `Assets/Prefabs/Creatures/Bellows.prefab`. Its
+`Bellows Look` children use the baked meshes in `BellowsModel.asset`. Keep the Membrane, Ember, Spout,
+Hoop 0–4, Spine 0–3 and Leg 0–3 names. Play reuses those meshes and animates private materials.
+Legacy placements without this hierarchy still build their visuals at startup.
 
 ## Behaviour
 

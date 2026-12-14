@@ -55,6 +55,8 @@ public sealed class PlayerCreatureCarrier : MonoBehaviour
     [SerializeField] private Vector3 bellowsHold = new Vector3(0.9f, -0.45f, 2.1f);
 
     public Creature CarriedCreature { get; private set; }
+    internal PlayerMergeController Merge { get; set; }
+    internal bool PickupBlocked => Merge && !Merge.Settings.pickup;
     public Camera CarryCamera => carryCamera;
     public float ThrowHoldThreshold => throwHoldThreshold;
     public float FullThrowHoldTime => fullThrowHoldTime;
@@ -68,11 +70,12 @@ public sealed class PlayerCreatureCarrier : MonoBehaviour
         creature.CanBeCarried && !ReflectionSpotlight.IsFrozen(creature) &&
         string.IsNullOrEmpty(creature.PickupActionPrompt) &&
         (creature.IgnoreCarrySizeLimit || MeasureCreature(creature, out _, out _) <= maxCarrySize);
-    public bool TryCarryFromInteraction(Creature creature)
+    public bool TryCarryFromInteraction(Creature creature) => TryCarry(creature, false);
+    internal bool TryCarry(Creature creature, bool fromSlot)
     {
         if (CarriedCreature != null || pendingCreature != null || creature == null ||
             creature.gameObject.scene != gameObject.scene) return false;
-        BeginCarry(creature);
+        BeginCarry(creature, fromSlot);
         return CarriedCreature == creature;
     }
     public Creature PendingCreature => pendingCreature;
@@ -148,6 +151,7 @@ public sealed class PlayerCreatureCarrier : MonoBehaviour
         }
 
         if (BoneRide.HandleInput(this)) { rideInputGuard = true; CancelRightMouse(); return; }
+        if (PickupBlocked) return;
         // Releasing the mounting click must not become a putdown or throw.
         if (rideInputGuard)
         {
@@ -257,6 +261,7 @@ public sealed class PlayerCreatureCarrier : MonoBehaviour
     /// <summary>The Creature the pickup input would grab now, or null.</summary>
     public Creature FindCreature()
     {
+        if (PickupBlocked) return null;
         if (carryCamera == null) return null;
         Ray ray = carryCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         // The same forgiving aim as left click (CreatureAim): skips the player's own body and what is held, ignores
@@ -352,8 +357,9 @@ private void FitCarryPoint(Creature creature)
 
 }
 
-    private void BeginCarry(Creature creature)
+    private void BeginCarry(Creature creature, bool fromSlot = false)
     {
+        if (PickupBlocked) return;
         if (creature == null || creature.IsBubbleCaptured || !creature.isActiveAndEnabled) return;
         if (!string.IsNullOrEmpty(creature.PickupActionPrompt))
         {
@@ -370,6 +376,7 @@ private void FitCarryPoint(Creature creature)
             return;
         }
         CarriedCreature = creature;
+        if (!fromSlot && Merge) Merge.Pickup(creature);
         JournalBook.ReportTouch(creature);
         CreatureSong.ActionSound("Play_PickUp", gameObject);
         CancelRightMouse();

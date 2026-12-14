@@ -156,6 +156,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     public Transform Orientation => orientation;
     public Rigidbody Body => rb;
+    internal MergeMotion MergeMotion { get; set; }
     public bool Grounded => grounded;
     public bool Sliding => sliding;
     public bool WallRunning => wallRunning;
@@ -611,7 +612,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     /// the rendered transform behind the mount's height change, and mounting must not read as a jump.</summary>
     private Vector3 BodyCenter => chainsaw != null || RidingGecko ? rb.position : transform.position;
 
-    private float GroundRayLength => playerHeight * 0.5f + GroundRayExtra + (RidingGecko ? SkateGecko.RideHeight : 0f);
+    private float MergeSize => MergeMotion ? MergeMotion.Size : 1f;
+    private float GroundRayLength => playerHeight * 0.5f * MergeSize + GroundRayExtra + (RidingGecko ? SkateGecko.RideHeight : 0f);
 
     /// <summary>The nearest hit of the ground ray on these layers, skipping the player's own colliders.</summary>
     private bool GroundRay(int mask, out RaycastHit hit)
@@ -705,6 +707,12 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         jumpHeld = keyboard[jumpKey].isPressed;
         if (grounded) lastGroundedAt = Time.time;
         bool wantsJump = Time.time - jumpPressedAt <= Mathf.Max(jumpBuffer, 0.0001f);
+        if (MergeMotion && MergeMotion.OnSurface)
+        {
+            if (wantsJump) MergeMotion.JumpOff();
+            jumpPressedAt = float.MinValue;
+            return;
+        }
         bool canJump = grounded || allowAirJump || DevContinuousJump || (Time.time - lastGroundedAt <= coyoteTime && !ownJumpRising);
         if (wantsJump && readyToJump && canJump)
         {
@@ -945,6 +953,8 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
         moveDirection = orientation.forward * verticalInput + orientation.right * horizontalInput;
 
+        if (MergeMotion && MergeMotion.Steer(moveDirection, moveSpeed)) return;
+
         if (ImpulseMotion)
         {
             // A blast changes velocity once. Steering stays responsive without ground braking or slope glue.
@@ -1062,6 +1072,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
         float vy = rb.linearVelocity.y;
         if (vy <= 0f) ownJumpRising = false;
         float multiplier = vy < 0f ? fallGravityMultiplier * Influence.FallSpeed : ownJumpRising && !jumpHeld ? shortHopGravityMultiplier : 1f;
+        multiplier *= Influence.Gravity;
         // Below 1 (a worn Cave Parachute) this takes back part of the Rigidbody's own gravity.
         if (!Mathf.Approximately(multiplier, 1f)) rb.AddForce(Physics.gravity * (multiplier - 1f), ForceMode.Acceleration);
         // Top fall speed, only when an influence sets one (a worn Cave Parachute). Eased, so putting one on while
@@ -1126,6 +1137,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void SpeedControl()
     {
+        if (MergeMotion && MergeMotion.ControlsSpeed) return;
         // A climber drives the body kinematically; its velocity cannot be set.
         if (rb.isKinematic)
             return;
@@ -1176,14 +1188,14 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
 
     private void StartCrouch()
     {
-        transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
+        transform.localScale = new Vector3(transform.localScale.x, crouchYScale * MergeSize, transform.localScale.z);
         rb.AddForce(Vector3.down * 5f, ForceMode.Impulse);
         crouching = true;
     }
 
     private void StopCrouch()
     {
-        transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
+        transform.localScale = new Vector3(transform.localScale.x, startYScale * MergeSize, transform.localScale.z);
         crouching = false;
     }
 
@@ -1193,7 +1205,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
             return;
 
         sliding = true;
-        transform.localScale = new Vector3(transform.localScale.x, slideYScale, transform.localScale.z);
+        transform.localScale = new Vector3(transform.localScale.x, slideYScale * MergeSize, transform.localScale.z);
         rb.AddForce(Vector3.down * 5f, ForceMode.Impulse);
         slideTimer = maxSlideTime;
     }
@@ -1219,7 +1231,7 @@ public sealed class SmoothFirstPersonController : MonoBehaviour
     private void StopSlide()
     {
         sliding = false;
-        transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
+        transform.localScale = new Vector3(transform.localScale.x, startYScale * MergeSize, transform.localScale.z);
     }
 
     public bool OnSlope()

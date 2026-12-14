@@ -70,6 +70,8 @@ public sealed class BouncySurface : MonoBehaviour
     public bool TryLaunch(Rigidbody body)
     {
         if (!IsBouncy || !CanLaunch(body)) return false;
+        if (body.TryGetComponent<PlayerMergeController>(out var merge) && merge.Settings.merging &&
+            (merge.Has(MergeProperty.Elasticity) || GetComponentInParent<BounceShroom>() || GetComponentInParent<MushroomTree>())) return false;
         if (nextLaunchTimes.TryGetValue(body, out float nextTime) && Time.time < nextTime) return false;
         float speedChange = launchSpeed - body.linearVelocity.y;
         if (speedChange <= 0f) return false;

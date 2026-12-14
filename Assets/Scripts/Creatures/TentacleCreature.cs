@@ -381,6 +381,8 @@ public sealed class TentacleCreature : Creature
 
     protected override void InitializeCreature()
     {
+        var pose = transform.Find("Rest pose");
+        if (pose && Application.isPlaying) pose.gameObject.SetActive(false);
         Rigidbody body = GetComponent<Rigidbody>();
         body.isKinematic = true;
         body.useGravity = false;

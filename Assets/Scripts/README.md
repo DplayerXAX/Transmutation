@@ -8,6 +8,7 @@ For optional project-wide orientation, see [project context](../../Docs/PROJECT_
 
 | System | README | Covers |
 | --- | --- | --- |
+| Contact merging | [Merging/README.md](Merging/README.md) | `S_MergeExpriment` only. F8 comparison modes, property queue, movement, feedback, playtest and adoption guide |
 | Player | [Movement/README.md](Movement/README.md) | Movement, camera, wall guard, hand climbing, procedural body, carrying, four-slot hotbar inventory (mouse wheel, `BodyMounts`), interaction, prompt HUD, conductor baton (`ConductorBaton`), mouse relock (`CursorRelock`), external gravity hook (`ExternalMotion`), worn creatures and player influence (`PlayerInfluence`) |
 | Creatures | [Creatures/README.md](Creatures/README.md) | `Creature` base, fire cycle (Source, Flower, Bubble, Eater), Fuzz (and the grown pack beast), Tentacle, Rewind Coil (time save point), Ore Colossus and Geode Larva, Droplet Choir (water beads that write glyphs; test scene `Scene_Droplets`), cave glow creatures (Glim Lantern, Lure Maw, Bell Snail, Tone Crate) |
 | World generation | [MarchingCubes/README.md](MarchingCubes/README.md) | `ProceduralWorld` (surface, caves, inner world), `MarchingCubesVolume`, density shapes |

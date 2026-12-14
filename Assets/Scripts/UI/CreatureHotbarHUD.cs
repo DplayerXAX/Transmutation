@@ -97,7 +97,7 @@ public sealed class CreatureHotbarHUD : MonoBehaviour
     private void LateUpdate()
     {
         if (!built || mounts == null) return;
-        bool blocked = MeditationController.BlocksPlayerInput || BoneAwakeningCutscene.Playing;
+        bool blocked = mounts.PickupBlocked || MeditationController.BlocksPlayerInput || BoneAwakeningCutscene.Playing;
         root.gameObject.SetActive(!blocked);
         float dt = Time.unscaledDeltaTime;
         for (int i = 0; i < rims.Length; i++)

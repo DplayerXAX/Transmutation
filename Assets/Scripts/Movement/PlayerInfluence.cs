@@ -13,6 +13,7 @@ public struct PlayerInfluence
     public float MoveSpeed;
     /// <summary>How fast the player falls: scales the downward pull while falling (0.5 = falls half as fast).</summary>
     public float FallSpeed;
+    public float Gravity;
     /// <summary>Jump impulse.</summary>
     public float Jump;
     /// <summary>
@@ -21,7 +22,7 @@ public struct PlayerInfluence
     /// </summary>
     public float MaxFallSpeed;
 
-    public static PlayerInfluence None => new PlayerInfluence { MoveSpeed = 1f, FallSpeed = 1f, Jump = 1f, MaxFallSpeed = float.PositiveInfinity };
+    public static PlayerInfluence None => new PlayerInfluence { MoveSpeed = 1f, FallSpeed = 1f, Gravity = 1f, Jump = 1f, MaxFallSpeed = float.PositiveInfinity };
 
     /// <summary>Caps the fall at speed (m/s) unless something already caps it lower.</summary>
     public void LimitFall(float speed) => MaxFallSpeed = Mathf.Min(MaxFallSpeed, speed);
@@ -30,6 +31,7 @@ public struct PlayerInfluence
     {
         MoveSpeed = Sane(MoveSpeed, 0f, 5f);
         FallSpeed = Sane(FallSpeed, 0.05f, 4f);
+        Gravity = Sane(Gravity, 0.05f, 4f);
         Jump = Sane(Jump, 0f, 5f);
         MaxFallSpeed = float.IsNaN(MaxFallSpeed) ? float.PositiveInfinity : Mathf.Max(0.5f, MaxFallSpeed);
     }
@@ -59,6 +61,7 @@ public interface IPlayerInfluenceSource
 public sealed class PlayerInfluences
 {
     private readonly SmoothFirstPersonController controller;
+    private PlayerMergeController merge;
     private BodyMounts mounts;
     private float nextSearch;
     private readonly List<Creature> worn = new List<Creature>(4);
@@ -84,8 +87,12 @@ public sealed class PlayerInfluences
         if (mounts != null)
         {
             mounts.CollectWorn(worn);
+            if (worn.Count > 0 && !merge && controller) controller.TryGetComponent(out merge);
             foreach (Creature c in worn)
+            {
+                if (c is CaveParachute && merge && merge.Has(MergeProperty.Buoyancy)) continue;
                 if (kinds.Add(c.WornInfluenceKind ?? c)) c.AddWornInfluence(ref total);
+            }
         }
         if (controller != null)
         {

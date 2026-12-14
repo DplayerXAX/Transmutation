@@ -179,9 +179,21 @@ public sealed class BodyMounts : MonoBehaviour
 
     private Creature HandCreature() => carrier != null ? carrier.CarriedCreature : null;
 
+    internal bool PickupBlocked => carrier && carrier.PickupBlocked;
+
+    internal void EmptyForMerge()
+    {
+        Ensure();
+        if (selected == ToolSlot && tool) tool.gameObject.SetActive(false);
+        for (int i = 0; i < mounts.Length; i++) TakeAway(i);
+        selected = 0;
+        System.Array.Clear(inHand, 0, inHand.Length);
+        scrollAccumulated = 0;
+    }
+
     private void Update()
     {
-        if (carrier == null) return;
+        if (carrier == null || PickupBlocked) return;
         Ensure();
         Prune();
         FillSpecialMounts();
@@ -250,7 +262,7 @@ public sealed class BodyMounts : MonoBehaviour
     /// <summary>Makes slot i the hand. Public so tests can drive it.</summary>
     public bool Select(int index)
     {
-        if (carrier == null) return false;
+        if (carrier == null || PickupBlocked) return false;
         Ensure();
         index = Mathf.Clamp(index, 0, HasTool ? ToolSlot : mounts.Length - 1);
         if (index == selected || carrier.PendingCreature != null || carrier.TentacleLockedForRide) return false;
@@ -301,7 +313,7 @@ public sealed class BodyMounts : MonoBehaviour
         if (next != null && next.Creature != null)
         {
             TakeOff(next);
-            if (carrier.TryCarryFromInteraction(next.Creature)) inHand[selected] = next.Creature;
+            if (carrier.TryCarry(next.Creature, true)) inHand[selected] = next.Creature;
         }
         AudioManager.PostEvent("Play_PickUp", gameObject);
         return true;

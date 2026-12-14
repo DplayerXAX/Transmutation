@@ -139,6 +139,12 @@ public sealed class ControlHintZone : MonoBehaviour
         for (int i = 0; i < hints.Length; i++)
         {
             // A kept sign, once written, stays while the player is anywhere near it (written again on return).
+            if (carrier && carrier.PickupBlocked && (hints[i].glyph.StartsWith("inventory") ||
+                hints[i].glyph.StartsWith("mouse:right") || hints[i].glyph == "mouse:left|USE"))
+            {
+                if (signs[i] != null) { signs[i].Release(); signs[i] = null; written[i] = false; }
+                continue;
+            }
             if (hints[i].keepWritten && written[i])
             {
                 bool near = (transform.TransformPoint(hints[i].localPosition) - playerPosition).sqrMagnitude <= keepRadius * keepRadius;

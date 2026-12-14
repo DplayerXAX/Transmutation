@@ -133,6 +133,8 @@ Shader "Capstone/World/TerrainLinesLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Shaders/World/LineWorldLighting.hlsl"
             #include "Assets/Shaders/World/CaveReveal.hlsl"
+            float4 _MergeWave; // centre, radius
+            float _MergeStrength;
 
             struct Attributes
             {
@@ -300,6 +302,13 @@ Shader "Capstone/World/TerrainLinesLit"
                 half3 fogged = MixFog(color, input.fogFactor);
                 // Inside a reveal light the surface keeps its own look, cut out of the fog like a stencil.
                 color = lerp(fogged, color * revealTint, reveal);
+                if (_MergeStrength > 0)
+                {
+                    float delta = distance(input.positionWS, _MergeWave.xyz) - _MergeWave.w;
+                    float rim = 1 - smoothstep(0, 0.45, abs(delta));
+                    float wake = smoothstep(-6, 0, delta) * (1 - smoothstep(0, 1, delta));
+                    color += half3(0.32, 0.86, 1.0) * _MergeStrength * (rim + 0.32 * wake);
+                }
                 // A trace of screen noise so the long dim gradient has no visible steps.
                 // (Scaled with the colour, so it vanishes with the light and leaves no edge of its own.)
                 color *= 1.0 + (frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715)))) - 0.5) * 0.06 * saturate(reveal * 4.0);

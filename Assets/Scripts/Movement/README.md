@@ -1,5 +1,13 @@
 # Player: Movement, Camera, Climbing, Carry
 
+In [the contact experiment](../Merging/README.md), F8 controls whether the carrier and inventory accept input.
+The merge controller supplies a separate gravity multiplier for both ascent and descent. A merged parachute
+replaces the equivalent worn fall modifier while Buoyancy is active. Other scenes start with gravity scale 1
+and normal pickup. See the experiment guide for ownership, release behavior and verification.
+In the experiment, `MergeMotion` can replace steering for ice, external pulls or wall travel.
+Surface Gravity takes over automatic hand climbing and uses Space to jump away from a wall or ceiling.
+Expansion scales the player, support ray and crouch/slide heights together. The view stays upright.
+
 Everything the player does with their body. All scripts sit on the **Player** object (the one with the
 Rigidbody), except `InteractionPromptHUD` (in `Scripts/UI`), which can live anywhere once per scene.
 

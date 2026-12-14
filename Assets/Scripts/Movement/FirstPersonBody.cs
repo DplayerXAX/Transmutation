@@ -109,6 +109,7 @@ public sealed class FirstPersonBody : MonoBehaviour
     private Renderer[] renderers;
     private readonly System.Collections.Generic.HashSet<Renderer> mimicRenderers = new System.Collections.Generic.HashSet<Renderer>();
     private Material mimicMaterial;
+    internal System.Collections.Generic.IEnumerable<Renderer> MergeSkin => mimicRenderers;
     private PlayerGooCoating gooCoating;
     private readonly System.Collections.Generic.List<Renderer> gooRenderers = new System.Collections.Generic.List<Renderer>();
     private readonly System.Collections.Generic.List<Renderer> bloodRenderers = new System.Collections.Generic.List<Renderer>();

@@ -139,6 +139,26 @@ public sealed class BellowsCreature : Creature
         Shader sprites = Shader.Find("Sprites/Default") ?? unlit;
         airMaterial = new Material(sprites) { name = "Bellows air" };
 
+        // Prefab instances already have the complete model. Reuse its meshes and
+        // animate per-instance materials without mutating shared project assets.
+        look = transform.Find("Bellows Look");
+        if (look)
+        {
+            membrane = look.Find("Membrane");
+            spout = look.Find("Spout");
+            core = look.Find("Ember");
+            for (int i = 0; i < 5; i++) hoops.Add(look.Find("Hoop " + i));
+            for (int i = 0; i < 4; i++)
+            {
+                spines.Add(look.Find("Spine " + i));
+                legs.Add(look.Find("Leg " + i));
+            }
+            foreach (Transform part in look)
+                part.GetComponent<Renderer>().sharedMaterial = part == membrane ? membraneMaterial :
+                    part == core ? coreMaterial : boneMaterial;
+            if (Application.isPlaying) HeatHaze.Attach(this);
+            return;
+        }
         look = new GameObject("Bellows Look").transform;
         look.SetParent(transform, false);
 
