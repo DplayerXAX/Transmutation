@@ -10,6 +10,8 @@ public class AsuraLinkage : Creature
     public int surfaceIndex=-1;
     public AsuraLinkState state=AsuraLinkState.Active;
     public bool Connected {get; internal set;}
+    // The supply graph represents existing territory, even when this node's local simulation sleeps.
+    internal bool NetworkOnline => isActiveAndEnabled && SimulationPermitted;
     public float Formation {get; internal set;}
     public float Pressure {get; internal set;}
     public float DisconnectedTime {get; internal set;}

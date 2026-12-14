@@ -17,6 +17,10 @@ public sealed class LightMoth : Creature
     private Vector3 home, destination;
     private float searchAt, wanderAt;
     private ICreatureStats target;
+    // Looked up once instead of by name / component search every frame and physics step.
+    private WebCapture web;
+    private Transform leftWing, rightWing;
+    private bool IsWebCaptured => web != null && web.IsCaptured;
     public Activity State { get; private set; }
     public Transform TargetRoot => TargetExists ? target.StatRoot : null;
     public float BackgroundBrightness { get; private set; }
@@ -35,6 +39,9 @@ public sealed class LightMoth : Creature
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         GetComponent<SphereCollider>().radius = 0.16f;
         home = destination = transform.position;
+        web = GetComponent<WebCapture>();
+        leftWing = transform.Find("Left wing");
+        rightWing = transform.Find("Right wing");
         Transform glow = transform.Find("Body");
         if (glow != null && !glow.TryGetComponent<GlowBeeLight>(out _))
             glow.gameObject.AddComponent<GlowBeeLight>().Configure(glow.GetComponent<Renderer>(), new Color(0.65f, 0.8f, 1f), 0.6f);
@@ -69,7 +76,7 @@ public sealed class LightMoth : Creature
 
     protected override void TickCreature(float deltaTime)
     {
-        if (IsCarried || IsBubbleCaptured || (TryGetComponent<WebCapture>(out var web) && web.IsCaptured)) return;
+        if (IsCarried || IsBubbleCaptured || IsWebCaptured) return;
         if (FlashBlindness.IsBlinded(this)) { target = null; State = Activity.Dazzled; destination = body.position; return; }
         if (Time.time >= searchAt) { searchAt = Time.time + 0.2f; Sense(); }
         if (TargetExists)
@@ -85,12 +92,11 @@ public sealed class LightMoth : Creature
             Vector2 offset = Random.insideUnitCircle * 2f;
             destination = home + new Vector3(offset.x, Random.Range(-0.2f, 0.2f), offset.y);
         }
-        AnimateWing("Left wing", -1f); AnimateWing("Right wing", 1f);
+        AnimateWing(leftWing, -1f); AnimateWing(rightWing, 1f);
     }
 
-    private void AnimateWing(string name, float side)
+    private void AnimateWing(Transform wing, float side)
     {
-        Transform wing = transform.Find(name);
         if (wing != null) wing.localRotation = Quaternion.Euler(0f, 0f, side * (15f + Mathf.Sin(Time.time * 38f) * 45f));
     }
 
@@ -129,7 +135,7 @@ public sealed class LightMoth : Creature
     private void FixedUpdate()
     {
         if (!SimulationEnabled || IsCarried || IsBubbleCaptured || body.isKinematic ||
-            (TryGetComponent<WebCapture>(out var web) && web.IsCaptured)) return;
+            IsWebCaptured) return;
         Vector3 desired = FlashBlindness.IsBlinded(this) ? Vector3.zero : Vector3.ClampMagnitude((destination - body.position) * 2f, flightSpeed);
         SetLocomotionVelocity(Vector3.MoveTowards(body.linearVelocity, desired, Time.fixedDeltaTime * 8f));
         if (desired.sqrMagnitude > 0.05f) body.MoveRotation(Quaternion.Slerp(body.rotation, Quaternion.LookRotation(desired), Time.fixedDeltaTime * 5f));

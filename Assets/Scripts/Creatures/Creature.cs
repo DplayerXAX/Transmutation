@@ -423,6 +423,11 @@ public enum FoodTag
     /// (the Cave Parachute's arms).
     /// </summary>
     public virtual bool TryGetHoldBounds(out Bounds bounds) => CreatureBounds.TryMeasure(transform, out bounds);
+    /// <summary>
+    /// True when TryGetHoldBounds is the creature's own measure of its body, because what it draws is bigger than what is
+    /// seen (padded mesh bounds, effects). The grip point and the carry size limit then go by that box too.
+    /// </summary>
+    public virtual bool HoldBoundsAreOwn => false;
 
     /// <summary>Left-click uses this creature before the cursor target while held.</summary>
     public virtual bool CanUseWhileCarried => false;

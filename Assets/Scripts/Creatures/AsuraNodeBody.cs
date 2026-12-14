@@ -117,7 +117,7 @@ public sealed class AsuraNodeBody : MonoBehaviour
     void Tick(float dt)
     {
         if (heartRenderer == null) return;
-        if (primed && !heartRenderer.isVisible) return;
+        if (primed && (!heartRenderer.isVisible || CreatureSimulation.IsDistanceDormant(node))) return;
         primed = true;
         ApplyPalette();
         clock += dt;

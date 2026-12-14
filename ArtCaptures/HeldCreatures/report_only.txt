@@ -1,0 +1,8 @@
+Held creature capture 2026-12-12 13:34: 2 creature prefabs under Assets/Prefabs.
+centre = the creature's visible middle from the camera (right, up, forward, metres); gap = from the right hand to the nearest point of its visible box.
+sheet = contact sheet number and place (row, column) of its picture.
+
+000  FuzzCreature           FuzzCreature                 sheet 1 (1,1)  centre (0.50, -0.15, 0.87)  radius 0.48  gap 0.00  on screen (0.86, 0.36)  floor under it 1.13  hand to grip 0.42  hand out of view
+001  FlashBloom             FlashBloom                   sheet 1 (1,2)  centre (0.45, -0.05, 0.75)  radius 0.47  gap 0.00  on screen (0.87, 0.44)  floor under it 1.23  hand to grip 0.30  hand out of view
+
+finished: done

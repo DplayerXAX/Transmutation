@@ -40,6 +40,7 @@ public sealed class TutorialMeteor : MonoBehaviour
     /// <summary>Time.unscaledTime of the break-up.</summary>
     public float SplitAt { get; private set; }
     public int Landed { get; private set; }
+    public bool AllPiecesLanded => pieces.Count > 0 && Landed == pieces.Count;
     /// <summary>Shown as a film with its own camera.</summary>
     public bool Shots { get; private set; }
     /// <summary>The film's camera is on now.</summary>

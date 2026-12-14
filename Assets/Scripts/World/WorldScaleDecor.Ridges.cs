@@ -81,12 +81,10 @@ public sealed partial class WorldScaleDecor
     /// <summary>The terrain floor under a point, ignoring decor and (under the sky island) the island's top.</summary>
     private bool Floor(Vector2 p, out float y)
     {
-        y = 0f;
         float surface = TopSurface(p), generated = WorldMapTerrain.Height(p.x, p.y);
         float start = surface > generated + 25f ? generated + 14f : surface + 2f;
-        if (!Physics.Raycast(new Vector3(p.x, start, p.y), Vector3.down, out RaycastHit hit, 120f, 1 << world.TerrainLayer, QueryTriggerInteraction.Ignore)) return false;
-        y = hit.point.y;
-        return true;
+        y = TerrainHeightBelow(p, start, 120f);
+        return !float.IsNegativeInfinity(y);
     }
 
     private static Vector2 CatmullRom(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float t) =>
@@ -224,12 +222,24 @@ public sealed partial class WorldScaleDecor
     private void Reseat(Transform ridges)
     {
         Reseated.Clear();
+        Transform tutorialRoot = null;
+        var scene = gameObject.scene;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            if (root.name != WorldMapTerrain.TutorialRootName) continue;
+            tutorialRoot = root.transform;
+            break;
+        }
+
         var units = new HashSet<Transform>();
         foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
             if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+            if (r.gameObject.scene != scene) continue;
             Transform t = r.transform;
-            if (t.IsChildOf(transform) || (world != null && t.IsChildOf(world.transform))) continue;
+            // The cave's walkable meshes and contents share a separate authored scene root.
+            if (t.IsChildOf(transform) || t.IsChildOf(world.transform) ||
+                (tutorialRoot != null && t.IsChildOf(tutorialRoot))) continue;
             Vector3 c = r.bounds.center;
             if (!ridgeCells.Contains(Key(c.x, c.z))) continue; // cheap first test: only cells the walls took
             // Climb to the whole object: the highest ancestor still under 30 m across.

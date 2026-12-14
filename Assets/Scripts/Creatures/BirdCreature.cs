@@ -168,11 +168,12 @@ public sealed class BirdCreature : Creature
         Vector3 direction = Vector3.zero;
         for (int i = 0; i < foods.Count; i++)
         {
-            Creature food = foods[i];
-            if (food == null || !food.isActiveAndEnabled || food.gameObject.scene!=gameObject.scene || !food.CanBeAITargeted || food.IsConsumptionPending || !CanEat(food)) continue;
+            // Distance first: it rejects almost all of the map's food without touching the engine objects.
             Vector3 offset = foodPositions[i] - position;
             float distanceSquared = offset.sqrMagnitude;
             if (distanceSquared > nearestSquared) continue;
+            Creature food = foods[i];
+            if (food == null || !food.isActiveAndEnabled || food.gameObject.scene!=gameObject.scene || !food.CanBeAITargeted || food.IsConsumptionPending || !CanEat(food)) continue;
             if (FoodTarget != null && distanceSquared == nearestSquared && food.GetInstanceID() > FoodTarget.GetInstanceID()) continue;
             FoodTarget = food;
             nearestSquared = distanceSquared;

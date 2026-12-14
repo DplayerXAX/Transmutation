@@ -55,7 +55,7 @@ public sealed class AsuraPresentation : MonoBehaviour
     { state = next; if (next == CreatureCombatState.Release) release = 0.16f; }
     private void Update()
     {
-        if (visual == null) return;
+        if (visual == null || CreatureSimulation.IsDistanceDormant(creature)) return;
         float distance = motor != null ? Vector3.ProjectOnPlane(motor.RelativeLocomotionVelocity, Vector3.up).magnitude * Time.deltaTime : 0f;
         bool moving = motor != null && motor.Locomoting && creature.SimulationEnabled && !creature.IsCarried && !creature.IsBubbleCaptured && !creature.IsDead;
         if (moving) stride += Mathf.Min(distance, 0.2f) * 10f / Mathf.Max(0.5f, transform.lossyScale.x);

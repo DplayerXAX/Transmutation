@@ -157,6 +157,19 @@ The carrier puts the grip point on the hand (`handRest` + `handNudge`, pushed ou
 to its hand rotation (eased in while it is brought to the hand) and still pulls it back from walls.
 The component wins over the table, so a value can be tried live on one object in Play and then copied into the table.
 
+The right hand reaches for that grip point (`PlayerCreatureCarrier.HeldHandPoint`; the visible middle without a grip), not
+for the creature's pivot, as far as the arm goes (0.67 m from the shoulder). Anything wider than about 0.8 m is pushed
+further out than that so it does not cover the crosshair, so the hand stops short of it: by 0.6 to 1.5 m for the Asura,
+weapons, Chameleon, Fire Snail, Squirrel, Mushroom Tree and others (measured 2026-12-12).
+
+**Checking every hold:** `HeldCreatureCapture` (Editor, no menu). With the Editor open and no unsaved scene, write
+`Temp/HeldCapture.request` (any text, or `only: BounceShroom, Squirrel` to take just those prefabs); it builds an unsaved
+test scene (floor, light, the player prefab), enters Play, picks up every creature prefab under `Assets/Prefabs` in turn and
+writes one picture each, contact sheets and `report.txt` to `ArtCaptures/HeldCreatures` (hand-to-grip distance, why a pickup
+was refused), then reopens the scene that was open. `Temp/HeldCapture.abort` stops a run. The Game view must keep focus
+(the carrier lets go without it; the run waits), and no script may change while it runs. Last run: 46 of 60 prefabs held,
+no errors; 14 cannot be carried as they spawn (10 never, 3 too big, the Trapping Bubble pops).
+
 ### Conductor baton (`ConductorBaton` + `BatonItem`, dark caves)
 
 Off by default now: `CreatureSong` (World README) replaced it. Set `DarkTunnels.UseBaton` to bring it back. While the player is facing a creature to play to it, `CreatureSong.ConsumesMouse` keeps the carrier and interactor off the mouse.
@@ -324,3 +337,14 @@ Editor and development builds only (nothing in release builds). F11 turns it on 
 
 In gravity water blobs and lakes the controller's walking is replaced through `ExternalMotion`: W/S/A/D swim along the view, Space swims "up" (against the water's gravity), Left Ctrl dives (added 2026-11-30). See World/README, "Water as an environment element".
 
+
+**Creatures that measure their own body:** a creature whose renderers measure bigger than what is seen overrides
+`Creature.TryGetHoldBounds` and sets `HoldBoundsAreOwn`; the grip point, the push away from the hand and the carry
+size limit then use that box. `FuzzCreature` (fur mesh bounds padded to four times its radius) and `FlashBloom`
+(measured 2.2 m across for a 0.8 m body) do this; before, both hung 0.8 to 1.4 m beyond the hand. Captured
+2026-12-12 in the test scene: the hand is under both, 0.42 m (Fuzz) and 0.30 m (Flash Bloom) from the grip point.
+
+**Capture in batch mode** (Editor closed, Unity Hub running): put the request in `Logs/HeldCapture.request` (Unity
+empties `Temp` at start) and run `-batchmode -executeMethod HeldCreatureCapture.Batch`. A request line
+`grip: FuzzCreature; 0 -0.7 0; 0.12 -0.1 0.12; 0 0 0` first sets that type's entry in `HoldGrips.asset`
+(grip in bounds; hand nudge; held rotation). A partial run names its pictures from 000.

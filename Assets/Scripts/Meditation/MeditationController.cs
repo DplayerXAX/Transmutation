@@ -65,7 +65,7 @@ public sealed class MeditationController : MonoBehaviour
 
     public bool Inside => phase == Phase.Inside;
     public bool Transitioning => phase == Phase.Entering || phase == Phase.Leaving;
-    internal static bool BlocksPlayerInput => ThoughtJournal.IsOpen ||
+    internal static bool BlocksPlayerInput => ThoughtJournal.IsOpen || WorldDebugMenu.BlocksPlayerInput ||
         (active != null && (active.Transitioning || (active.visitor != null && active.visitor.IsDrawing)));
     private static MeditationController active;
 

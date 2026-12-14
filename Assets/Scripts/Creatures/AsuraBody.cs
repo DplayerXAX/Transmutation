@@ -577,7 +577,7 @@ public sealed class AsuraBody : MonoBehaviour
     {
         if (key == null) return;
         bool isCarried = creature.IsCarried || creature.IsBubbleCaptured;
-        if (primed && !key.isVisible && !isCarried) return;
+        if (primed && (CreatureSimulation.IsDistanceDormant(creature) || (!key.isVisible && !isCarried))) return;
         primed = true;
         ApplyPalette();
         clock += dt;

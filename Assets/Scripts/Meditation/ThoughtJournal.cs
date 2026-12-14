@@ -41,7 +41,7 @@ public sealed class ThoughtJournal : MonoBehaviour
     private CanvasGroup toastGroup;
     private SmoothFirstPersonController player;
     private bool open, skipScene;
-    private float blend, toastUntil, nextLook;
+    private float blend, toastUntil, nextLook, nextSceneLook;
 
     /// <summary>True while the thought journal is open; gameplay input treats it like a pause.</summary>
     public static bool IsOpen => instance != null && instance.open;
@@ -72,10 +72,18 @@ public sealed class ThoughtJournal : MonoBehaviour
 
     private void Update()
     {
-        if (Time.unscaledTime >= nextLook || player == null)
+        // Each search walks every object of the scene (5 ms a frame in Scene_World, 2026-12-11): the player is looked
+        // for only while there is none, once a second; the showcase check runs when a player is found and every 10 s.
+        bool found = false;
+        if (player == null && Time.unscaledTime >= nextLook)
         {
             nextLook = Time.unscaledTime + 1f;
             player = FindFirstObjectByType<SmoothFirstPersonController>();
+            found = player != null;
+        }
+        if (found || Time.unscaledTime >= nextSceneLook)
+        {
+            nextSceneLook = Time.unscaledTime + 10f;
             skipScene = FindFirstObjectByType<AsuraShowcase>() != null || FindFirstObjectByType<LeafGardenShowcase>() != null;
         }
         Keyboard keyboard = Keyboard.current;

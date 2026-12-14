@@ -547,7 +547,8 @@ public sealed class FirstPersonBody : MonoBehaviour
         else if (carrying)
         {
             // Right hand closes around the held creature, pulled back towards the shoulder if it drifts away.
-            Vector3 held = carrier.CarriedCreature.transform.position;
+            // Its grip point, not its pivot: many pivots sit at the feet or off to one side.
+            Vector3 held = carrier.HeldHandPoint;
             Vector3 toHeld = held - shoulder;
             float reach = (upperArmLength + forearmLength) * 0.95f;
             target = shoulder + Vector3.ClampMagnitude(toHeld, reach) - toHeld.normalized * 0.12f;

@@ -22,6 +22,7 @@ public sealed class GlowBee : Creature
     private bool avoiding;
     private Vector3 avoidNormal;
     private Transform leftWing, rightWing;
+    private bool wingsSearched;
     public Activity State { get; private set; }
     public float CarriedNectar => nectar;
     public GlowBeeNest Nest => nest;
@@ -57,8 +58,8 @@ public sealed class GlowBee : Creature
     protected override void TickCreature(float deltaTime)
     {
         if (IsCarried || IsBubbleCaptured || IsConsumptionPending || colony == null) return;
-        if (leftWing == null) leftWing = transform.Find("Left wing");
-        if (rightWing == null) rightWing = transform.Find("Right wing");
+        // Looked up once: a string Find per bee per frame added up across a couple of hundred bees.
+        if (!wingsSearched) { wingsSearched = true; leftWing = transform.Find("Left wing"); rightWing = transform.Find("Right wing"); }
         float flap = Mathf.Sin(Time.time * 65f + GetInstanceID()) * 35f;
         if (leftWing != null) leftWing.localRotation = Quaternion.Euler(0f, 0f, flap);
         if (rightWing != null) rightWing.localRotation = Quaternion.Euler(0f, 0f, -flap);
@@ -170,6 +171,11 @@ public sealed class GlowBee : Creature
     private void StopFlight()
     {
         if (body != null && !body.isKinematic) body.linearVelocity = Vector3.zero;
+    }
+    // Distance sleep (CreatureSleep) skips FixedUpdate; without gravity the bee would keep its last velocity and drift.
+    protected override void OnSimulationChanged()
+    {
+        if (CreatureSimulation.IsDistanceDormant(this) && !IsCarried && !IsBubbleCaptured) StopFlight();
     }
     protected override void OnCaptureStarted() { timer = 0f; StopFlight(); }
     protected override void OnDeath() { StopFlight(); }

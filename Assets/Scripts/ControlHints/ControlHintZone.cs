@@ -192,7 +192,9 @@ public sealed class ControlHintZone : MonoBehaviour
     {
         Vector3 centre = transform.TransformPoint(hint.localPosition);
         float yaw = transform.eulerAngles.y + hint.readerYaw;
-        return DropletChoir.SummonSign(centre, yaw, hint.glyph, glyphs, material, hint.letterHeight, alsoFits: hint.changeTo);
+        float gatherSpeed = gameObject.scene.name == RegionTitles.WorldSceneName ? 2f : 1f;
+        return DropletChoir.SummonSign(centre, yaw, hint.glyph, glyphs, material, hint.letterHeight,
+            alsoFits: hint.changeTo, gatherSpeed: gatherSpeed);
     }
 
     private void OnDisable()

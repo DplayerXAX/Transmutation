@@ -3,6 +3,27 @@
 How the generated world looks: the lit line shading on the ground, procedural decorations, pickable cave
 fruit and flowers, and the skybox. The terrain shape itself is in `Scripts/MarchingCubes`.
 
+## F8 world debug menu
+
+In `Scene_World` Play mode and development builds, **F8** opens the debug panel and shows Asura territory
+coverage. The **Territory** button toggles coverage for both the Basilt battlefield and the tower ruins.
+**F8** or **Esc** closes the panel. Gameplay input is blocked while using the panel, and the world keeps running.
+
+| Button | Destination |
+| --- | --- |
+| Tutorial Start | The first underground chamber, facing east along the tutorial |
+| Forest | The surface clearing just past the tutorial exit |
+| Sky Island | The central crystal mining island |
+| Asura | The central shelf of the full-scale Basilt battlefield |
+| Mushroom | The floor of the Mushroom Basin |
+| Bubble | The bubble-lily flower field |
+| Structures | The street outside the Gate tower in the northwest ruins city |
+
+Choose a destination during normal first-person movement. The menu checks for clear ground near each landing
+point and closes after a successful jump. Teleporting moves the player in the current run and preserves tutorial
+progress, carried creatures and world state. To verify, open the panel in Play, toggle coverage, then try each
+destination and check that the cursor and controls return. No scene setup is needed.
+
 ## Basilt west of World
 
 `Scene_World` includes a full-scale copy of `Scene Basilt` beyond the west ridge. Follow the ravine west from around
@@ -35,7 +56,8 @@ above the backing rock and can be sat on.
   enclosure changes. Edits in `Scene_Tutorial` need a separate transfer into World.
 - To verify, start `Scene_World`, check that the player settles in the Tutorial, and follow the Hollow route
   through the rest room. Check that the final ramp walks out onto the forest surface and that the walls and
-  ceiling enclose the route up to the exit.
+  ceiling enclose the route up to the exit. Once `World Scale Decor (runtime)` has built its ridges, compare
+  tutorial mesh and prop transforms with Edit mode. The ridge placement pass keeps the full tutorial hierarchy fixed.
 
 ## One-click setup
 
@@ -140,9 +162,7 @@ review shots to ArtCaptures/Flora).
 
 Scene_World's decoration groups (region decor, placeholder forest and ruins, Cistern decor) are switched off just before Play copies the open scene (and back on when Play ends), and in built scenes, so they cost nothing while it loads. The scene file is unchanged, though the open scene shows as modified after Play. `WorldStreaming` wakes each object when the player comes within its group's radius (150 to 220 m), nearest first, inside a per-frame time budget; `LoadingVeil` waits for the objects around the start. Add only groups that gameplay code does not look up: an object still asleep has not run Awake and is not found by Find calls. To check it, write `run` to `Temp/StreamCheck.request` with Scene_World open (`Editor/WorldStreamingCheck`): it visits surface spots in Play, reports near objects still off in `Temp/StreamCheck.status`, and saves shots to `ArtCaptures/Streaming`.
 
-Creatures sleep with distance too: Scene_World has no `CreatureSleep` in the scene file, so one is added at run time
-(`Creature sleep (runtime)`, any scene with the `World 鈥?combined map` root). Tentacles pause beyond 75 m and the other
-quiet kinds beyond 85 m (`CreatureSleep`'s own rules; flying kinds such as Glow Bees and birds never sleep). Measured
+CreatureSleep is added at runtime in Scene_World and in scenes with an Asura territory manager. All configured sleep and wake distances are halved at runtime, including authored settings in Fishing and LeafMap. With the defaults, tentacles sleep beyond 37.5 m and wake inside 30 m. Other eligible creatures, including Asura fighters, sleep beyond 42.5 m and wake inside 35 m. Birds and Glow Bees still use their existing flight behavior. Measured
 2026-12-01 in the Editor: with it, the 120 m MarchingCubes pause and Time's maximum step at 0.1 s, the median frame was
 33 ms; with those three off at the same spot, 92 ms.
 
@@ -158,7 +178,7 @@ Low / Medium / High presets to cut stutter. Added by itself in every scene (Dont
 | Shadow distance / map / cascades | 50 m / 2048 / 4 | 35 m / 2048 / 2 | 22 m / 1024 / 1 |
 | Soft shadows | on | on | hard |
 | Point and spot light shadows | on | off | off |
-| SSAO renderer feature | on | on | off |
+| SSAO renderer feature | on | off | off |
 | Gravity water: cheap shading beyond / hidden beyond | 45 m / 320 m | 25 m / 220 m | everywhere / 150 m |
 | Bubble lilies (`LilyField.DistanceScale`, `HideBeyond`) | 1 / none | 0.8 / 180 m | 0.55 / 110 m |
 | Meadow flowers (`FloraPatch.DistanceScale`) | 1 | 0.85 | 0.65 |
@@ -167,7 +187,7 @@ Low / Medium / High presets to cut stutter. Added by itself in every scene (Dont
 
 MSAA is already off in `PC_RPAsset`, so there is no MSAA to trade for FXAA. The URP asset, the SSAO feature and the LOD bias are shared assets: they are changed at run time and put back when Play ends. Decor is hidden with `Renderer.forceRenderingOff`.
 
-2026-12-05: Medium no longer has SSAO (Daniel). SSAO costs 11-17 ms per render on High; its own pass at half size saves only ~3 ms, the rest is the extra depth-normals prepass, so only off really saves. Per-shader costs: `Editor/ShaderCostBench` (`-executeMethod ShaderCostBench.Batch -shaderBench`, Unity closed, report `Logs/ShaderCostBench.txt`): hides one group of renderers per row (by shader, water, SSAO, half render scale) and times the render.
+SSAO runs after opaque rendering on High, using normals reconstructed from the existing depth buffer. See the forest performance notes below for the measured comparison. Per-shader costs: `Editor/ShaderCostBench` (`-executeMethod ShaderCostBench.Batch -shaderBench`, Unity closed, report `Logs/ShaderCostBench.txt`): hides one group of renderers per row (by shader, water, SSAO, half render scale) and times the render.
 
 Bench: `Unity.exe -batchmode -projectPath P -executeMethod GraphicsQualityBench.Batch -graphicsBench` (Unity closed). It plays Scene_World and, at four views (spawn, meadow, crack rim facing the water, inside the High Lake), times one 1920x1080 render of the player camera for High, for each setting turned down alone, and for Medium and Low; report `Logs/GraphicsQualityBench.txt`, shots `ArtCaptures/GraphicsQuality`. It sets async shader compilation off: set `m_AsyncShaderCompilation` back to 1 in `ProjectSettings/EditorSettings.asset` after. Results 2026-11-29 (render ms, CPU + GPU, batch mode): Medium saves 8 to 24 ms (about 20 %), Low 19 to 65 ms (about 55 %). Biggest single settings: render scale 0.7 (10 to 15 ms), SSAO off (5 to 19 ms), decor culling (up to 10 ms where much decor is in view), cheap water (3 ms at the crack rim); point light shadows and LOD bias were within noise.
 
@@ -334,7 +354,8 @@ Added 2026-12-05 so the world reads bigger. Boots itself when Scene_World loads 
   - High path: a broad saddle (10 m, cosine hump about 26 degrees at most, cairns across it) in each wall: west z -172..-158, east z -153..-139, north-west x -211..-197. From the top you see the next valley.
   - Low path: a gap in each long wall (west z about -212, east z about -199) with a short screen wall on each side, so the way bends and nothing lines up through it.
   - The walked route from spawn keeps passing north of the west wall's end. The sky island stays visible over every wall.
-  - Objects the walls were laid over and that stuck out of a flank are lifted onto the wall's surface (`Reseat`, `WorldScaleDecor.Reseated`); things deep inside a wall are left. The log line `ridges: ...` lists lengths, colliders inside the walls and lift counts.
+  - Ridges sample the combined map's terrain colliders and use its configured surface material. `West wall` is the ridge between the spawn forest and Goo plain.
+  - Nearby scenery that sticks out of a flank can move onto the wall's surface (`Reseat`, `WorldScaleDecor.Reseated`). The tutorial, terrain, and deeply buried objects stay in place. The log line `ridges: ...` lists lengths, colliders inside the walls and lift counts.
   - Measured with `Editor/WorldSightStudy` (rays from 10 standpoints to every 4 m cell; `-sightOnly`, maps in `ArtCaptures/WorldSight`): from the Goo plain, Hoodoo Field 62% -> 9% in view, south-east forest 54% -> 10%, Arch Gate 46% -> 0%, spawn forest 46% -> 11%; from spawn, Lantern Grove 37% -> 0%, Rib Spurs 34% -> 10%. Plants without colliders do not count as cover. `UseRidges = false` is the round 5 look.
 - Baked into the scene (round 6; Daniel: "these should all be placed in advance, not loaded when the time comes"): `Editor/WorldScaleBake.Run` (batch, isolated copy) plays Scene_World until the decor is built, saves every mesh (one `<group> meshes.asset` per group) and material in `Assets/Generated/WorldMap/ScaleDecor`, saves the object as `World Scale Decor.prefab` with `baked` on, puts it into Scene_World as "World Scale Decor (baked)", repeats the wall lifts on the scene's objects and saves the scene. A baked copy builds nothing in Play (only the medium clumps' 220 m distance hiding runs), and no runtime copy is made while it is in the scene. To change the decor: change the builder, remove the baked object from Scene_World, run the bake again. About 1.2 M vertices, 113 MB of mesh assets (Git LFS rule in `.gitattributes`).
 - Check: `Editor/WorldScaleCapture.Run` in the isolated copy (it turns `EchoBat.AutoPlace` off, which broke the batch world). Each view saves `_a_before` (original, view 72), `_b_round5` (ridge walls hidden) and `_c_all`; it adds a view of every hero landform (`h_arch_0`, ...), in round 6 the views on the walls (`r1`-`r9`), the sight study and `south_map_before/after.png` (orthographic, walls off/on); round 5's seam views live in `AddSeamViews`. `-probeOnly` stops after the seam probe. Frame cost of landforms and seams not yet measured.
@@ -406,7 +427,7 @@ Added 2026-11-30 (approved by Daniel). Water can be placed in any scene; the cra
 - **`WaterRegion`**: a box (Size), number of blobs, how many big ones, radius ranges, share joined by columns, seed. Scatters loose irregular groups (small ones gather round bigger ones), off rock (colliders present at that time) and off each other; small ones' gravity points at a bigger neighbour (Next), some are joined by a column. Builds itself at Start when it has no child WaterBodies; Inspector button **Bake to child WaterBodies** makes them in the editor (undo works), then each can be edited.
 - **Crack region**: the blobs and columns built by `WaterTerrain` now sit under a **"Crack Water Region"** group, and each blob (and the fall pool) carries a `WaterBody` (Wrapped: shows and tunes forces/look, does not rebuild). Same look and behaviour as before. The earlier code is in `Backups/water-generic-2026-11-30` (and older layouts behind `WaterTerrain.UseRegionalLayout`).
 - **Player controls in water**: blobs (and the cave fall pool) - W/S/A/D swim along the view, **Space** swims against the blob's own gravity, **Left Ctrl** dives along it (new), no jump; leaving through the blob's "down" side throws you to the next blob. Lakes - the same keys (Space up, Left Ctrl down); Space at the surface lifts you out. Reverse waterfalls carry the player up (`FallLift`, see below); thin columns can be ridden (`WaterRide`). Hanging lakes in the caves are scenery.
-- **Performance**: no new per-frame cost for the crack region (the same updates, moved); Sample does a bounds check per volume. Lakes are one cheap surface pass (no ray march). Generic contact is skipped entirely when there is no lake or authored column. Half-resolution water is not done (the render scale of the Medium/Low presets covers it).
+- **Performance**: the water grid narrows the volumes that Sample checks. Lakes with a single surface pass do not ray march. Generic contact is skipped when there is no lake or authored column. WaterHalfRes applies to the ray-marched blobs across all graphics presets.
 
 ## Region water (`World/Water/RegionWater`)
 
@@ -1068,6 +1089,46 @@ PC renderer SSAO remains enabled at the same resolution/intensity but now uses d
 
 Bone mother heat simulation remains continuous, but unchanged warmth and renderer membership no longer trigger repeated color property-block writes; see the Landmarks guide. Validation reports are in ArtCaptures/OysterForest: `HeatColorCacheValidation.txt`, `MeadowAndGiantRuntimeValidation.txt`, `BridgeBroadPhaseValidation.txt`, and `SpringVineValidation.txt`. This follow-up does not change creature ownership, capture, lifetime, world population or forest density.
 
+### Frame cost before and after the 2026-12-09 trees (2026-12-11, Daniel)
+
+`Editor/ForestCostBench` (`-executeMethod ForestCostBench.Batch -forestBench`, Unity closed, report `Logs/ForestCostBench.txt`; add `-forestQuick` for the game loop only). At four views it times one camera render with the added trees, all vines, or the whole oyster forest hidden, times the game loop, and lists where a frame's time goes by script.
+
+Measured on one laptop (i7-10750H, RTX 2060), batch mode, Low preset, same run on main before (`fde62a5f`) and after (`1744838d`) the forest and decor commits:
+
+- Game loop 162-179 ms a frame before, 188-198 ms after. It was already slow: a 20 ms fixed step costs 17-19 ms (scripts 12-14, physics 5-6), so every frame runs the 5 steps `maximumDeltaTime` allows. Largest per frame: `BirdFlockManager.FixedUpdate` 11-14 ms, `Creature.Update` 13-26 ms, `ErosiveFluidSystem.FixedUpdate` 9 ms, `GlowBee.FixedUpdate` 6-8 ms, `MarchingCubesVolume.Update` 7 ms, `OysterCapPlatform.FixedUpdate` 4 ms before and 6 ms after.
+- Active rigidbodies 3433 -> 4912 and colliders 9240 -> 11178; physics 23-24 ms -> 28 ms a frame.
+- `World Scale Decor` finished 41 s after Play before and 132-142 s after (it finds the world map again, so it builds everything); the loading veil gives up at 30 s both times, and the game loop is about 230 ms a frame while it builds.
+- One render from the forest exit towards the trees: about 40 ms, of which the whole oyster forest is 5.5-6.7 ms and the trees added 12-09 are 4.4 ms. Half render scale saves under 3 ms, so the view is not pixel-bound. The other 5,000 renderers in that view were not broken down.
+
+Not measured: the editor's Play mode with the Game view, any other machine, a build.
+
+Script changes made from that list on 2026-12-12, measured the same day with `ForestCostBench -forestQuick` (batch mode, preset Low; runs taken one after another on the same machine state):
+
+| game loop, ms a frame | main `d801acd3` | + the four script changes | + paused bodies brought to rest |
+|---|---|---|---|
+| where the game starts, decor built | 95.3 | 85.9 to 91.7 | 66.4 |
+| forest exit | 77.4 | 69.3 to 72.7 | 56.9 |
+| flower field | 67.2 | 60.6 to 69.1 | 52.0 |
+
+The figures of 2026-12-11 above (about 190 ms) were taken on another day with other programs possibly running; do not compare them with this table.
+
+- `CreatureSleep` now brings a paused creature's body to rest (`Settle Bodies`, on by default): velocity zeroed and the body put to sleep when the creature is paused, woken when it wakes, and put back to rest on the next visit if something bumped it. Before, a paused creature kept the velocity it was paused with: 157 of 163 far Melee Asura were paused yet sliding at 2 m/s on the ground, and physics simulated them every step (437 awake bodies in the scene, 278 of them Asura fighters beyond 60 m; 103 after the change). A falling creature is never paused, and a body on a moving frame is left to the frame. Making every far creature body kinematic on top of this gained nothing more. Not checked in play: fighters waking as the player walks up.
+- Still awake far away: 35 birds (never paused), 17 Spears and 17 Boomerangs (paused, speed 0, something keeps writing to their bodies).
+
+- `BirdFlockManager`: birds more than 60 m from the player (`Steer Every Fourth Beyond`, 0 = off) steer on every fourth physics step with four times the step, and keep their velocity in between. Without a player (validation scenes, edit mode) every bird steers every step.
+- `ThoughtJournal.Update`: the player is searched for only while there is none (once a second) and the showcase check runs when a player is found and every 10 s; it was three scene-wide searches a second. A scene-wide search costs about 5 ms in Scene_World.
+- `CanyonSteam.FixedUpdate`: reads the fire bubbles from `CreatureRegistry.All` instead of a scene-wide search every 0.4 s.
+- `CaveParachute.LateUpdate`: skipped while the jellyfish is paused by distance and not carried.
+- `ForestCostBench` also lists the `Creature tick: <kind>` markers, so the next run shows which kinds of creature make up `Creature.Update`.
+
+Shader survey of Scene_World, 2026-12-12 (read from the files, nothing timed, nothing changed). Candidates, largest first:
+
+- `Generated/WorldForestFinish/TreeDarkBrownOutline.mat` (`OysterGlowOutline`, 3,176 references in the scene) has `_Width` 0 and `_Glow` 0: the outline pass is still drawn for every tree part. Measured 2026-12-12 (`ForestCostBench -forestOutline`): with the pass off a render at the forest exit takes 25.71 ms instead of 27.13 (1,950 renderers in view carry it), 0.5 ms less elsewhere; of 2,073,600 pixels 13 differ (one 4x3 light blue speck), none in the two other views. Not changed: the material is the forest author's.
+- `OysterStalk`, `OysterForest`, `BasiltCrystal`, `BasiltVine`, `BlackFlowContours` take their depth and shadow passes from URP Lit with `UsePass`. The survey guessed this keeps them out of the SRP Batcher; asked after rendering, Unity reports all of them (and `WorldDecor`, `TerrainLinesLit`, `LuminousLilacVine`, `BasinBloom`, `OysterGlowOutline`) as taken by the batcher, so there is nothing to fix. (`ShaderBatcherCheck` on its own, without rendering first, only answers "not initialized".)
+- `WorldDecor` and `TerrainLinesLit` work out patterns that are then multiplied by zero (glitch, dots and grid at 0; line detail faded out by distance; floor warp where there is no floor). Skipping them behind the same conditions gives the same picture.
+- `BoneMarble` is the heaviest per pixel (24 noise samples); fewer octaves far away, or a baked texture since `_Flow` is 0.
+- The scene has almost no static flags and the GPU Resident Drawer is off, so about 9,000 renderers in view are submitted one by one.
+
 ### Authored stalk variation and reduced decorative meadow
 
 `OysterForestDensitySetup.Apply()` is an explicit Scene_World authoring operation. It stores each ordinary stalk's original radius in `OysterStalkVariation`, then assigns deterministic multipliers spanning 0.8–3.0 across original forest trees and placed standalone oyster instances. Specialized `OysterSlenderTree` proportions are excluded. Giants use 1.25 times their stored original radius. Repeated authoring reuses the baseline rather than multiplying the previous result. The ordinary marker's `Multiplier` can be changed in the Inspector; rerun the aligned-tree/vine bakes to publish mesh changes. Standalone instances require the density authoring operation to rebuild their independent near/far meshes and stalk collision; it does not overwrite the four shared prefab assets.
@@ -1109,3 +1170,40 @@ Bridge anchors now search 41 positions along the upper helix (normalized wrap 0.
 The outgoing vine now continues its own upper spiral around the stalk until its forward tangent faces the span, then proceeds into the bridge. It no longer branches from an earlier point while leaving the source tip disconnected. Lower wrap geometry is retained; the additional turn is eased into the upper section, with a slight height rise. Source anchor search advances beyond the original terminal parameter; incoming attachments remain on the receiver existing upper wrap. This supersedes the previous source-mid-helix anchor behavior. Near/far curve sampling is increased to resolve the additional upper arc.
 
 Receiver-side correction: BakeVisuals now records incomingConnections for every vine tree. Both source and receiver search forward beyond the old upper tip; each main spiral continues through the furthest required incoming/outgoing anchor. This fixes the previously unchanged receiver-side pink wrap when a differently colored bridge arrives. The incoming references are serialized so runtime unbaked geometry uses the same continuation contract. Prior validation of source endpoints alone did not cover this visual defect.
+
+### Tall canopy trees (2026-12-12, Daniel: "taller and denser, more like a forest")
+
+`Editor/ForestCanopyGiants` lays out 110 tall oyster trees round the grove's heart (the tree with the most neighbours
+within 45 m) and round the tutorial exit, each within 120 m of one of them, 4 to 11 m from the nearest existing tree
+and 9 m from each other, and bakes them as `Assets/Resources/ForestCanopyGiants.prefab`: scaled instances of
+`OysterTree_04_TallLayered` (1.7 to 2.8 times) and `OysterTree_05_Giant` (1.3 to 1.8 times), tops 25 to 41 m above
+their ground. `ForestCanopyBoot` adds the prefab when Scene_World loads; `ForestCanopyBoot.Use = false` is the forest
+as authored. The existing trees, their vines and the scene are not changed. Not visible in Edit mode.
+
+- Canopy only: `OysterTreePlatforms` is removed from every instance, so their caps are not solid, nothing is cooked at
+  Play start and no rigidbodies are added. The stalks keep their static colliders.
+- Ground height is the distance-weighted height of the neighbouring trees' feet (the terrain has no colliders in Edit
+  mode), and each tree is sunk 1.2 m times its scale; places whose neighbours differ by more than 7 m are skipped.
+- Not tested: whether a trunk crosses one of the vine bridges between existing trees, and the trunks' footing on
+  slopes. Stills (before / after, four views, no terrain in them): `ArtCaptures/ForestGiants`.
+- Rebake as for the cave decoration (`ForestCanopyGiants.BatchBoth`), or **Tools > Capstone > World Map > Bake Tall
+  Canopy Trees** with Scene_World open.
+
+### What is still computed at Play and could be baked (survey 2026-12-12, nothing changed)
+
+- `WorldScaleDecor` was built at every Play (28 to 36 s): this repository had no `Assets/Generated/WorldMap/ScaleDecor` and no
+  baked object in Scene_World. Baked 2026-12-12 with `Editor/WorldScaleBake.Run` (Unity closed, about 2 minutes): 631 meshes,
+  975k vertices, 27 materials, 40 MB (draw-only meshes are stored with Medium mesh compression); `World Scale Decor (baked)`
+  is in Scene_World and 471 scene objects were lifted onto the ridge walls in the saved scene (64 others are made at run
+  time and are no longer lifted, the tall canopy trees among them). Bench after the bake: the decor is ready when the
+  world map is (8 s after Play), with no errors; the game loop did not get faster (77.7 ms where the game starts, 68.4 at
+  the forest exit, 52.2 in the flower field, against 71.3, 60.3 and 50.9 just before; the first 30 s were 143 ms a frame,
+  124 before), so the slow first half minute is not the decor build. Not looked at in Play by a person.
+- No occlusion data and almost no static flags: about 60,000 renderers and 370 million triangles in the scene.
+- `MarchingCubesVolume.Update` 5.3 ms a frame, `LightMoth` 2.75 ms and `AfterglowPod` 1.26 ms (both scan for light
+  sources on a timer), `BoneMarble` (24 noise samples a pixel with `_Flow` 0: could be a texture).
+
+### Underground tutorial: surface asleep (2026-12-13)
+
+`CreatureSleep` pauses creatures outside the cave, and `FluidNearPlayer` stops the water, while `TutorialSurfaceCull` reports the tutorial sealed; `WorldStreaming.ObjectWoke` tells it what was just switched on. `ErosiveFluidSystem` no longer its actor list (a scene-wide search every second, 25 to 40 ms) while no water flows, and `RealmPopulation` reads
+`CreatureRegistry` instead of three scene-wide searches. See [TutorialCave/README.md](../TutorialCave/README.md).

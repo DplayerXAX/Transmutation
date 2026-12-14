@@ -59,6 +59,9 @@ public sealed class PlayerCreatureCarrier : MonoBehaviour
     public float ThrowHoldThreshold => throwHoldThreshold;
     public float FullThrowHoldTime => fullThrowHoldTime;
     public Vector3 CatchPosition => carryPoint != null ? carryPoint.position : transform.position;
+    /// <summary>Where the right hand closes on the held creature: its grip point, or its visible middle without one.</summary>
+    public Vector3 HeldHandPoint => CarriedCreature == null ? CatchPosition :
+        CarriedCreature.transform.position + CarriedCreature.transform.rotation * (gripActive ? gripPose.gripLocal : heldCentreLocal);
     public bool CanRetrieve(Creature creature) => creature != null && creature.isActiveAndEnabled &&
         !creature.IsConsumptionPending && !creature.IsCarried && !creature.IsBubbleCaptured &&
         !BoneChild.IsCradled(creature) && !(creature.TryGetComponent<WebCapture>(out var web) && web.IsCaptured) &&
@@ -275,7 +278,8 @@ return creature;
 private static float MeasureCreature(Creature creature, out float above, out float sideways)
 {
     above = sideways = 0f;
-    if (!CreatureBounds.TryMeasure(creature.transform, out Bounds bounds)) return 0f;
+    Bounds bounds;
+    if (creature.HoldBoundsAreOwn ? !creature.TryGetHoldBounds(out bounds) : !CreatureBounds.TryMeasure(creature.transform, out bounds)) return 0f;
 
     Vector3 pivot = creature.transform.position;
     above = Mathf.Max(0f, bounds.max.y - pivot.y);

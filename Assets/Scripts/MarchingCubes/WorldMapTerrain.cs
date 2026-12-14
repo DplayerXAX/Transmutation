@@ -14,6 +14,7 @@ public static class WorldMapTerrain
 {
     // ---------------- Layout (world metres) ----------------
 
+    internal const string TutorialRootName = "Underground Tutorial — Forest exit";
     public static readonly Vector2 Spawn = new Vector2(-174f, -105f);
     public const float SpawnHeight = -9.4f;
     public static Vector2 SpawnExit => Spawn + new Vector2(40f, 8f);

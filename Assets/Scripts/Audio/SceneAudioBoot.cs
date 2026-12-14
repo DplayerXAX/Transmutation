@@ -14,7 +14,6 @@ public static class SceneAudioBoot
 {
     private static readonly string[] Scenes = { RegionTitles.WorldSceneName };
     private const string TutorialScene = "Scene_Tutorial";
-    private const string WorldTutorialGroup = "Underground Tutorial — Forest exit";
     private static bool hooked;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -81,7 +80,7 @@ public static class SceneAudioBoot
         go.transform.SetParent(parent);
         if (world)
         {
-            GameObject group = GameObject.Find(WorldTutorialGroup);
+            GameObject group = GameObject.Find(WorldMapTerrain.TutorialRootName);
             if (group == null) { Object.Destroy(go); return; }
             go.transform.SetPositionAndRotation(group.transform.position, group.transform.rotation);
         }

@@ -38,6 +38,9 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
     private int firstSource;
     private float actorRefreshTimer;
     private readonly List<Collider> actors = new List<Collider>();
+    // Membership for the list above: the once-a-second refresh checked every collider of every creature against the
+    // whole list (List.Contains), quadratic in the creature count of Scene_World.
+    private readonly HashSet<Collider> actorSet = new HashSet<Collider>();
     private Camera view;
     private readonly List<GameObject> ripples = new List<GameObject>();
     private readonly List<MaterialPropertyBlock> rippleProperties = new List<MaterialPropertyBlock>();
@@ -73,7 +76,7 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
         foreach (Collider surface in target.Surfaces)
         {
             if (surface == null) continue;
-            actors.Remove(surface);
+            actors.Remove(surface); actorSet.Remove(surface);
             if (!surface.enabled || !surface.gameObject.activeInHierarchy) continue;
             foreach (ErosiveFluidDroplet droplet in active)
                 if (droplet != null && droplet.isActiveAndEnabled) Physics.IgnoreCollision(droplet.Collider, surface, false);
@@ -162,7 +165,10 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
         {
             float dt = Time.fixedDeltaTime;
             actorRefreshTimer -= dt;
-            if (actorRefreshTimer <= 0f) { RefreshActors(); actorRefreshTimer = 1f; }
+            // The actor list only serves droplets (they ignore creatures' and the player's bodies). With no water in
+            // play it is not refreshed: the scene-wide search cost up to 40 ms a second while the water was stopped
+            // (2026-12-13). It is refreshed in the first step the water flows again, before anything is emitted.
+            if (actorRefreshTimer <= 0f && (active.Count > 0 || AnyEmitting())) { RefreshActors(); actorRefreshTimer = 1f; }
             for (int i = active.Count - 1; i >= 0; i--)
             {
                 ErosiveFluidDroplet droplet = active[i];
@@ -181,9 +187,15 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
             particleTokens = Mathf.Min(12f, particleTokens + dt * 12f);
         }
     }
+    private bool AnyEmitting()
+    {
+        foreach (ErosiveFluidSource source in sources) if (source != null && source.isActiveAndEnabled && source.Emitting) return true;
+        return false;
+    }
     private void RefreshActors()
     {
         actors.RemoveAll(collider => collider == null);
+        actorSet.RemoveWhere(collider => collider == null);
         foreach (Creature actor in FindObjectsByType<Creature>(FindObjectsSortMode.None)) RegisterActor(actor);
         foreach (SmoothFirstPersonController actor in FindObjectsByType<SmoothFirstPersonController>(FindObjectsSortMode.None)) RegisterActor(actor);
     }
@@ -195,9 +207,9 @@ public sealed class ErosiveFluidSystem : MonoBehaviour
             // Creature triggers (heat, capture) must still sense water; only solid bodies are ignored.
             if (collider.isTrigger && actor is Creature) continue;
             if (ErosionTarget.IsSurface(collider)) continue;
-            bool known = actors.Contains(collider);
+            bool known = actorSet.Contains(collider);
             if (known && !refreshExisting) continue;
-            if (!known) actors.Add(collider);
+            if (!known) { actors.Add(collider); actorSet.Add(collider); }
             foreach (ErosiveFluidDroplet droplet in active) if (droplet != null) Physics.IgnoreCollision(droplet.Collider, collider);
         }
     }

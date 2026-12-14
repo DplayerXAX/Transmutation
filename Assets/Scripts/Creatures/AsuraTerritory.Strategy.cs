@@ -50,7 +50,7 @@ public sealed partial class AsuraTerritory
         foreach(var site in battlefieldSites)if(site.occupant==node)
         {site.occupant=null;site.claimant=null;site.progress=0;if(site.marker!=null)site.marker.enabled=true;break;}
     }
-    private bool CanSupply(AsuraHome home,BattlefieldSite site)=>home!=null && home.SimulationEnabled &&
+    private bool CanSupply(AsuraHome home,BattlefieldSite site)=>home!=null && home.NetworkOnline &&
         nodes.Any(n=>n.home==home && n.Connected && n.distances.TryGetValue(site.surface,out float d) && d<=Mathf.Min(maximumLinkDistance,2*influenceRadius));
 
     private void UpdateCaptures(float dt)

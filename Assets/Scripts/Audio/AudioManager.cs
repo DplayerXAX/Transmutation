@@ -87,6 +87,10 @@ public sealed class AudioManager : MonoBehaviour
     private readonly Dictionary<Creature, CreatureSound> creatureSoundsPlaying = new Dictionary<Creature, CreatureSound>();
     private readonly List<Voice> voices = new List<Voice>();
     private readonly Stack<AudioSource> pool = new Stack<AudioSource>();
+    private readonly HashSet<GameObject> tutorialWorldEmitters = new HashSet<GameObject>();
+    private float tutorialWorldGain = 1f;
+    private float tutorialWorldTarget = 1f;
+    private float tutorialWorldFadeRate;
 
     private bool useWwise;
     private AudioEventDef baseDef;
@@ -139,7 +143,9 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance != this) return;
+        if (tutorialWorldGain < 1f && AkUnitySoundEngine.IsInitialized()) ApplyTutorialWorldGain(1f);
+        Instance = null;
     }
 
     private void Start()
@@ -308,6 +314,7 @@ public sealed class AudioManager : MonoBehaviour
         if (useWwise)
         {
             // Beat callbacks give the grid that PostEventOnGrid snaps to.
+            TrackTutorialWorldEmitter(gameObject);
             uint id = AkUnitySoundEngine.PostEvent(def.name, gameObject,
                 (uint)AkCallbackType.AK_MusicSyncBeat, OnMusicBeat, null);
             if (id == AkUnitySoundEngine.AK_INVALID_PLAYING_ID)
@@ -332,8 +339,48 @@ public sealed class AudioManager : MonoBehaviour
 
     private void WwisePost(string eventName, GameObject target)
     {
+        TrackTutorialWorldEmitter(target);
         if (AkUnitySoundEngine.PostEvent(eventName, target) == AkUnitySoundEngine.AK_INVALID_PLAYING_ID)
             Debug.LogWarning($"[Audio] Wwise could not post '{eventName}'. Is it in a loaded SoundBank? Regenerate banks after changes.", this);
+    }
+
+    // TutorialMusic posts its stems on a separate Wwise game object. Only game audio posted by this manager
+    // participates in this fade, including ongoing SFX and new voices posted while the world is quiet.
+    internal void FadeTutorialWorldMix(float gain, float seconds)
+    {
+        if (!useWwise) return;
+        tutorialWorldTarget = gain;
+        if (seconds <= 0f) ApplyTutorialWorldGain(gain);
+        else tutorialWorldFadeRate = Mathf.Abs(gain - tutorialWorldGain) / seconds;
+    }
+
+    private void TrackTutorialWorldEmitter(GameObject emitter)
+    {
+        if (!HoldStartMusic && tutorialWorldTarget == 1f && tutorialWorldGain == 1f) return;
+        tutorialWorldEmitters.Add(emitter);
+        if (tutorialWorldGain < 1f)
+        {
+            // Queue the current gain before Play so the first audio frame also respects the fade.
+            AkUnitySoundEngine.PreGameObjectAPICall(emitter, AkUnitySoundEngine.GetAkGameObjectID(emitter));
+            SetTutorialEmitterGain(emitter, tutorialWorldGain);
+        }
+    }
+
+    private void ApplyTutorialWorldGain(float gain)
+    {
+        tutorialWorldGain = gain;
+        foreach (GameObject emitter in tutorialWorldEmitters)
+            if (emitter != null && AkUnitySoundEngine.IsGameObjectRegistered(emitter))
+                SetTutorialEmitterGain(emitter, gain);
+    }
+
+    private static void SetTutorialEmitterGain(GameObject emitter, float gain)
+    {
+        ulong id = AkUnitySoundEngine.GetAkGameObjectID(emitter);
+        if (gain == 1f && emitter.TryGetComponent(out AkGameObj akObject) && akObject.IsUsingDefaultListeners)
+            AkUnitySoundEngine.ResetListenersToDefault(id);
+        else
+            AkUnitySoundEngine.SetGameObjectOutputBusVolume(id, AkUnitySoundEngine.AK_INVALID_GAME_OBJECT, gain);
     }
 
     private void StopMusic(float fadeSeconds)
@@ -487,9 +534,14 @@ public sealed class AudioManager : MonoBehaviour
         {
             nextScan = Time.unscaledTime + creatureScanInterval;
             ScanCreatures();
+            if (tutorialWorldEmitters.Count > 0) tutorialWorldEmitters.RemoveWhere(emitter => emitter == null);
         }
 
         float dt = Time.unscaledDeltaTime;
+        if (tutorialWorldGain != tutorialWorldTarget)
+            ApplyTutorialWorldGain(Mathf.MoveTowards(tutorialWorldGain, tutorialWorldTarget, dt * tutorialWorldFadeRate));
+        if (!HoldStartMusic && tutorialWorldGain == 1f && tutorialWorldTarget == 1f)
+            tutorialWorldEmitters.Clear();
         UpdateCreatureSounds();
         UpdateMusic(dt);
         UpdateSounds(dt);

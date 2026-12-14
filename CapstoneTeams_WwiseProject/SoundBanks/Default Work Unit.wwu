@@ -26,6 +26,7 @@
 						<ObjectRef Name="Play_Song_C4" ID="{DCF9D0AE-649A-4C9E-9986-4ABCAAFB3EE1}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Play_TentacleNear" ID="{FB444205-6D6B-4D10-8E27-78C6A98B0B26}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Play_Tutorial" ID="{E9FA5187-5530-4DB3-A3A1-AA8E1CFF345C}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
+						<ObjectRef Name="Play_Tutorial_Outro" ID="{3704DB78-73B8-4EEB-B440-0D8BC33360C4}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Play_Song_B3" ID="{6C30DF99-FD84-4E53-920E-AF089CB52FF6}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Play_LMB" ID="{9838F8BC-F7E4-4F21-B214-7408FD250FD7}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
 						<ObjectRef Name="Play_Song_A3" ID="{D4888A4C-E9E9-4FFC-BFA4-9C9DC587D078}" WorkUnitID="{37CC203E-6D30-45D9-9C60-022F9A5BC353}" Origin="Manual" Filter="7"/>
